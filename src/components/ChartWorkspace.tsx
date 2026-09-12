@@ -156,7 +156,6 @@ export function ChartWorkspace() {
       chartRef.current = chart;
       seriesRef.current = series;
       subChartRef.current = sub;
-      (window as any).__tvChart = chart;
 
       // One-way sync: the main chart drives the indicator pane. Letting the
       // sub pane push its range back hijacks the main view while it mounts.

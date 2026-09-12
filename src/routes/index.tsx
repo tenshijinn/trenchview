@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import videoAsset from "@/assets/tokens-bg-video-web.mp4.asset.json";
+import videoAsset from "@/assets/tokens-bg-video-web.webm.asset.json";
 import { getTrendingPair, type TrendingPair } from "@/lib/market.functions";
 
 export const Route = createFileRoute("/")({

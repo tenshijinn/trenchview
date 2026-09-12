@@ -51,27 +51,40 @@ function Landing() {
 
       <section className="relative z-10 min-h-[100svh] font-mono">
         <div className="absolute left-[4%] top-[4%] sm:left-[3.8%] sm:top-[3.5%]">
-          <h1 className="max-w-[700px] font-sans text-[clamp(3.15rem,6.1vw,6.8rem)] font-bold uppercase leading-[0.83] text-landing-coral">
-            Know<br />when to<br />rotate.
+          <h1
+            className="max-w-[700px] text-[clamp(2.1rem,4vw,4.5rem)] font-bold leading-[0.9] text-landing-coral"
+            style={{ fontFamily: "'Consolas', ui-monospace, monospace" }}
+          >
+            Know<br />When To<br />Rotate.
           </h1>
           <p className="mt-5 text-[clamp(1rem,2vw,1.65rem)] font-semibold">Get started at no cost</p>
         </div>
 
-        <div className="absolute bottom-[4.2%] right-[2.5%] flex w-[min(92vw,365px)] flex-col items-end gap-5 sm:w-[min(42vw,365px)]">
+        <div className="absolute bottom-[4.2%] right-[2.5%] flex w-[min(92vw,420px)] flex-col items-end gap-5 sm:w-[min(46vw,420px)]">
           <p className="text-right text-[clamp(.9rem,1.8vw,1.45rem)] font-semibold leading-none">
             {pair ? (
               <>
-                {pair.tokenA.symbol} is ({pct == null ? "up/down" : pct >= 0 ? "up" : "down"}){" "}
-                {pct == null ? "X%" : `${Math.abs(pct).toFixed(1)}%`}
-                <br />against {pair.tokenB.symbol}
+                <span className="font-bold">{pair.tokenA.symbol}</span> is{" "}
+                <span className={`font-bold ${pct == null ? "" : pct >= 0 ? "text-up" : "text-down"}`}>
+                  {pct == null ? "up/down" : pct >= 0 ? "up" : "down"}
+                </span>{" "}
+                <span className={`font-bold ${pct == null ? "" : pct >= 0 ? "text-up" : "text-down"}`}>
+                  {pct == null ? "X%" : `${Math.abs(pct).toFixed(1)}%`}
+                </span>{" "}
+                against <span className="font-bold">{pair.tokenB.symbol}</span>
               </>
             ) : (
-              <>Token A is (up/down) X%<br />against Token B</>
+              <>
+                <span className="font-bold">Token A</span> is{" "}
+                <span className="font-bold">up/down</span>{" "}
+                <span className="font-bold">X%</span>{" "}
+                against <span className="font-bold">Token B</span>
+              </>
             )}
           </p>
           <a
             href={appHref}
-            className="flex min-h-16 w-full items-center justify-center rounded-[20px] border-[4px] border-landing-coral px-6 text-center text-[clamp(1.1rem,2vw,1.55rem)] font-bold text-landing-coral transition-colors hover:bg-landing-coral hover:text-landing-surface"
+            className="flex min-h-12 w-full items-center justify-center rounded-[16px] border-[3px] border-landing-coral px-5 text-center text-[clamp(.9rem,1.5vw,1.2rem)] font-bold text-landing-coral transition-colors hover:bg-landing-coral hover:text-landing-surface"
           >
             Discover Trenches
           </a>

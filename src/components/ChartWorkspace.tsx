@@ -1,0 +1,857 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Check,
+  ChevronDown,
+  Crosshair,
+  Eraser,
+  Maximize2,
+  Minus,
+  MoveDiagonal,
+  Ruler,
+  Smile,
+  Square,
+  Sun,
+  Moon,
+  TrendingUp,
+  Type,
+  Undo2,
+} from "lucide-react";
+import { Popover } from "./Popover";
+import { TokenPicker } from "./TokenPicker";
+import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
+import { cachedUniverse, storeUniverse, TF_WORDS, TIMEFRAMES, type Token } from "@/lib/market";
+import { getRatioCandles, getUniverse } from "@/lib/market.functions";
+import type { Candle } from "@/lib/indicators";
+import {
+  adx,
+  autoFib,
+  bollinger,
+  ema,
+  macd,
+  rsi,
+  sma,
+  srLevels,
+  supertrend,
+  vwapBands,
+} from "@/lib/indicators";
+
+type Point = { time: number; price: number };
+type Drawing =
+  | { type: "trend" | "ruler" | "rect"; p1: Point; p2: Point }
+  | { type: "hline"; p1: Point; p2?: undefined }
+  | { type: "text" | "emoji"; p1: Point; p2?: undefined; content: string };
+
+const INDICATORS = [
+  { k: "ema", label: "EMA (21 / 55)", pane: "main" },
+  { k: "sma", label: "SMA (200)", pane: "main" },
+  { k: "bb", label: "Bollinger Bands", pane: "main" },
+  { k: "supertrend", label: "Supertrend", pane: "main" },
+  { k: "vwap", label: "VWAP Bands", pane: "main" },
+  { k: "sr", label: "Support & Resistance", pane: "main" },
+  { k: "fib", label: "Auto Fibonacci", pane: "main" },
+  { k: "rsi", label: "RSI (14)", pane: "sub" },
+  { k: "macd", label: "MACD (12, 26, 9)", pane: "sub" },
+  { k: "adx", label: "ADX / DI (14)", pane: "sub" },
+] as const;
+
+const TOOLS = [
+  { k: "cursor", label: "Cursor", Icon: Crosshair },
+  { k: "trend", label: "Trend line", Icon: TrendingUp },
+  { k: "hline", label: "Horizontal line", Icon: Minus },
+  { k: "rect", label: "Rectangle", Icon: Square },
+  { k: "ruler", label: "Measure move", Icon: Ruler },
+  { k: "text", label: "Text label", Icon: Type },
+  { k: "emoji", label: "Sticker", Icon: Smile },
+] as const;
+
+/** Chart internals read hex mirrors of the design tokens (canvas can't parse oklch). */
+const themeColors = (dark: boolean) => CHART_THEME[dark ? "dark" : "light"];
+
+export function ChartWorkspace() {
+  const mainRef = useRef<HTMLDivElement>(null);
+  const subRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const libRef = useRef<any>(null);
+  const chartRef = useRef<any>(null);
+  const seriesRef = useRef<any>(null);
+  const subChartRef = useRef<any>(null);
+  const extrasRef = useRef<{ main: any[]; sub: any[]; lines: any[] }>({
+    main: [],
+    sub: [],
+    lines: [],
+  });
+
+  const [ready, setReady] = useState(false);
+  const [dark, setDark] = useState(true);
+  const [palette, setPalette] = useState("classic");
+  const [universe, setUniverse] = useState<Token[]>([]);
+  const [hideBridged, setHideBridged] = useState(true);
+  const [tokenA, setTokenA] = useState<Token | null>(null);
+  const [tokenB, setTokenB] = useState<Token | null>(null);
+  const [tf, setTf] = useState("1d");
+  const [candles, setCandles] = useState<Candle[]>([]);
+  const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
+  const [active, setActive] = useState<string[]>([]);
+  const [tool, setTool] = useState<string>("cursor");
+  const [drawings, setDrawings] = useState<Drawing[]>([]);
+  const [menu, setMenu] = useState<null | "ind" | "pal">(null);
+
+  const pendingRef = useRef<Point | null>(null);
+  const hoverRef = useRef<{ x: number; y: number } | null>(null);
+  const drawingsRef = useRef<Drawing[]>([]);
+  drawingsRef.current = drawings;
+
+  /* ---------- theme ---------- */
+  useEffect(() => {
+    const saved = localStorage.getItem("tv-theme");
+    if (saved === "light") setDark(false);
+    const p = localStorage.getItem("tv-palette");
+    if (p) setPalette(p);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("light", !dark);
+    localStorage.setItem("tv-theme", dark ? "dark" : "light");
+  }, [dark]);
+
+  useEffect(() => {
+    localStorage.setItem("tv-palette", palette);
+  }, [palette]);
+
+  /* ---------- universe ---------- */
+  useEffect(() => {
+    const cached = cachedUniverse();
+    if (cached.length) setUniverse(cached);
+    getUniverse()
+      .then((coins) => {
+        setUniverse(coins);
+        storeUniverse(coins);
+      })
+      .catch(() => {
+        /* keep cache */
+      });
+  }, []);
+
+  useEffect(() => {
+    if (tokenA || tokenB || !universe.length) return;
+    const btc = universe.find((c) => c.id === "bitcoin");
+    const eth = universe.find((c) => c.id === "ethereum");
+    setTokenA(eth ?? universe[0]!);
+    setTokenB(btc ?? universe[1]!);
+  }, [universe, tokenA, tokenB]);
+
+  /* ---------- chart bootstrap (browser only) ---------- */
+  useEffect(() => {
+    let disposed = false;
+    (async () => {
+      const lib = await import("lightweight-charts");
+      if (disposed || !mainRef.current || !subRef.current) return;
+      libRef.current = lib;
+      const opts = { autoSize: true, ...themeOptions() };
+      const chart = lib.createChart(mainRef.current, opts as any);
+      const series = chart.addCandlestickSeries(candleColors(palette));
+      const sub = lib.createChart(subRef.current, opts as any);
+      chartRef.current = chart;
+      seriesRef.current = series;
+      subChartRef.current = sub;
+      (window as any).__tvChart = chart;
+
+      // Keep the panes in sync, but never let the (often empty) sub pane
+      // drive the main chart's range — that squashes all candles to the edge.
+      let syncing = false;
+      chart.timeScale().subscribeVisibleLogicalRangeChange((r: any) => {
+        if (r && !syncing) {
+          syncing = true;
+          sub.timeScale().setVisibleLogicalRange(r);
+          syncing = false;
+        }
+        redraw();
+      });
+      sub.timeScale().subscribeVisibleLogicalRangeChange((r: any) => {
+        if (r && !syncing && extrasRef.current.sub.length) {
+          syncing = true;
+          chart.timeScale().setVisibleLogicalRange(r);
+          syncing = false;
+        }
+      });
+      setReady(true);
+    })();
+    return () => {
+      disposed = true;
+      chartRef.current?.remove();
+      subChartRef.current?.remove();
+      chartRef.current = null;
+      subChartRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /* ---------- data ---------- */
+  useEffect(() => {
+    if (!tokenA || !tokenB || tokenA.id === tokenB.id) return;
+    let cancelled = false;
+    setStatus("loading");
+    getRatioCandles({ data: { a: tokenA.id, b: tokenB.id, tf } })
+      .then((c: Candle[]) => {
+        if (cancelled) return;
+        setCandles(c);
+        setStatus(c.length ? "idle" : "error");
+      })
+      .catch(() => !cancelled && setStatus("error"));
+    return () => {
+      cancelled = true;
+    };
+  }, [tokenA, tokenB, tf]);
+
+  /* ---------- theme / palette options ---------- */
+  function themeOptions() {
+    const t = themeColors(dark);
+    return {
+      localization: { locale: "en-US" },
+      layout: {
+        background: { color: t.card },
+        textColor: t.dim,
+        fontFamily: "IBM Plex Mono, monospace",
+      },
+      grid: { vertLines: { color: t.grid }, horzLines: { color: t.grid } },
+      rightPriceScale: { borderColor: t.border },
+      timeScale: { borderColor: t.border, timeVisible: true, secondsVisible: false },
+    };
+  }
+
+  function candleColors(pk: string) {
+    const p = paletteFor(pk);
+    return {
+      upColor: p.up,
+      downColor: p.down,
+      borderUpColor: p.up,
+      borderDownColor: p.down,
+      wickUpColor: p.up,
+      wickDownColor: p.down,
+    };
+  }
+
+  useEffect(() => {
+    if (!ready) return;
+    const o = themeOptions();
+    chartRef.current?.applyOptions(o);
+    subChartRef.current?.applyOptions(o);
+    seriesRef.current?.applyOptions(candleColors(palette));
+    redraw();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, dark, palette]);
+
+  /* ---------- series data ---------- */
+  useEffect(() => {
+    if (!ready || !seriesRef.current) return;
+    seriesRef.current.setData(candles);
+    // Fit on the next frame too: the panes can still be resizing on first paint.
+    chartRef.current.timeScale().fitContent();
+    requestAnimationFrame(() => {
+      chartRef.current?.timeScale().fitContent();
+      redraw();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, candles]);
+
+  /* ---------- indicators (stackable) ---------- */
+  useEffect(() => {
+    if (!ready || !candles.length) return;
+    const lib = libRef.current;
+    const chart = chartRef.current;
+    const sub = subChartRef.current;
+    const series = seriesRef.current;
+    const ex = extrasRef.current;
+
+    ex.main.forEach((s) => {
+      try {
+        chart.removeSeries(s);
+      } catch {
+        /* noop */
+      }
+    });
+    ex.sub.forEach((s) => {
+      try {
+        sub.removeSeries(s);
+      } catch {
+        /* noop */
+      }
+    });
+    ex.lines.forEach((pl) => {
+      try {
+        series.removePriceLine(pl);
+      } catch {
+        /* noop */
+      }
+    });
+    try {
+      series.setMarkers([]);
+    } catch {
+      /* noop */
+    }
+    extrasRef.current = { main: [], sub: [], lines: [] };
+    if (!lib) return;
+
+    const T = candles.map((c) => c.time);
+    const closes = candles.map((c) => c.close);
+    const highs = candles.map((c) => c.high);
+    const lows = candles.map((c) => c.low);
+    const vols = candles.map((c) => c.volume);
+    const p = paletteFor(palette);
+
+    const pack = (arr: (number | null)[]) =>
+      arr
+        .map((v, i) => (v == null || isNaN(v) ? null : { time: T[i]!, value: v }))
+        .filter(Boolean) as { time: number; value: number }[];
+
+    const line = (data: any[], color: string, width = 2, onSub = false) => {
+      const target = onSub ? sub : chart;
+      const s = target.addLineSeries({
+        color,
+        lineWidth: width,
+        priceLineVisible: false,
+        lastValueVisible: onSub,
+      });
+      s.setData(data);
+      (onSub ? extrasRef.current.sub : extrasRef.current.main).push(s);
+    };
+
+    if (active.includes("ema")) {
+      line(pack(ema(closes, 21)), p.line, 2);
+      line(pack(ema(closes, 55)), p.line2, 2);
+    }
+    if (active.includes("sma")) line(pack(sma(closes, 200)), p.line2, 2);
+    if (active.includes("bb")) {
+      const { mid, up, dn } = bollinger(closes, 20, 2);
+      line(pack(up), p.line2, 1);
+      line(pack(mid), p.line, 1);
+      line(pack(dn), p.line2, 1);
+    }
+    if (active.includes("supertrend")) {
+      const { st, dir } = supertrend(highs, lows, closes, 10, 3);
+      const upSeg: (number | null)[] = [];
+      const dnSeg: (number | null)[] = [];
+      for (let i = 0; i < st.length; i++) {
+        const d = dir[i];
+        if (st[i] == null || d == null) {
+          upSeg[i] = null;
+          dnSeg[i] = null;
+        } else if (d > 0) {
+          upSeg[i] = st[i]!;
+          dnSeg[i] = null;
+        } else {
+          dnSeg[i] = st[i]!;
+          upSeg[i] = null;
+        }
+      }
+      line(pack(upSeg), p.up, 3);
+      line(pack(dnSeg), p.down, 3);
+      const markers: any[] = [];
+      for (let i = 1; i < dir.length; i++) {
+        const d = dir[i];
+        const pr = dir[i - 1];
+        if (d == null || pr == null || d === pr) continue;
+        markers.push(
+          d > 0
+            ? { time: T[i], position: "belowBar", color: p.up, shape: "arrowUp", text: "Buy" }
+            : { time: T[i], position: "aboveBar", color: p.down, shape: "arrowDown", text: "Sell" },
+        );
+      }
+      try {
+        series.setMarkers(markers);
+      } catch {
+        /* noop */
+      }
+    }
+    if (active.includes("vwap")) {
+      const { v, up, dn } = vwapBands(highs, lows, closes, vols, 2);
+      line(pack(up), p.line2, 1);
+      line(pack(v), p.line, 2);
+      line(pack(dn), p.line2, 1);
+    }
+    if (active.includes("sr")) {
+      const last = closes[closes.length - 1]!;
+      srLevels(highs, lows, closes).forEach((L) => {
+        extrasRef.current.lines.push(
+          series.createPriceLine({
+            price: L.price,
+            color: L.price >= last ? p.down : p.up,
+            lineWidth: Math.min(3, 1 + Math.round(L.touches / 2)),
+            axisLabelVisible: true,
+            title: (L.price >= last ? "R" : "S") + " ×" + L.touches,
+          }),
+        );
+      });
+    }
+    if (active.includes("fib")) {
+      const fib = autoFib(highs, lows);
+      fib?.levels.forEach((f) => {
+        extrasRef.current.lines.push(
+          series.createPriceLine({
+            price: f.price,
+            color: f.ratio === 0 || f.ratio === 1 ? p.line : p.line2,
+            lineWidth: f.ratio === 0.618 ? 2 : 1,
+            lineStyle: f.ratio === 0 || f.ratio === 1 ? 0 : 2,
+            axisLabelVisible: true,
+            title: f.label,
+          }),
+        );
+      });
+    }
+    if (active.includes("rsi")) {
+      line(pack(rsi(closes, 14)), p.line, 2, true);
+      line(T.map((t) => ({ time: t, value: 70 })), p.down, 1, true);
+      line(T.map((t) => ({ time: t, value: 30 })), p.up, 1, true);
+    }
+    if (active.includes("macd")) {
+      const m = macd(closes, 12, 26, 9);
+      const hist = sub.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false });
+      hist.setData(
+        m.hist
+          .map((v, i) => (v == null ? null : { time: T[i]!, value: v, color: v >= 0 ? p.up : p.down }))
+          .filter(Boolean) as any[],
+      );
+      extrasRef.current.sub.push(hist);
+      line(pack(m.macd), p.line, 2, true);
+      line(pack(m.signal), p.line2, 1, true);
+    }
+    if (active.includes("adx")) {
+      const a = adx(highs, lows, closes, 14);
+      line(pack(a.adx), p.line, 2, true);
+      line(pack(a.pdi), p.up, 1, true);
+      line(pack(a.mdi), p.down, 1, true);
+    }
+    requestAnimationFrame(() => {
+      const r = chart.timeScale().getVisibleLogicalRange();
+      if (r) sub.timeScale().setVisibleLogicalRange(r);
+      redraw();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, candles, active, palette, dark]);
+
+  const showSub = active.some((k) => INDICATORS.find((i) => i.k === k)?.pane === "sub");
+
+  /* ---------- drawing overlay ---------- */
+  const redraw = useCallback(() => {
+    const canvas = canvasRef.current;
+    const host = mainRef.current;
+    const chart = chartRef.current;
+    const series = seriesRef.current;
+    if (!canvas || !host || !chart || !series) return;
+
+    const rect = host.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, rect.width * dpr);
+    canvas.height = Math.max(1, rect.height * dpr);
+    canvas.style.width = rect.width + "px";
+    canvas.style.height = rect.height + "px";
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, rect.width, rect.height);
+
+    const p = paletteFor(palette);
+    const coord = (pt: Point) => {
+      const x = chart.timeScale().timeToCoordinate(pt.time as any);
+      const y = series.priceToCoordinate(pt.price);
+      return x == null || y == null ? null : { x, y };
+    };
+    const dot = (c: { x: number; y: number }, color: string) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 3.5, 0, 7);
+      ctx.fill();
+    };
+
+    for (const d of drawingsRef.current) {
+      const a = coord(d.p1);
+      if (!a) continue;
+      const b = d.p2 ? coord(d.p2) : null;
+
+      if (d.type === "trend" && b) {
+        ctx.strokeStyle = p.line;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        dot(a, p.line);
+        dot(b, p.line);
+      } else if (d.type === "hline") {
+        ctx.strokeStyle = p.line2;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(0, a.y);
+        ctx.lineTo(rect.width, a.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (d.type === "rect" && b) {
+        ctx.strokeStyle = p.line;
+        ctx.fillStyle = p.line + "22";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+        ctx.fill();
+        ctx.stroke();
+      } else if (d.type === "ruler" && b) {
+        const pct = ((d.p2!.price - d.p1.price) / d.p1.price) * 100;
+        const col = pct >= 0 ? p.up : p.down;
+        ctx.fillStyle = col + "22";
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+        ctx.fill();
+        ctx.stroke();
+        const mins = Math.round((d.p2!.time - d.p1.time) / 60);
+        const dur = mins < 60 ? mins + "m" : mins < 1440 ? (mins / 60).toFixed(1) + "h" : (mins / 1440).toFixed(1) + "d";
+        const label = `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%  •  ${dur}`;
+        ctx.font = "600 12px 'IBM Plex Mono', monospace";
+        const w = ctx.measureText(label).width + 14;
+        const bx = (a.x + b.x) / 2 - w / 2;
+        const by = Math.min(a.y, b.y) - 26;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, w, 20, 6);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.fillText(label, bx + 7, by + 14);
+      } else if (d.type === "text") {
+        ctx.font = "600 13px 'IBM Plex Sans', sans-serif";
+        const w = ctx.measureText(d.content).width + 12;
+        ctx.fillStyle = themeColors(dark).card;
+        ctx.strokeStyle = p.line;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(a.x - w / 2, a.y - 11, w, 22, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = themeColors(dark).text;
+        ctx.fillText(d.content, a.x - w / 2 + 6, a.y + 4);
+      } else if (d.type === "emoji") {
+        ctx.font = "26px serif";
+        ctx.fillText(d.content, a.x - 13, a.y + 9);
+      }
+    }
+
+    const pending = pendingRef.current;
+    const hover = hoverRef.current;
+    if (pending && hover) {
+      const a = coord(pending);
+      if (a) {
+        ctx.strokeStyle = p.line;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(hover.x, hover.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+  }, [palette, dark]);
+
+  useEffect(() => {
+    redraw();
+  }, [redraw, drawings, showSub]);
+
+  useEffect(() => {
+    const onResize = () => redraw();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [redraw]);
+
+  const dataAt = (x: number, y: number): Point | null => {
+    const chart = chartRef.current;
+    const series = seriesRef.current;
+    if (!chart || !series) return null;
+    const time = chart.timeScale().coordinateToTime(x);
+    const price = series.coordinateToPrice(y);
+    return time != null && price != null ? { time: Number(time), price: Number(price) } : null;
+  };
+
+  const onCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (tool === "cursor") return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const pt = dataAt(e.clientX - rect.left, e.clientY - rect.top);
+    if (!pt) return;
+
+    if (tool === "hline") {
+      setDrawings((d) => [...d, { type: "hline", p1: pt }]);
+      setTool("cursor");
+      return;
+    }
+    if (tool === "text" || tool === "emoji") {
+      const content =
+        tool === "text" ? window.prompt("Label text:") : window.prompt("Emoji / sticker:", "🚀");
+      if (content) setDrawings((d) => [...d, { type: tool, p1: pt, content }]);
+      setTool("cursor");
+      return;
+    }
+    if (!pendingRef.current) {
+      pendingRef.current = pt;
+    } else {
+      const p1 = pendingRef.current;
+      pendingRef.current = null;
+      hoverRef.current = null;
+      setDrawings((d) => [...d, { type: tool as "trend" | "ruler" | "rect", p1, p2: pt }]);
+      setTool("cursor");
+    }
+  };
+
+  const onCanvasMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (!pendingRef.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    hoverRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    redraw();
+  };
+
+  /* ---------- header stats ---------- */
+  const last = candles[candles.length - 1];
+  const prev = candles.length >= 2 ? candles[candles.length - 2] : candles[0];
+  const pct = last && prev ? ((last.close - prev.close) / prev.close) * 100 : null;
+
+  return (
+    <div className="flex min-h-screen flex-col gap-3 p-3 sm:p-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-2">
+        <a href="/" className="font-sans text-xl font-bold tracking-tight text-primary">
+          Trenching<span className="text-accent">View</span>
+        </a>
+        <p className="text-sm font-semibold">
+          {tokenA && tokenB && pct != null ? (
+            <>
+              {tokenA.symbol} is{" "}
+              <span className={pct >= 0 ? "text-up" : "text-down"}>
+                {pct >= 0 ? "up" : "down"} {Math.abs(pct).toFixed(2)}%
+              </span>{" "}
+              against {tokenB.symbol} in the last{" "}
+              <span className="text-muted-foreground">{TF_WORDS[tf]}</span>
+            </>
+          ) : (
+            <span className="text-muted-foreground">Select two tokens to compare…</span>
+          )}
+        </p>
+        <button
+          onClick={() => setDark((d) => !d)}
+          aria-label="Toggle theme"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-border bg-card transition-colors hover:border-primary"
+        >
+          {dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+        </button>
+      </header>
+
+      <div className="panel-frame relative flex min-h-[62vh] flex-1 flex-col overflow-hidden">
+        <div className="px-5 pb-1.5 pt-3.5 text-lg font-bold">
+          {tokenA?.symbol ?? "Token A"} <span className="text-muted-foreground">:</span>{" "}
+          {tokenB?.symbol ?? "Token B"}
+        </div>
+
+        <div className="flex min-h-0 flex-1">
+          <div className="flex w-[52px] flex-col items-center gap-1 border-r border-border bg-panel py-2.5">
+            {TOOLS.map(({ k, label, Icon }) => (
+              <button
+                key={k}
+                title={label}
+                onClick={() => {
+                  pendingRef.current = null;
+                  setTool(k);
+                  redraw();
+                }}
+                className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
+                  tool === k
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-transparent text-muted-foreground hover:bg-card hover:text-foreground"
+                }`}
+              >
+                <Icon className="h-[18px] w-[18px]" />
+              </button>
+            ))}
+            <div className="my-1.5 h-px w-6 bg-border" />
+            <button
+              title="Undo last drawing"
+              onClick={() => setDrawings((d) => d.slice(0, -1))}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+            >
+              <Undo2 className="h-[18px] w-[18px]" />
+            </button>
+            <button
+              title="Clear drawings"
+              onClick={() => setDrawings([])}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+            >
+              <Eraser className="h-[18px] w-[18px]" />
+            </button>
+            <button
+              title="Fit chart"
+              onClick={() => chartRef.current?.timeScale().fitContent()}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+            >
+              <Maximize2 className="h-[18px] w-[18px]" />
+            </button>
+          </div>
+
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <div ref={mainRef} className="min-h-0 flex-1" />
+            <canvas
+              ref={canvasRef}
+              onClick={onCanvasClick}
+              onMouseMove={onCanvasMove}
+              className={`absolute left-0 top-0 z-10 ${
+                tool === "cursor" ? "pointer-events-none" : "cursor-crosshair"
+              }`}
+            />
+            <div
+              ref={subRef}
+              className="border-t border-border transition-all"
+              style={{ height: showSub ? 160 : 0 }}
+            />
+            {status !== "idle" || !candles.length ? (
+              <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-card/70 px-6 text-center text-sm text-muted-foreground">
+                {status === "loading"
+                  ? `Loading ${tokenA?.symbol ?? ""} / ${tokenB?.symbol ?? ""} …`
+                  : status === "error"
+                    ? "Couldn't load this pair — CoinGecko may be rate-limiting. Wait ~30s and retry."
+                    : "Pick two tokens below to load the ratio chart."}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2.5 px-2 pb-2">
+        <TokenPicker
+          label="Token A"
+          token={tokenA}
+          universe={universe}
+          hideBridged={hideBridged}
+          onHideBridgedChange={setHideBridged}
+          onSelect={setTokenA}
+        />
+        <TokenPicker
+          label="Token B"
+          token={tokenB}
+          universe={universe}
+          hideBridged={hideBridged}
+          onHideBridgedChange={setHideBridged}
+          onSelect={setTokenB}
+        />
+        <button
+          onClick={() => {
+            const a = tokenA;
+            setTokenA(tokenB);
+            setTokenB(a);
+          }}
+          title="Invert the pair"
+          className="flex h-[42px] w-[42px] items-center justify-center rounded-xl border-2 border-border bg-card transition-colors hover:border-primary"
+        >
+          <MoveDiagonal className="h-4 w-4" />
+        </button>
+
+        <div className="inline-flex flex-wrap overflow-hidden rounded-xl border-2 border-border">
+          {TIMEFRAMES.map((t) => (
+            <button
+              key={t.k}
+              onClick={() => setTf(t.k)}
+              className={`border-r border-border px-3 py-2.5 text-[13px] font-semibold last:border-r-0 transition-colors ${
+                tf === t.k
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex-1" />
+
+        <div className="relative">
+          <button
+            onClick={() => setMenu((m) => (m === "pal" ? null : "pal"))}
+            className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary"
+          >
+            <span className="flex gap-1">
+              <span
+                className="h-3.5 w-3.5 rounded-full"
+                style={{ background: paletteFor(palette).up }}
+              />
+              <span
+                className="h-3.5 w-3.5 rounded-full"
+                style={{ background: paletteFor(palette).down }}
+              />
+            </span>
+            Colours
+            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+          </button>
+          <Popover open={menu === "pal"} onClose={() => setMenu(null)} align="right" className="w-56">
+            <div className="p-1.5">
+              {PALETTES.map((p) => (
+                <button
+                  key={p.k}
+                  onClick={() => {
+                    setPalette(p.k);
+                    setMenu(null);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel"
+                >
+                  <span className="flex gap-1">
+                    <span className="h-3.5 w-3.5 rounded-full" style={{ background: p.up }} />
+                    <span className="h-3.5 w-3.5 rounded-full" style={{ background: p.down }} />
+                    <span className="h-3.5 w-3.5 rounded-full" style={{ background: p.line }} />
+                  </span>
+                  {p.label}
+                  {palette === p.k ? <Check className="ml-auto h-4 w-4 text-primary" /> : null}
+                </button>
+              ))}
+            </div>
+          </Popover>
+        </div>
+
+        <div className="relative">
+          <button
+            onClick={() => setMenu((m) => (m === "ind" ? null : "ind"))}
+            className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary"
+          >
+            Indicators
+            {active.length ? (
+              <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
+                {active.length}
+              </span>
+            ) : null}
+            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+          </button>
+          <Popover open={menu === "ind"} onClose={() => setMenu(null)} align="right" className="w-72">
+            <div className="flex items-center justify-between border-b border-border px-3 py-2 text-xs text-muted-foreground">
+              Stack as many as you like
+              <button onClick={() => setActive([])} className="font-semibold hover:text-foreground">
+                Clear
+              </button>
+            </div>
+            <div className="overflow-y-auto p-1.5">
+              {INDICATORS.map((it) => (
+                <button
+                  key={it.k}
+                  onClick={() =>
+                    setActive((a) =>
+                      a.includes(it.k) ? a.filter((x) => x !== it.k) : [...a, it.k],
+                    )
+                  }
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel"
+                >
+                  {it.label}
+                  <span className="ml-auto text-[10px] uppercase text-muted-foreground">
+                    {it.pane === "sub" ? "pane" : "overlay"}
+                  </span>
+                  {active.includes(it.k) ? <Check className="h-4 w-4 text-primary" /> : null}
+                </button>
+              ))}
+            </div>
+          </Popover>
+        </div>
+      </div>
+    </div>
+  );
+}

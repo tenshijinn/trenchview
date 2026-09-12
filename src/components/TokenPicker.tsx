@@ -1,0 +1,155 @@
+import { useEffect, useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { Popover } from "./Popover";
+import { isBridgedOrStable, type Token } from "@/lib/market";
+import { searchTokens } from "@/lib/market.functions";
+
+export function TokenPicker({
+  label,
+  token,
+  universe,
+  hideBridged,
+  onHideBridgedChange,
+  onSelect,
+}: {
+  label: string;
+  token: Token | null;
+  universe: Token[];
+  hideBridged: boolean;
+  onHideBridgedChange: (v: boolean) => void;
+  onSelect: (t: Token) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [remote, setRemote] = useState<Token[]>([]);
+
+  const base = useMemo(() => {
+    let list = hideBridged ? universe.filter((c) => !isBridgedOrStable(c)) : universe;
+    const f = q.trim().toLowerCase();
+    if (f) {
+      list = list.filter(
+        (c) => c.symbol.toLowerCase().includes(f) || c.name.toLowerCase().includes(f),
+      );
+    }
+    return list.slice(0, 150);
+  }, [universe, hideBridged, q]);
+
+  useEffect(() => {
+    const f = q.trim();
+    if (f.length < 2) {
+      setRemote([]);
+      return;
+    }
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      try {
+        const r = await searchTokens({ data: { q: f } });
+        if (!cancelled) setRemote(r.filter((c: Token) => !base.some((b) => b.id === c.id)));
+      } catch {
+        /* ignore */
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [q, base]);
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="flex min-w-[148px] items-center justify-between gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary"
+      >
+        <span className="flex items-center gap-2">
+          {token?.image ? (
+            <img src={token.image} alt="" className="h-[18px] w-[18px] rounded-full" />
+          ) : null}
+          {token ? token.symbol : label}
+        </span>
+        <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+      </button>
+
+      <Popover open={open} onClose={() => setOpen(false)}>
+        <div className="border-b border-border p-2.5">
+          <input
+            autoFocus
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search token or ticker…"
+            className="w-full rounded-lg border border-border bg-panel px-3 py-2 text-sm outline-none placeholder:text-muted-foreground"
+          />
+          <label className="mt-2 flex cursor-pointer select-none items-center gap-2 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={hideBridged}
+              onChange={(e) => onHideBridgedChange(e.target.checked)}
+              className="h-3.5 w-3.5 accent-[var(--primary)]"
+            />
+            Hide stablecoins &amp; bridged/wrapped
+          </label>
+        </div>
+
+        <div className="overflow-y-auto p-1.5">
+          {base.length === 0 && remote.length === 0 ? (
+            <div className="p-5 text-center text-xs text-muted-foreground">
+              {universe.length ? "No matches" : "Loading tokens…"}
+            </div>
+          ) : null}
+
+          {base.map((c) => (
+            <Row
+              key={c.id}
+              c={c}
+              onClick={() => {
+                onSelect(c);
+                setOpen(false);
+                setQ("");
+              }}
+            />
+          ))}
+
+          {remote.length ? (
+            <div className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              From CoinGecko search
+            </div>
+          ) : null}
+          {remote.map((c) => (
+            <Row
+              key={c.id}
+              c={c}
+              onClick={() => {
+                onSelect(c);
+                setOpen(false);
+                setQ("");
+              }}
+            />
+          ))}
+        </div>
+      </Popover>
+    </div>
+  );
+}
+
+function Row({ c, onClick }: { c: Token; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-panel"
+    >
+      <img src={c.image} alt="" className="h-[22px] w-[22px] rounded-full bg-panel" />
+      <span className="min-w-0">
+        <span className="block font-bold uppercase leading-tight">{c.symbol}</span>
+        <span className="block truncate text-xs text-muted-foreground">{c.name}</span>
+      </span>
+      {typeof c.chg === "number" ? (
+        <span
+          className={`ml-auto font-mono text-xs font-semibold ${c.chg >= 0 ? "text-up" : "text-down"}`}
+        >
+          {c.chg >= 0 ? "+" : ""}
+          {c.chg.toFixed(1)}%
+        </span>
+      ) : null}
+    </button>
+  );
+}

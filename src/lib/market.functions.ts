@@ -74,6 +74,25 @@ type MarketRow = {
   price_change_percentage_24h: number | null;
 };
 
+type TrendingResponse = {
+  coins: Array<{
+    item: {
+      id: string;
+      name: string;
+      symbol: string;
+      large: string;
+      score: number;
+      data?: { price_change_percentage_24h?: { usd?: number } };
+    };
+  }>;
+};
+
+export type TrendingPair = {
+  tokenA: Token;
+  tokenB: Token;
+  ratioChange24h: number | null;
+};
+
 const toToken = (c: MarketRow): Token => ({
   id: c.id,
   symbol: (c.symbol || "").toUpperCase(),
@@ -81,6 +100,38 @@ const toToken = (c: MarketRow): Token => ({
   image: c.image,
   chg: c.price_change_percentage_24h ?? null,
 });
+
+export const getTrendingPair = createServerFn({ method: "GET" }).handler(
+  async (): Promise<TrendingPair> => {
+    const result = await cgFetch<TrendingResponse>("/search/trending", 10 * 60 * 1000);
+    const ranked = (result.coins || [])
+      .map(({ item }) => item)
+      .sort((a, b) => a.score - b.score);
+    const first = ranked[0];
+    const second = ranked[1];
+    if (!first || !second) throw new Error("Trending token data is unavailable right now.");
+
+    const toTrendingToken = (item: (typeof ranked)[number]): Token => ({
+      id: item.id,
+      symbol: item.symbol.toUpperCase(),
+      name: item.name,
+      image: item.large,
+      chg: item.data?.price_change_percentage_24h?.usd ?? null,
+    });
+    const changeA = first.data?.price_change_percentage_24h?.usd;
+    const changeB = second.data?.price_change_percentage_24h?.usd;
+    const ratioChange24h =
+      typeof changeA === "number" && typeof changeB === "number" && changeB > -100
+        ? ((1 + changeA / 100) / (1 + changeB / 100) - 1) * 100
+        : null;
+
+    return {
+      tokenA: toTrendingToken(first),
+      tokenB: toTrendingToken(second),
+      ratioChange24h,
+    };
+  },
+);
 
 export const getUniverse = createServerFn({ method: "GET" }).handler(async (): Promise<Token[]> => {
   const base =

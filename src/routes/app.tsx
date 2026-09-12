@@ -1,8 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { z } from "zod";
 import { ChartWorkspace } from "@/components/ChartWorkspace";
 
 export const Route = createFileRoute("/app")({
+  validateSearch: z.object({
+    a: z.string().optional(),
+    b: z.string().optional(),
+  }),
   head: () => ({
     meta: [
       { title: "Ratio Charts — TrenchingView" },
@@ -24,6 +29,7 @@ export const Route = createFileRoute("/app")({
 });
 
 function AppPage() {
+  const { a, b } = Route.useSearch();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -34,5 +40,5 @@ function AppPage() {
       </div>
     );
   }
-  return <ChartWorkspace />;
+  return <ChartWorkspace initialA={a} initialB={b} />;
 }

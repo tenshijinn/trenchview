@@ -36,7 +36,11 @@ async function cgFetch<T>(path: string, ttlMs: number): Promise<T> {
   if (pending) return pending as Promise<T>;
 
   const key = process.env["COINGECKO_API_KEY"];
-  const headers: Record<string, string> = { accept: "application/json" };
+  const headers: Record<string, string> = {
+    accept: "application/json",
+    // CoinGecko rejects requests without a User-Agent with a 403.
+    "user-agent": "Mozilla/5.0 (compatible; TrenchingView/1.0)",
+  };
   if (key) headers["x-cg-demo-api-key"] = key;
 
   const task = queue(async () => {

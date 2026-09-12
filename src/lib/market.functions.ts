@@ -11,7 +11,7 @@ const inflight = new Map<string, Promise<unknown>>();
 // CoinGecko's free tier rate-limits hard, so serialise requests with a gap.
 let chain: Promise<unknown> = Promise.resolve();
 let lastCall = 0;
-const MIN_GAP = 1500;
+const MIN_GAP = 600;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function queue<T>(fn: () => Promise<T>): Promise<T> {

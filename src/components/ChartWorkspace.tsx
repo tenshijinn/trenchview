@@ -158,23 +158,11 @@ export function ChartWorkspace() {
       subChartRef.current = sub;
       (window as any).__tvChart = chart;
 
-      // Keep the panes in sync, but never let the (often empty) sub pane
-      // drive the main chart's range — that squashes all candles to the edge.
-      let syncing = false;
+      // One-way sync: the main chart drives the indicator pane. Letting the
+      // sub pane push its range back hijacks the main view while it mounts.
       chart.timeScale().subscribeVisibleLogicalRangeChange((r: any) => {
-        if (r && !syncing) {
-          syncing = true;
-          sub.timeScale().setVisibleLogicalRange(r);
-          syncing = false;
-        }
+        if (r) sub.timeScale().setVisibleLogicalRange(r);
         redraw();
-      });
-      sub.timeScale().subscribeVisibleLogicalRangeChange((r: any) => {
-        if (r && !syncing && extrasRef.current.sub.length) {
-          syncing = true;
-          chart.timeScale().setVisibleLogicalRange(r);
-          syncing = false;
-        }
       });
       setReady(true);
     })();

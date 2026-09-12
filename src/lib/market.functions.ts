@@ -11,7 +11,7 @@ const inflight = new Map<string, Promise<unknown>>();
 // CoinGecko's free tier rate-limits hard, so serialise requests with a gap.
 let chain: Promise<unknown> = Promise.resolve();
 let lastCall = 0;
-const MIN_GAP = 1500;
+const MIN_GAP = 600;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function queue<T>(fn: () => Promise<T>): Promise<T> {
@@ -36,7 +36,11 @@ async function cgFetch<T>(path: string, ttlMs: number): Promise<T> {
   if (pending) return pending as Promise<T>;
 
   const key = process.env["COINGECKO_API_KEY"];
-  const headers: Record<string, string> = { accept: "application/json" };
+  const headers: Record<string, string> = {
+    accept: "application/json",
+    // CoinGecko rejects requests without a User-Agent with a 403.
+    "user-agent": "Mozilla/5.0 (compatible; TrenchingView/1.0)",
+  };
   if (key) headers["x-cg-demo-api-key"] = key;
 
   const task = queue(async () => {

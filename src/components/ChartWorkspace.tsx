@@ -68,7 +68,13 @@ const TOOLS = [
 /** Chart internals read hex mirrors of the design tokens (canvas can't parse oklch). */
 const themeColors = (dark: boolean) => CHART_THEME[dark ? "dark" : "light"];
 
-export function ChartWorkspace({ initialA, initialB }: { initialA?: string; initialB?: string }) {
+export function ChartWorkspace({
+  initialA,
+  initialB,
+}: {
+  initialA: string | undefined;
+  initialB: string | undefined;
+}) {
   const mainRef = useRef<HTMLDivElement>(null);
   const subRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);

@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Layers, PencilLine, Palette, Scale } from "lucide-react";
-import coinStack from "@/assets/coin-stack.png";
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import videoAsset from "@/assets/tokens-bg-video.mp4.asset.json";
+import { getTrendingPair, type TrendingPair } from "@/lib/market.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -24,121 +25,58 @@ export const Route = createFileRoute("/")({
   component: Landing,
 });
 
-const FEATURES = [
-  {
-    Icon: Scale,
-    title: "Any token : any token",
-    body: "Build a live ratio candle chart between two tokens. No USD leg, no stablecoin detour — just relative strength.",
-  },
-  {
-    Icon: Layers,
-    title: "Stack your indicators",
-    body: "Run EMAs, Bollinger, Supertrend, VWAP, RSI, MACD and ADX together. Overlays and oscillator panes at the same time.",
-  },
-  {
-    Icon: PencilLine,
-    title: "Draw on the chart",
-    body: "Trend lines, horizontal levels, boxes, measured moves, text labels and stickers — anchored to the data, not the screen.",
-  },
-  {
-    Icon: Palette,
-    title: "Switch chart colours",
-    body: "Five candle palettes plus an AMOLED dark and cream light theme. Make the chart read the way your eyes want it to.",
-  },
-];
-
 function Landing() {
+  const [pair, setPair] = useState<TrendingPair | null>(null);
+  useEffect(() => {
+    getTrendingPair().then(setPair).catch(() => undefined);
+  }, []);
+
+  const appHref = pair
+    ? `/app?a=${encodeURIComponent(pair.tokenA.id)}&b=${encodeURIComponent(pair.tokenB.id)}`
+    : "/app";
+  const pct = pair?.ratioChange24h;
+
   return (
-    <main className="min-h-screen">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <span className="text-xl font-bold tracking-tight text-primary">
-          Trenching<span className="text-accent">View</span>
-        </span>
-        <Link
-          to="/app"
-          className="rounded-xl border-2 border-accent px-4 py-2 font-mono text-sm font-semibold text-accent transition-colors hover:bg-accent hover:text-accent-foreground"
-        >
-          Open app
-        </Link>
-      </nav>
+    <main className="landing-stage relative min-h-[100svh] overflow-hidden bg-landing-surface text-landing-ink">
+      <video
+        className="absolute inset-0 h-full w-full object-cover"
+        src={videoAsset.url}
+        autoPlay
+        muted
+        loop
+        playsInline
+        aria-hidden="true"
+      />
+      <div className="absolute inset-0 bg-landing-wash" />
 
-      <section className="grid-backdrop border-y-2 border-border">
-        <div className="mx-auto grid max-w-6xl items-center gap-8 px-6 py-16 md:grid-cols-2 md:py-24">
-          <div>
-            <h1 className="text-5xl font-bold uppercase leading-[0.95] tracking-tight text-accent sm:text-6xl lg:text-7xl">
-              Know
-              <br />
-              when to
-              <br />
-              rotate.
-            </h1>
-            <p className="mt-6 font-mono text-base text-muted-foreground">Get started at no cost</p>
-            <p className="mt-4 max-w-md text-base text-foreground/80">
-              Comparing everything against fiat, stables, ETH or SOL hides the only question that
-              matters in the trenches: which of these two is winning right now?
-            </p>
-            <Link
-              to="/app"
-              className="mt-8 inline-flex items-center gap-2 rounded-xl border-2 border-accent px-6 py-3.5 font-mono text-base font-semibold text-accent transition-colors hover:bg-accent hover:text-accent-foreground"
-            >
-              Discover Trenches <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
+      <section className="relative z-10 min-h-[100svh] font-mono">
+        <div className="absolute left-[4%] top-[4%] sm:left-[3.8%] sm:top-[3.5%]">
+          <h1 className="max-w-[700px] font-sans text-[clamp(3.15rem,6.1vw,6.8rem)] font-bold uppercase leading-[0.83] text-landing-coral">
+            Know<br />when to<br />rotate.
+          </h1>
+          <p className="mt-5 text-[clamp(1rem,2vw,1.65rem)] font-semibold">Get started at no cost</p>
+        </div>
 
-          <div className="relative">
-            <img
-              src={coinStack}
-              alt="Stack of crypto coins representing token-vs-token rotation"
-              width={1104}
-              height={1104}
-              className="mx-auto w-[78%] max-w-sm drop-shadow-2xl md:w-full md:max-w-md"
-            />
-            <p className="mt-2 text-right font-mono text-sm text-muted-foreground">
-              Token A is <span className="font-bold text-up">up 12.4%</span> against{" "}
-              <span className="font-bold text-foreground">Token B</span>
-            </p>
-          </div>
+        <div className="absolute bottom-[4.2%] right-[2.5%] flex w-[min(92vw,365px)] flex-col items-end gap-5 sm:w-[min(42vw,365px)]">
+          <p className="text-right text-[clamp(.9rem,1.8vw,1.45rem)] font-semibold leading-none">
+            {pair ? (
+              <>
+                {pair.tokenA.symbol} is ({pct == null ? "up/down" : pct >= 0 ? "up" : "down"}){" "}
+                {pct == null ? "X%" : `${Math.abs(pct).toFixed(1)}%`}
+                <br />against {pair.tokenB.symbol}
+              </>
+            ) : (
+              <>Token A is (up/down) X%<br />against Token B</>
+            )}
+          </p>
+          <a
+            href={appHref}
+            className="flex min-h-16 w-full items-center justify-center rounded-[20px] border-[4px] border-landing-coral px-6 text-center text-[clamp(1.1rem,2vw,1.55rem)] font-bold text-landing-coral transition-colors hover:bg-landing-coral hover:text-landing-surface"
+          >
+            Discover Trenches
+          </a>
         </div>
       </section>
-
-      <section className="mx-auto max-w-6xl px-6 py-16">
-        <h2 className="text-3xl font-bold tracking-tight">Built for rotation, not price watching</h2>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          {FEATURES.map(({ Icon, title, body }) => (
-            <article key={title} className="panel-frame p-6">
-              <Icon className="h-6 w-6 text-primary" />
-              <h3 className="mt-4 text-lg font-bold">{title}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{body}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-y-2 border-border bg-panel">
-        <div className="mx-auto grid max-w-6xl gap-8 px-6 py-14 sm:grid-cols-3">
-          {[
-            ["01", "Pick two tokens", "Search any listed token for each side of the pair."],
-            ["02", "Read the ratio", "Candles show one token priced in the other, on your timeframe."],
-            ["03", "Rotate", "When the ratio rolls over, the stronger side has changed."],
-          ].map(([n, t, b]) => (
-            <div key={n}>
-              <span className="font-mono text-sm text-primary">{n}</span>
-              <h3 className="mt-2 text-lg font-bold">{t}</h3>
-              <p className="mt-1.5 text-sm text-muted-foreground">{b}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-10 text-sm text-muted-foreground">
-        <span>
-          Trenching<span className="text-accent">View</span> — market data by CoinGecko. Not
-          financial advice.
-        </span>
-        <Link to="/app" className="font-semibold text-primary hover:underline">
-          Open the charts
-        </Link>
-      </footer>
     </main>
   );
 }

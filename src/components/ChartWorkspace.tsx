@@ -21,7 +21,7 @@ import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
 import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
 import { cachedUniverse, storeUniverse, TF_WORDS, TIMEFRAMES, type Token } from "@/lib/market";
-import { getRatioCandles, getUniverse } from "@/lib/market.functions";
+import { getRatioCandles, getTrendingPair, getUniverse } from "@/lib/market.functions";
 import type { Candle } from "@/lib/indicators";
 import {
   adx,
@@ -68,7 +68,7 @@ const TOOLS = [
 /** Chart internals read hex mirrors of the design tokens (canvas can't parse oklch). */
 const themeColors = (dark: boolean) => CHART_THEME[dark ? "dark" : "light"];
 
-export function ChartWorkspace() {
+export function ChartWorkspace({ initialA, initialB }: { initialA?: string; initialB?: string }) {
   const mainRef = useRef<HTMLDivElement>(null);
   const subRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -124,23 +124,30 @@ export function ChartWorkspace() {
   useEffect(() => {
     const cached = cachedUniverse();
     if (cached.length) setUniverse(cached);
-    getUniverse()
-      .then((coins) => {
+    Promise.allSettled([getTrendingPair(), getUniverse()]).then(([pairResult, universeResult]) => {
+      const coins = universeResult.status === "fulfilled" ? universeResult.value : cached;
+      if (coins.length) {
         setUniverse(coins);
         storeUniverse(coins);
-      })
-      .catch(() => {
-        /* keep cache */
-      });
-  }, []);
-
-  useEffect(() => {
-    if (tokenA || tokenB || !universe.length) return;
-    const btc = universe.find((c) => c.id === "bitcoin");
-    const eth = universe.find((c) => c.id === "ethereum");
-    setTokenA(eth ?? universe[0]!);
-    setTokenB(btc ?? universe[1]!);
-  }, [universe, tokenA, tokenB]);
+      }
+      if (initialA && initialB) {
+        const a = coins.find((coin) => coin.id === initialA);
+        const b = coins.find((coin) => coin.id === initialB);
+        if (a && b) {
+          setTokenA(a);
+          setTokenB(b);
+          return;
+        }
+      }
+      if (pairResult.status === "fulfilled") {
+        setTokenA(pairResult.value.tokenA);
+        setTokenB(pairResult.value.tokenB);
+      } else if (coins.length >= 2) {
+        setTokenA(coins[0] ?? null);
+        setTokenB(coins[1] ?? null);
+      }
+    });
+  }, [initialA, initialB]);
 
   /* ---------- chart bootstrap (browser only) ---------- */
   useEffect(() => {

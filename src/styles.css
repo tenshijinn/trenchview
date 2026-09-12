@@ -49,6 +49,10 @@
   --color-sidebar-accent-foreground: var(--accent-foreground);
   --color-sidebar-border: var(--border);
   --color-sidebar-ring: var(--primary);
+  --color-landing-surface: var(--landing-surface);
+  --color-landing-ink: var(--landing-ink);
+  --color-landing-coral: var(--landing-coral);
+  --color-landing-wash: var(--landing-wash);
 
   --shadow-panel: var(--shadow-soft);
 }
@@ -72,6 +76,10 @@
   --down: oklch(0.637 0.208 25);
   --grid: oklch(1 0 0 / 6%);
   --shadow-soft: 0 10px 40px oklch(0 0 0 / 55%);
+  --landing-surface: oklch(0.94 0.012 245);
+  --landing-ink: oklch(0.27 0.02 250);
+  --landing-coral: oklch(0.68 0.2 25);
+  --landing-wash: oklch(0.96 0.01 245 / 12%);
 }
 
 .light {

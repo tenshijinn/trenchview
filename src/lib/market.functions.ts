@@ -6,30 +6,65 @@ import type { Candle } from "./indicators";
 const CG = "https://api.coingecko.com/api/v3";
 
 const cache = new Map<string, { ts: number; data: unknown }>();
+const inflight = new Map<string, Promise<unknown>>();
+
+// CoinGecko's free tier rate-limits hard, so serialise requests with a gap.
+let chain: Promise<unknown> = Promise.resolve();
+let lastCall = 0;
+const MIN_GAP = 1500;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function queue<T>(fn: () => Promise<T>): Promise<T> {
+  const run = chain.then(async () => {
+    const wait = MIN_GAP - (Date.now() - lastCall);
+    if (wait > 0) await sleep(wait);
+    try {
+      return await fn();
+    } finally {
+      lastCall = Date.now();
+    }
+  });
+  chain = run.catch(() => undefined);
+  return run as Promise<T>;
+}
 
 async function cgFetch<T>(path: string, ttlMs: number): Promise<T> {
   const hit = cache.get(path);
   if (hit && Date.now() - hit.ts < ttlMs) return hit.data as T;
 
+  const pending = inflight.get(path);
+  if (pending) return pending as Promise<T>;
+
   const key = process.env["COINGECKO_API_KEY"];
   const headers: Record<string, string> = { accept: "application/json" };
   if (key) headers["x-cg-demo-api-key"] = key;
 
-  let lastErr = "";
-  for (let i = 0; i < 3; i++) {
-    const res = await fetch(CG + path, { headers });
-    if (res.ok) {
-      const data = (await res.json()) as T;
-      cache.set(path, { ts: Date.now(), data });
-      return data;
+  const task = queue(async () => {
+    let lastErr = "";
+    for (let i = 0; i < 4; i++) {
+      const res = await fetch(CG + path, { headers });
+      if (res.ok) {
+        const data = (await res.json()) as T;
+        cache.set(path, { ts: Date.now(), data });
+        return data;
+      }
+      lastErr = String(res.status);
+      if (res.status !== 429) break;
+      await sleep(2000 * Math.pow(2, i));
     }
-    lastErr = String(res.status);
-    if (res.status !== 429) break;
-    await new Promise((r) => setTimeout(r, 900 * (i + 1)));
-  }
-  if (hit) return hit.data as T;
-  throw new Error("CoinGecko error " + lastErr);
+    // Serve stale data rather than failing the page.
+    if (hit) return hit.data as T;
+    throw new Error(
+      lastErr === "429"
+        ? "Price data is rate limited right now — please retry in a moment."
+        : "CoinGecko error " + lastErr,
+    );
+  }).finally(() => inflight.delete(path));
+
+  inflight.set(path, task);
+  return task;
 }
+
 
 type MarketRow = {
   id: string;

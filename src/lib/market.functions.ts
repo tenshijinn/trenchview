@@ -11,6 +11,7 @@ const inflight = new Map<string, Promise<unknown>>();
 // CoinGecko's free tier rate-limits hard, so serialise requests with a gap.
 let chain: Promise<unknown> = Promise.resolve();
 let lastCall = 0;
+let rateLimitedUntil = 0;
 const MIN_GAP = 600;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -45,11 +46,19 @@ async function cgFetch<T>(path: string, ttlMs: number): Promise<T> {
 
   const task = queue(async () => {
     let lastErr = "";
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       // Re-check: a concurrent request may have filled the cache while queued.
       const fresh = cache.get(path);
       if (fresh && Date.now() - fresh.ts < ttlMs) return fresh.data as T;
-      const res = await fetch(CG + path, { headers });
+      const cooldown = rateLimitedUntil - Date.now();
+      if (cooldown > 0) await sleep(cooldown);
+      let res: Response;
+      try {
+        res = await fetch(CG + path, { headers });
+      } catch {
+        lastErr = "network";
+        break;
+      }
       if (res.ok) {
         const data = (await res.json()) as T;
         cache.set(path, { ts: Date.now(), data });
@@ -57,7 +66,11 @@ async function cgFetch<T>(path: string, ttlMs: number): Promise<T> {
       }
       lastErr = String(res.status);
       if (res.status !== 429) break;
-      await sleep(1500 * Math.pow(2, i));
+      const retryAfter = Number(res.headers.get("retry-after"));
+      const wait = Number.isFinite(retryAfter) && retryAfter > 0
+        ? retryAfter * 1000
+        : 4000 * Math.pow(2, i);
+      rateLimitedUntil = Date.now() + wait;
     }
     // Serve stale data rather than failing the page.
     if (hit) return hit.data as T;
@@ -178,10 +191,20 @@ export const getRatioCandles = createServerFn({ method: "GET" })
     const ttl = tf.bucket < 3600 ? 60 * 1000 : 5 * 60 * 1000;
     const url = (id: string) =>
       `/coins/${encodeURIComponent(id)}/market_chart?vs_currency=usd&days=${tf.days}`;
-    const [a, b] = await Promise.all([
-      cgFetch<Series>(url(data.a), ttl),
-      cgFetch<Series>(url(data.b), ttl),
-    ]);
+    let a: Series;
+    let b: Series;
+    try {
+      [a, b] = await Promise.all([
+        cgFetch<Series>(url(data.a), ttl),
+        cgFetch<Series>(url(data.b), ttl),
+      ]);
+    } catch (error) {
+      // A temporary upstream throttle is an expected empty state, not an
+      // application error. Returning no candles keeps the route mounted so
+      // the client can retry without triggering the root error boundary.
+      if (error instanceof Error && error.message.includes("rate limited")) return [];
+      throw error;
+    }
     return buildRatio(
       { prices: a.prices || [], volumes: a.total_volumes || [] },
       { prices: b.prices || [], volumes: b.total_volumes || [] },

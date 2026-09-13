@@ -435,7 +435,47 @@ export function ChartWorkspace({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, candles, active, palette, dark]);
 
+  /* ---------- backtest ---------- */
+  const signalKeys = useMemo(() => active.filter(isSignalKey), [active]);
+  const backtest = useMemo(
+    () => (backtestOpen ? runBacktest(candles, signalKeys) : null),
+    [backtestOpen, candles, signalKeys],
+  );
+
+  // Runs after the indicator effect, which resets markers.
+  useEffect(() => {
+    const series = seriesRef.current;
+    if (!ready || !series) return;
+    const p = paletteFor(palette);
+    const marks: any[] = [];
+    if (backtest) {
+      for (const t of backtest.trades) {
+        marks.push({
+          time: t.entryTime,
+          position: "belowBar",
+          color: p.up,
+          shape: "arrowUp",
+          text: "Buy",
+        });
+        if (t.exitTime)
+          marks.push({
+            time: t.exitTime,
+            position: "aboveBar",
+            color: p.down,
+            shape: "arrowDown",
+            text: "Sell",
+          });
+      }
+    }
+    try {
+      series.setMarkers(marks);
+    } catch {
+      /* noop */
+    }
+  }, [ready, backtest, palette, candles, active]);
+
   const showSub = active.some((k) => INDICATORS.find((i) => i.k === k)?.pane === "sub");
+
 
   /* ---------- drawing overlay ---------- */
   const redraw = useCallback(() => {

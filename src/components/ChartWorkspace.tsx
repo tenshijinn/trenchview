@@ -871,9 +871,24 @@ export function ChartWorkspace({
 
         <div className="relative">
           <button
+            onClick={() => setBacktestOpen((o) => !o)}
+            className={`flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+              backtestOpen
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card hover:border-primary"
+            }`}
+          >
+            <FlaskConical className="h-4 w-4" />
+            Backtest
+          </button>
+        </div>
+
+        <div className="relative">
+          <button
             onClick={() => setMenu((m) => (m === "ind" ? null : "ind"))}
             className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary"
           >
+
             Indicators
             {active.length ? (
               <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">

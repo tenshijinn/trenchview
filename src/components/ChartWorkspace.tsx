@@ -134,29 +134,62 @@ export function ChartWorkspace({
   useEffect(() => {
     const cached = cachedUniverse();
     if (cached.length) setUniverse(cached);
-    Promise.allSettled([getTrendingPair(), getUniverse()]).then(([pairResult, universeResult]) => {
-      const coins = universeResult.status === "fulfilled" ? universeResult.value : cached;
-      if (coins.length) {
+    let cancelled = false;
+
+    const hydrateUniverse = async () => {
+      try {
+        const coins = await getUniverse();
+        if (cancelled || !coins.length) return;
         setUniverse(coins);
         storeUniverse(coins);
-      }
-      if (initialA && initialB) {
-        const a = coins.find((coin) => coin.id === initialA);
-        const b = coins.find((coin) => coin.id === initialB);
-        if (a && b) {
-          setTokenA(a);
-          setTokenB(b);
-          return;
+        if (initialA && initialB) {
+          setTokenA((current) => coins.find((coin) => coin.id === initialA) ?? current);
+          setTokenB((current) => coins.find((coin) => coin.id === initialB) ?? current);
         }
+      } catch {
+        // The token picker can continue with its locally cached universe.
       }
-      if (pairResult.status === "fulfilled") {
-        setTokenA(pairResult.value.tokenA);
-        setTokenB(pairResult.value.tokenB);
-      } else if (coins.length >= 2) {
-        setTokenA(coins[0] ?? null);
-        setTokenB(coins[1] ?? null);
-      }
-    });
+    };
+
+    if (initialA && initialB) {
+      const fallbackToken = (id: string): Token => ({
+        id,
+        symbol: id.toUpperCase(),
+        name: id,
+        image: "",
+        chg: null,
+        remote: true,
+      });
+      setTokenA(cached.find((coin) => coin.id === initialA) ?? fallbackToken(initialA));
+      setTokenB(cached.find((coin) => coin.id === initialB) ?? fallbackToken(initialB));
+      // Let the price request enter the server queue first.
+      const timer = setTimeout(hydrateUniverse, 1500);
+      return () => {
+        cancelled = true;
+        clearTimeout(timer);
+      };
+    }
+
+    void getTrendingPair()
+      .then((pair) => {
+        if (!cancelled) {
+          setTokenA(pair.tokenA);
+          setTokenB(pair.tokenB);
+        }
+      })
+      .catch(() => {
+        if (!cancelled && cached.length >= 2) {
+          setTokenA(cached[0] ?? null);
+          setTokenB(cached[1] ?? null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) void hydrateUniverse();
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [initialA, initialB]);
 
   /* ---------- chart bootstrap (browser only) ---------- */
@@ -203,14 +236,20 @@ export function ChartWorkspace({
       getRatioCandles({ data: { a: tokenA.id, b: tokenB.id, tf } })
         .then((c: Candle[]) => {
           if (cancelled) return;
-          setCandles(c);
-          setStatus(c.length ? "idle" : "error");
+          if (c.length) {
+            setCandles(c);
+            setStatus("idle");
+          } else if (attempt < 5) {
+            timer = setTimeout(() => load(attempt + 1), 5000 * (attempt + 1));
+          } else {
+            setStatus("error");
+          }
         })
         .catch(() => {
           if (cancelled) return;
           // Price data can be briefly rate limited — retry quietly a few times.
-          if (attempt < 4) {
-            timer = setTimeout(() => load(attempt + 1), 3000 * (attempt + 1));
+          if (attempt < 5) {
+            timer = setTimeout(() => load(attempt + 1), 5000 * (attempt + 1));
           } else {
             setStatus("error");
           }

@@ -196,16 +196,31 @@ export function ChartWorkspace({
   useEffect(() => {
     if (!tokenA || !tokenB || tokenA.id === tokenB.id) return;
     let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     setStatus("loading");
-    getRatioCandles({ data: { a: tokenA.id, b: tokenB.id, tf } })
-      .then((c: Candle[]) => {
-        if (cancelled) return;
-        setCandles(c);
-        setStatus(c.length ? "idle" : "error");
-      })
-      .catch(() => !cancelled && setStatus("error"));
+
+    const load = (attempt: number) => {
+      getRatioCandles({ data: { a: tokenA.id, b: tokenB.id, tf } })
+        .then((c: Candle[]) => {
+          if (cancelled) return;
+          setCandles(c);
+          setStatus(c.length ? "idle" : "error");
+        })
+        .catch(() => {
+          if (cancelled) return;
+          // Price data can be briefly rate limited — retry quietly a few times.
+          if (attempt < 4) {
+            timer = setTimeout(() => load(attempt + 1), 3000 * (attempt + 1));
+          } else {
+            setStatus("error");
+          }
+        });
+    };
+    load(0);
+
     return () => {
       cancelled = true;
+      if (timer) clearTimeout(timer);
     };
   }, [tokenA, tokenB, tf]);
 

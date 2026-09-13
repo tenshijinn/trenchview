@@ -1,0 +1,218 @@
+// @ts-nocheck -- numeric backtest math; array indices are bounds-checked by loops
+import type { Candle } from "./indicators";
+import { adx, bollinger, ema, macd, rsi, sma, supertrend, vwapBands } from "./indicators";
+
+/** Indicators that carry a long/flat rule. Others (S&R, Fib) are drawing aids only. */
+export const SIGNAL_KEYS = ["ema", "sma", "bb", "supertrend", "vwap", "rsi", "macd", "adx"];
+
+export const SIGNAL_RULES: Record<string, string> = {
+  ema: "EMA 21 above EMA 55",
+  sma: "Price above SMA 200",
+  bb: "Reclaimed lower band, out above upper band",
+  supertrend: "Supertrend pointing up",
+  vwap: "Price above VWAP",
+  rsi: "RSI 14 above 50",
+  macd: "MACD histogram positive",
+  adx: "+DI above -DI and ADX above 20",
+};
+
+export const isSignalKey = (k: string) => SIGNAL_KEYS.includes(k);
+
+/** Per-bar long (true) / flat (false) signal. Warm-up bars are flat. */
+export function signalFor(key: string, candles: Candle[]): boolean[] {
+  const n = candles.length;
+  const out: boolean[] = Array(n).fill(false);
+  const closes = candles.map((c) => c.close);
+  const highs = candles.map((c) => c.high);
+  const lows = candles.map((c) => c.low);
+  const vols = candles.map((c) => c.volume);
+
+  if (key === "ema") {
+    const f = ema(closes, 21);
+    const s = ema(closes, 55);
+    for (let i = 0; i < n; i++) out[i] = f[i] != null && s[i] != null && f[i] > s[i];
+  } else if (key === "sma") {
+    const s = sma(closes, 200);
+    for (let i = 0; i < n; i++) out[i] = s[i] != null && closes[i] > s[i];
+  } else if (key === "bb") {
+    const { up, dn } = bollinger(closes, 20, 2);
+    let long = false;
+    for (let i = 0; i < n; i++) {
+      if (up[i] == null || dn[i] == null) {
+        out[i] = false;
+        continue;
+      }
+      if (closes[i] > up[i]) long = false;
+      else if (closes[i] > dn[i] && i > 0 && dn[i - 1] != null && closes[i - 1] <= dn[i - 1])
+        long = true;
+      out[i] = long;
+    }
+  } else if (key === "supertrend") {
+    const { dir } = supertrend(highs, lows, closes, 10, 3);
+    for (let i = 0; i < n; i++) out[i] = dir[i] === 1;
+  } else if (key === "vwap") {
+    const { v } = vwapBands(highs, lows, closes, vols, 2);
+    for (let i = 0; i < n; i++) out[i] = v[i] != null && closes[i] > v[i];
+  } else if (key === "rsi") {
+    const r = rsi(closes, 14);
+    for (let i = 0; i < n; i++) out[i] = r[i] != null && r[i] > 50;
+  } else if (key === "macd") {
+    const { hist } = macd(closes, 12, 26, 9);
+    for (let i = 0; i < n; i++) out[i] = hist[i] != null && hist[i] > 0;
+  } else if (key === "adx") {
+    const a = adx(highs, lows, closes, 14);
+    for (let i = 0; i < n; i++)
+      out[i] =
+        a.adx[i] != null && a.pdi[i] != null && a.mdi[i] != null && a.adx[i] > 20 && a.pdi[i] > a.mdi[i];
+  }
+  return out;
+}
+
+export type Trade = {
+  entryTime: number;
+  exitTime: number | null;
+  entry: number;
+  exit: number | null;
+  pct: number;
+};
+
+export type BacktestStats = {
+  totalReturn: number;
+  buyHold: number;
+  winRate: number;
+  trades: number;
+  maxDrawdown: number;
+  avgTrade: number;
+  exposure: number;
+};
+
+export type BacktestResult = {
+  trades: Trade[];
+  equity: { time: number; value: number }[];
+  hold: { time: number; value: number }[];
+  stats: BacktestStats;
+};
+
+const EMPTY: BacktestResult = {
+  trades: [],
+  equity: [],
+  hold: [],
+  stats: {
+    totalReturn: 0,
+    buyHold: 0,
+    winRate: 0,
+    trades: 0,
+    maxDrawdown: 0,
+    avgTrade: 0,
+    exposure: 0,
+  },
+};
+
+/** Long-only, full position, entry/exit at the next bar's open. */
+export function runBacktestFromSignals(
+  candles: Candle[],
+  signals: boolean[][],
+): BacktestResult {
+  const n = candles.length;
+  if (n < 3 || !signals.length) return EMPTY;
+
+  const combined: boolean[] = Array(n).fill(false);
+  for (let i = 0; i < n; i++) combined[i] = signals.every((s) => s[i]);
+
+  const trades: Trade[] = [];
+  const equity: { time: number; value: number }[] = [];
+  const hold: { time: number; value: number }[] = [];
+  let eq = 1;
+  let peak = 1;
+  let maxDd = 0;
+  let inPos = false;
+  let entry = 0;
+  let entryTime = 0;
+  let bars = 0;
+  const first = candles[1].open || candles[0].close;
+
+  for (let i = 1; i < n; i++) {
+    const c = candles[i];
+    const want = combined[i - 1];
+    if (want && !inPos) {
+      inPos = true;
+      entry = c.open;
+      entryTime = c.time;
+    } else if (!want && inPos) {
+      inPos = false;
+      eq *= c.open / entry;
+      trades.push({
+        entryTime,
+        exitTime: c.time,
+        entry,
+        exit: c.open,
+        pct: (c.open / entry - 1) * 100,
+      });
+    }
+    if (inPos) bars++;
+    const mark = inPos ? eq * (c.close / entry) : eq;
+    peak = Math.max(peak, mark);
+    maxDd = Math.max(maxDd, (peak - mark) / peak);
+    equity.push({ time: c.time, value: mark });
+    hold.push({ time: c.time, value: c.close / first });
+  }
+
+  if (inPos) {
+    const c = candles[n - 1];
+    eq *= c.close / entry;
+    trades.push({
+      entryTime,
+      exitTime: null,
+      entry,
+      exit: c.close,
+      pct: (c.close / entry - 1) * 100,
+    });
+  }
+
+  const wins = trades.filter((t) => t.pct > 0).length;
+  return {
+    trades,
+    equity,
+    hold,
+    stats: {
+      totalReturn: (eq - 1) * 100,
+      buyHold: (candles[n - 1].close / first - 1) * 100,
+      winRate: trades.length ? (wins / trades.length) * 100 : 0,
+      trades: trades.length,
+      maxDrawdown: maxDd * 100,
+      avgTrade: trades.length ? trades.reduce((s, t) => s + t.pct, 0) / trades.length : 0,
+      exposure: ((bars / (n - 1)) * 100) || 0,
+    },
+  };
+}
+
+export function runBacktest(candles: Candle[], keys: string[]): BacktestResult {
+  const used = keys.filter(isSignalKey);
+  if (!used.length || candles.length < 3) return EMPTY;
+  return runBacktestFromSignals(
+    candles,
+    used.map((k) => signalFor(k, candles)),
+  );
+}
+
+export type ComboRow = { keys: string[]; stats: BacktestStats };
+
+/** Every non-empty subset of the given signal indicators, ranked by total return. */
+export function rankCombos(candles: Candle[], keys: string[]): ComboRow[] {
+  const used = keys.filter(isSignalKey).slice(0, 8);
+  if (!used.length || candles.length < 3) return [];
+  const cache = used.map((k) => signalFor(k, candles));
+  const rows: ComboRow[] = [];
+  for (let mask = 1; mask < 1 << used.length; mask++) {
+    const sel: string[] = [];
+    const sigs: boolean[][] = [];
+    for (let i = 0; i < used.length; i++) {
+      if (mask & (1 << i)) {
+        sel.push(used[i]);
+        sigs.push(cache[i]);
+      }
+    }
+    rows.push({ keys: sel, stats: runBacktestFromSignals(candles, sigs).stats });
+  }
+  return rows.sort((a, b) => b.stats.totalReturn - a.stats.totalReturn);
+}

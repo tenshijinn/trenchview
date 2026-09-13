@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -16,12 +16,15 @@ import {
   TrendingUp,
   Type,
   Undo2,
+  FlaskConical,
 } from "lucide-react";
 import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
+import { BacktestPanel } from "./BacktestPanel";
 import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
 import { cachedUniverse, storeUniverse, TF_WORDS, TIMEFRAMES, type Token } from "@/lib/market";
 import { getRatioCandles, getTrendingPair, getUniverse } from "@/lib/market.functions";
+import { isSignalKey, runBacktest } from "@/lib/backtest";
 import type { Candle } from "@/lib/indicators";
 import {
   adx,
@@ -103,6 +106,7 @@ export function ChartWorkspace({
   const [tool, setTool] = useState<string>("cursor");
   const [drawings, setDrawings] = useState<Drawing[]>([]);
   const [menu, setMenu] = useState<null | "ind" | "pal">(null);
+  const [backtestOpen, setBacktestOpen] = useState(false);
 
   const pendingRef = useRef<Point | null>(null);
   const hoverRef = useRef<{ x: number; y: number } | null>(null);
@@ -431,7 +435,47 @@ export function ChartWorkspace({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, candles, active, palette, dark]);
 
+  /* ---------- backtest ---------- */
+  const signalKeys = useMemo(() => active.filter(isSignalKey), [active]);
+  const backtest = useMemo(
+    () => (backtestOpen ? runBacktest(candles, signalKeys) : null),
+    [backtestOpen, candles, signalKeys],
+  );
+
+  // Runs after the indicator effect, which resets markers.
+  useEffect(() => {
+    const series = seriesRef.current;
+    if (!ready || !series) return;
+    const p = paletteFor(palette);
+    const marks: any[] = [];
+    if (backtest) {
+      for (const t of backtest.trades) {
+        marks.push({
+          time: t.entryTime,
+          position: "belowBar",
+          color: p.up,
+          shape: "arrowUp",
+          text: "Buy",
+        });
+        if (t.exitTime)
+          marks.push({
+            time: t.exitTime,
+            position: "aboveBar",
+            color: p.down,
+            shape: "arrowDown",
+            text: "Sell",
+          });
+      }
+    }
+    try {
+      series.setMarkers(marks);
+    } catch {
+      /* noop */
+    }
+  }, [ready, backtest, palette, candles, active]);
+
   const showSub = active.some((k) => INDICATORS.find((i) => i.k === k)?.pane === "sub");
+
 
   /* ---------- drawing overlay ---------- */
   const redraw = useCallback(() => {
@@ -721,6 +765,21 @@ export function ChartWorkspace({
         </div>
       </div>
 
+      {backtestOpen ? (
+        <BacktestPanel
+          candles={candles}
+          active={active}
+          labels={Object.fromEntries(INDICATORS.map((i) => [i.k, i.label]))}
+          colors={paletteFor(palette)}
+          onApplyCombo={(keys) =>
+            setActive((a) => [...keys, ...a.filter((k) => !isSignalKey(k))])
+          }
+          onClose={() => setBacktestOpen(false)}
+        />
+      ) : null}
+
+
+
       <div className="flex flex-wrap items-center gap-2.5 px-2 pb-2">
         <TokenPicker
           label="Token A"
@@ -812,9 +871,24 @@ export function ChartWorkspace({
 
         <div className="relative">
           <button
+            onClick={() => setBacktestOpen((o) => !o)}
+            className={`flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+              backtestOpen
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card hover:border-primary"
+            }`}
+          >
+            <FlaskConical className="h-4 w-4" />
+            Backtest
+          </button>
+        </div>
+
+        <div className="relative">
+          <button
             onClick={() => setMenu((m) => (m === "ind" ? null : "ind"))}
             className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary"
           >
+
             Indicators
             {active.length ? (
               <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">

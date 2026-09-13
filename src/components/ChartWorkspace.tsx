@@ -765,6 +765,21 @@ export function ChartWorkspace({
         </div>
       </div>
 
+      {backtestOpen ? (
+        <BacktestPanel
+          candles={candles}
+          active={active}
+          labels={Object.fromEntries(INDICATORS.map((i) => [i.k, i.label]))}
+          colors={paletteFor(palette)}
+          onApplyCombo={(keys) =>
+            setActive((a) => [...keys, ...a.filter((k) => !isSignalKey(k))])
+          }
+          onClose={() => setBacktestOpen(false)}
+        />
+      ) : null}
+
+
+
       <div className="flex flex-wrap items-center gap-2.5 px-2 pb-2">
         <TokenPicker
           label="Token A"

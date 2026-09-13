@@ -106,6 +106,7 @@ export function ChartWorkspace({
   const [tool, setTool] = useState<string>("cursor");
   const [drawings, setDrawings] = useState<Drawing[]>([]);
   const [menu, setMenu] = useState<null | "ind" | "pal">(null);
+  const [backtestOpen, setBacktestOpen] = useState(false);
 
   const pendingRef = useRef<Point | null>(null);
   const hoverRef = useRef<{ x: number; y: number } | null>(null);

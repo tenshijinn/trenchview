@@ -45,7 +45,10 @@ async function cgFetch<T>(path: string, ttlMs: number): Promise<T> {
 
   const task = queue(async () => {
     let lastErr = "";
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
+      // Re-check: a concurrent request may have filled the cache while queued.
+      const fresh = cache.get(path);
+      if (fresh && Date.now() - fresh.ts < ttlMs) return fresh.data as T;
       const res = await fetch(CG + path, { headers });
       if (res.ok) {
         const data = (await res.json()) as T;
@@ -54,7 +57,7 @@ async function cgFetch<T>(path: string, ttlMs: number): Promise<T> {
       }
       lastErr = String(res.status);
       if (res.status !== 429) break;
-      await sleep(2000 * Math.pow(2, i));
+      await sleep(1500 * Math.pow(2, i));
     }
     // Serve stale data rather than failing the page.
     if (hit) return hit.data as T;

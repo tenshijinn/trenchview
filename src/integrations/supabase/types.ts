@@ -14,7 +14,66 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      market_series: {
+        Row: {
+          days: string
+          points: Json
+          token_id: string
+          updated_at: string
+          volumes: Json
+        }
+        Insert: {
+          days: string
+          points: Json
+          token_id: string
+          updated_at?: string
+          volumes?: Json
+        }
+        Update: {
+          days?: string
+          points?: Json
+          token_id?: string
+          updated_at?: string
+          volumes?: Json
+        }
+        Relationships: []
+      }
+      market_tokens: {
+        Row: {
+          chg_24h: number | null
+          id: string
+          image: string
+          market_cap: number | null
+          name: string
+          rank: number | null
+          symbol: string
+          total_volume: number | null
+          updated_at: string
+        }
+        Insert: {
+          chg_24h?: number | null
+          id: string
+          image?: string
+          market_cap?: number | null
+          name: string
+          rank?: number | null
+          symbol: string
+          total_volume?: number | null
+          updated_at?: string
+        }
+        Update: {
+          chg_24h?: number | null
+          id?: string
+          image?: string
+          market_cap?: number | null
+          name?: string
+          rank?: number | null
+          symbol?: string
+          total_volume?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

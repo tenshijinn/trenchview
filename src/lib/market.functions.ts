@@ -153,6 +153,22 @@ export const getTrendingPair = createServerFn({ method: "GET" }).handler(
   },
 );
 
+export const getTrendingList = createServerFn({ method: "GET" }).handler(
+  async (): Promise<Token[]> => {
+    const result = await cgFetch<TrendingResponse>("/search/trending", 10 * 60 * 1000);
+    return (result.coins || [])
+      .map(({ item }) => item)
+      .sort((a, b) => a.score - b.score)
+      .map((item) => ({
+        id: item.id,
+        symbol: item.symbol.toUpperCase(),
+        name: item.name,
+        image: item.large,
+        chg: item.data?.price_change_percentage_24h?.usd ?? null,
+      }));
+  },
+);
+
 export const getUniverse = createServerFn({ method: "GET" }).handler(async (): Promise<Token[]> => {
   const base =
     "/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&sparkline=false&price_change_percentage=24h&page=";

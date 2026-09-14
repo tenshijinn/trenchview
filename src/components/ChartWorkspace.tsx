@@ -23,7 +23,7 @@ import { TokenPicker } from "./TokenPicker";
 import { BacktestPanel } from "./BacktestPanel";
 import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
 import { cachedUniverse, storeUniverse, TF_WORDS, TIMEFRAMES, type Token } from "@/lib/market";
-import { getRatioCandles, getTrendingPair, getUniverse } from "@/lib/market.functions";
+import { getRatioCandles, getTrendingList, getTrendingPair, getUniverse } from "@/lib/market.functions";
 import { isSignalKey, runBacktest } from "@/lib/backtest";
 import type { Candle } from "@/lib/indicators";
 import {
@@ -138,10 +138,20 @@ export function ChartWorkspace({
 
     const hydrateUniverse = async () => {
       try {
+        // Trending tokens (24h, ranked) lead the dropdown list; the wider
+        // market-cap universe is appended so any token stays reachable.
+        let trending: Token[] = [];
+        try {
+          trending = await getTrendingList();
+        } catch {
+          /* fall back to market-cap ordering */
+        }
         const coins = await getUniverse();
         if (cancelled || !coins.length) return;
-        setUniverse(coins);
-        storeUniverse(coins);
+        const seen = new Set(trending.map((t) => t.id));
+        const merged = [...trending, ...coins.filter((c) => !seen.has(c.id))];
+        setUniverse(merged);
+        storeUniverse(merged);
         if (initialA && initialB) {
           setTokenA((current) => coins.find((coin) => coin.id === initialA) ?? current);
           setTokenB((current) => coins.find((coin) => coin.id === initialB) ?? current);

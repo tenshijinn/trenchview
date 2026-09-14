@@ -6,8 +6,12 @@ export type Token = {
   name: string;
   image: string;
   chg: number | null;
+  volume?: number | null;
+  mcap?: number | null;
+  rank?: number | null;
   remote?: boolean;
 };
+
 
 export type Series = {
   prices: [number, number][];

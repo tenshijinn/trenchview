@@ -138,10 +138,20 @@ export function ChartWorkspace({
 
     const hydrateUniverse = async () => {
       try {
+        // Trending tokens (24h, ranked) lead the dropdown list; the wider
+        // market-cap universe is appended so any token stays reachable.
+        let trending: Token[] = [];
+        try {
+          trending = await getTrendingList();
+        } catch {
+          /* fall back to market-cap ordering */
+        }
         const coins = await getUniverse();
         if (cancelled || !coins.length) return;
-        setUniverse(coins);
-        storeUniverse(coins);
+        const seen = new Set(trending.map((t) => t.id));
+        const merged = [...trending, ...coins.filter((c) => !seen.has(c.id))];
+        setUniverse(merged);
+        storeUniverse(merged);
         if (initialA && initialB) {
           setTokenA((current) => coins.find((coin) => coin.id === initialA) ?? current);
           setTokenB((current) => coins.find((coin) => coin.id === initialB) ?? current);

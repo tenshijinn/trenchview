@@ -97,6 +97,8 @@ export function ChartWorkspace({
   const [dark, setDark] = useState(true);
   const [palette, setPalette] = useState("classic");
   const [universe, setUniverse] = useState<Token[]>([]);
+  const [gainers, setGainers] = useState<Token[]>([]);
+
   const [hideBridged, setHideBridged] = useState(true);
   const [tokenA, setTokenA] = useState<Token | null>(null);
   const [tokenB, setTokenB] = useState<Token | null>(null);

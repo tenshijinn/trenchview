@@ -22,8 +22,9 @@ import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
 import { BacktestPanel } from "./BacktestPanel";
 import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
-import { cachedUniverse, storeUniverse, TF_WORDS, TIMEFRAMES, type Token } from "@/lib/market";
-import { getRatioCandles, getTrendingList, getTrendingPair, getUniverse } from "@/lib/market.functions";
+import { cachedMarket, storeMarket, TF_WORDS, TIMEFRAMES, type Token } from "@/lib/market";
+import { getMarketTokens, getRatioCandles } from "@/lib/market.functions";
+
 import { isSignalKey, runBacktest } from "@/lib/backtest";
 import type { Candle } from "@/lib/indicators";
 import {

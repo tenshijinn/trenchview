@@ -107,12 +107,35 @@ export function TokenPicker({
         </div>
 
         <div className="overflow-y-auto p-1.5">
-          {base.length === 0 && remote.length === 0 ? (
+          {top.length === 0 && base.length === 0 && remote.length === 0 ? (
             <div className="p-5 text-center text-xs text-muted-foreground">
               {universe.length ? "No matches" : "Loading tokens…"}
             </div>
           ) : null}
 
+          {top.length ? (
+            <div className="px-2.5 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Top 24h gainers
+            </div>
+          ) : null}
+          {top.map((c, i) => (
+            <Row
+              key={c.id}
+              c={c}
+              rank={i + 1}
+              onClick={() => {
+                onSelect(c);
+                setOpen(false);
+                setQ("");
+              }}
+            />
+          ))}
+
+          {base.length ? (
+            <div className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              All tokens
+            </div>
+          ) : null}
           {base.map((c) => (
             <Row
               key={c.id}
@@ -124,6 +147,7 @@ export function TokenPicker({
               }}
             />
           ))}
+
 
           {remote.length ? (
             <div className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">

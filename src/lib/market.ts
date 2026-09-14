@@ -6,8 +6,12 @@ export type Token = {
   name: string;
   image: string;
   chg: number | null;
+  volume?: number | null;
+  mcap?: number | null;
+  rank?: number | null;
   remote?: boolean;
 };
+
 
 export type Series = {
   prices: [number, number][];
@@ -123,25 +127,26 @@ export function buildRatio(
 }
 
 /* ---- browser-side cache of the token universe ---- */
-const UNIVERSE_KEY = "tv-universe";
-const UNIVERSE_TTL = 30 * 60 * 1000;
+const UNIVERSE_KEY = "tv-market";
 
-export function cachedUniverse(): Token[] {
+export type MarketCache = { gainers: Token[]; rest: Token[] };
+
+export function cachedMarket(): MarketCache {
   try {
     const raw = localStorage.getItem(UNIVERSE_KEY);
-    if (!raw) return [];
-    const c = JSON.parse(raw);
-    if (c.ts && Date.now() - c.ts < UNIVERSE_TTL) return (c.coins as Token[]) ?? [];
-    return (c.coins as Token[]) ?? [];
+    if (!raw) return { gainers: [], rest: [] };
+    const c = JSON.parse(raw) as { gainers?: Token[]; rest?: Token[] };
+    return { gainers: c.gainers ?? [], rest: c.rest ?? [] };
   } catch {
-    return [];
+    return { gainers: [], rest: [] };
   }
 }
 
-export function storeUniverse(coins: Token[]) {
+export function storeMarket(m: MarketCache) {
   try {
-    localStorage.setItem(UNIVERSE_KEY, JSON.stringify({ ts: Date.now(), coins }));
+    localStorage.setItem(UNIVERSE_KEY, JSON.stringify({ ts: Date.now(), ...m }));
   } catch {
     /* ignore */
   }
 }
+

@@ -22,8 +22,9 @@ import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
 import { BacktestPanel } from "./BacktestPanel";
 import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
-import { cachedUniverse, storeUniverse, TF_WORDS, TIMEFRAMES, type Token } from "@/lib/market";
-import { getRatioCandles, getTrendingList, getTrendingPair, getUniverse } from "@/lib/market.functions";
+import { cachedMarket, storeMarket, TF_WORDS, TIMEFRAMES, type Token } from "@/lib/market";
+import { getMarketTokens, getRatioCandles } from "@/lib/market.functions";
+
 import { isSignalKey, runBacktest } from "@/lib/backtest";
 import type { Candle } from "@/lib/indicators";
 import {
@@ -96,6 +97,8 @@ export function ChartWorkspace({
   const [dark, setDark] = useState(true);
   const [palette, setPalette] = useState("classic");
   const [universe, setUniverse] = useState<Token[]>([]);
+  const [gainers, setGainers] = useState<Token[]>([]);
+
   const [hideBridged, setHideBridged] = useState(true);
   const [tokenA, setTokenA] = useState<Token | null>(null);
   const [tokenB, setTokenB] = useState<Token | null>(null);
@@ -130,77 +133,58 @@ export function ChartWorkspace({
     localStorage.setItem("tv-palette", palette);
   }, [palette]);
 
-  /* ---------- universe ---------- */
+  /* ---------- market tokens ---------- */
   useEffect(() => {
-    const cached = cachedUniverse();
-    if (cached.length) setUniverse(cached);
+    const cached = cachedMarket();
+    const cachedAll = [...cached.gainers, ...cached.rest];
+    if (cachedAll.length) {
+      setGainers(cached.gainers);
+      setUniverse(cachedAll);
+    }
     let cancelled = false;
 
-    const hydrateUniverse = async () => {
-      try {
-        // Trending tokens (24h, ranked) lead the dropdown list; the wider
-        // market-cap universe is appended so any token stays reachable.
-        let trending: Token[] = [];
-        try {
-          trending = await getTrendingList();
-        } catch {
-          /* fall back to market-cap ordering */
-        }
-        const coins = await getUniverse();
-        if (cancelled || !coins.length) return;
-        const seen = new Set(trending.map((t) => t.id));
-        const merged = [...trending, ...coins.filter((c) => !seen.has(c.id))];
-        setUniverse(merged);
-        storeUniverse(merged);
-        if (initialA && initialB) {
-          setTokenA((current) => coins.find((coin) => coin.id === initialA) ?? current);
-          setTokenB((current) => coins.find((coin) => coin.id === initialB) ?? current);
-        }
-      } catch {
-        // The token picker can continue with its locally cached universe.
-      }
-    };
+    const fallbackToken = (id: string): Token => ({
+      id,
+      symbol: id.toUpperCase(),
+      name: id,
+      image: "",
+      chg: null,
+      remote: true,
+    });
 
     if (initialA && initialB) {
-      const fallbackToken = (id: string): Token => ({
-        id,
-        symbol: id.toUpperCase(),
-        name: id,
-        image: "",
-        chg: null,
-        remote: true,
-      });
-      setTokenA(cached.find((coin) => coin.id === initialA) ?? fallbackToken(initialA));
-      setTokenB(cached.find((coin) => coin.id === initialB) ?? fallbackToken(initialB));
-      // Let the price request enter the server queue first.
-      const timer = setTimeout(hydrateUniverse, 1500);
-      return () => {
-        cancelled = true;
-        clearTimeout(timer);
-      };
+      setTokenA(cachedAll.find((coin) => coin.id === initialA) ?? fallbackToken(initialA));
+      setTokenB(cachedAll.find((coin) => coin.id === initialB) ?? fallbackToken(initialB));
     }
 
-    void getTrendingPair()
-      .then((pair) => {
-        if (!cancelled) {
-          setTokenA(pair.tokenA);
-          setTokenB(pair.tokenB);
+    void getMarketTokens()
+      .then((m) => {
+        if (cancelled) return;
+        const all = [...m.gainers, ...m.rest];
+        if (!all.length) return;
+        setGainers(m.gainers);
+        setUniverse(all);
+        storeMarket(m);
+        if (initialA && initialB) {
+          setTokenA((current) => all.find((coin) => coin.id === initialA) ?? current);
+          setTokenB((current) => all.find((coin) => coin.id === initialB) ?? current);
+        } else {
+          // Default pair: today's two strongest 24h movers.
+          setTokenA(m.gainers[0] ?? all[0] ?? null);
+          setTokenB(m.gainers[1] ?? all[1] ?? null);
         }
       })
       .catch(() => {
-        if (!cancelled && cached.length >= 2) {
-          setTokenA(cached[0] ?? null);
-          setTokenB(cached[1] ?? null);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) void hydrateUniverse();
+        if (cancelled || initialA || initialB) return;
+        setTokenA(cachedAll[0] ?? null);
+        setTokenB(cachedAll[1] ?? null);
       });
 
     return () => {
       cancelled = true;
     };
   }, [initialA, initialB]);
+
 
   /* ---------- chart bootstrap (browser only) ---------- */
   useEffect(() => {
@@ -849,6 +833,7 @@ export function ChartWorkspace({
           label="Token A"
           token={tokenA}
           universe={universe}
+          gainers={gainers}
           hideBridged={hideBridged}
           onHideBridgedChange={setHideBridged}
           onSelect={setTokenA}
@@ -857,6 +842,7 @@ export function ChartWorkspace({
           label="Token B"
           token={tokenB}
           universe={universe}
+          gainers={gainers}
           hideBridged={hideBridged}
           onHideBridgedChange={setHideBridged}
           onSelect={setTokenB}

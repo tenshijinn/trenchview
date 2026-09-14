@@ -8,6 +8,7 @@ export function TokenPicker({
   label,
   token,
   universe,
+  gainers,
   hideBridged,
   onHideBridgedChange,
   onSelect,
@@ -15,6 +16,7 @@ export function TokenPicker({
   label: string;
   token: Token | null;
   universe: Token[];
+  gainers: Token[];
   hideBridged: boolean;
   onHideBridgedChange: (v: boolean) => void;
   onSelect: (t: Token) => void;
@@ -23,16 +25,24 @@ export function TokenPicker({
   const [q, setQ] = useState("");
   const [remote, setRemote] = useState<Token[]>([]);
 
-  const base = useMemo(() => {
-    let list = hideBridged ? universe.filter((c) => !isBridgedOrStable(c)) : universe;
+  const filter = (list: Token[]) => {
+    let out = hideBridged ? list.filter((c) => !isBridgedOrStable(c)) : list;
     const f = q.trim().toLowerCase();
     if (f) {
-      list = list.filter(
+      out = out.filter(
         (c) => c.symbol.toLowerCase().includes(f) || c.name.toLowerCase().includes(f),
       );
     }
-    return list.slice(0, 150);
-  }, [universe, hideBridged, q]);
+    return out;
+  };
+
+  // Top 24h gainers lead the list, ranked by percentage gained.
+  const top = useMemo(() => filter(gainers).slice(0, 50), [gainers, hideBridged, q]);
+  const base = useMemo(() => {
+    const shown = new Set(top.map((t) => t.id));
+    return filter(universe.filter((c) => !shown.has(c.id))).slice(0, 150);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [universe, top, hideBridged, q]);
 
   useEffect(() => {
     const f = q.trim();
@@ -44,7 +54,12 @@ export function TokenPicker({
     const t = setTimeout(async () => {
       try {
         const r = await searchTokens({ data: { q: f } });
-        if (!cancelled) setRemote(r.filter((c: Token) => !base.some((b) => b.id === c.id)));
+        if (!cancelled)
+          setRemote(
+            r.filter(
+              (c: Token) => !base.some((b) => b.id === c.id) && !top.some((b) => b.id === c.id),
+            ),
+          );
       } catch {
         /* ignore */
       }
@@ -53,7 +68,8 @@ export function TokenPicker({
       cancelled = true;
       clearTimeout(t);
     };
-  }, [q, base]);
+  }, [q, base, top]);
+
 
   return (
     <div className="relative">
@@ -91,12 +107,35 @@ export function TokenPicker({
         </div>
 
         <div className="overflow-y-auto p-1.5">
-          {base.length === 0 && remote.length === 0 ? (
+          {top.length === 0 && base.length === 0 && remote.length === 0 ? (
             <div className="p-5 text-center text-xs text-muted-foreground">
               {universe.length ? "No matches" : "Loading tokens…"}
             </div>
           ) : null}
 
+          {top.length ? (
+            <div className="px-2.5 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Top 24h gainers
+            </div>
+          ) : null}
+          {top.map((c, i) => (
+            <Row
+              key={c.id}
+              c={c}
+              rank={i + 1}
+              onClick={() => {
+                onSelect(c);
+                setOpen(false);
+                setQ("");
+              }}
+            />
+          ))}
+
+          {base.length ? (
+            <div className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              All tokens
+            </div>
+          ) : null}
           {base.map((c) => (
             <Row
               key={c.id}
@@ -108,6 +147,7 @@ export function TokenPicker({
               }}
             />
           ))}
+
 
           {remote.length ? (
             <div className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -131,13 +171,19 @@ export function TokenPicker({
   );
 }
 
-function Row({ c, onClick }: { c: Token; onClick: () => void }) {
+function Row({ c, rank, onClick }: { c: Token; rank?: number; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
       className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-panel"
     >
+      {rank ? (
+        <span className="w-4 shrink-0 text-right font-mono text-[11px] text-muted-foreground">
+          {rank}
+        </span>
+      ) : null}
       <img src={c.image} alt="" className="h-[22px] w-[22px] rounded-full bg-panel" />
+
       <span className="min-w-0">
         <span className="block font-bold uppercase leading-tight">{c.symbol}</span>
         <span className="block truncate text-xs text-muted-foreground">{c.name}</span>

@@ -8,6 +8,7 @@ export function TokenPicker({
   label,
   token,
   universe,
+  gainers,
   hideBridged,
   onHideBridgedChange,
   onSelect,
@@ -15,6 +16,7 @@ export function TokenPicker({
   label: string;
   token: Token | null;
   universe: Token[];
+  gainers: Token[];
   hideBridged: boolean;
   onHideBridgedChange: (v: boolean) => void;
   onSelect: (t: Token) => void;
@@ -23,16 +25,24 @@ export function TokenPicker({
   const [q, setQ] = useState("");
   const [remote, setRemote] = useState<Token[]>([]);
 
-  const base = useMemo(() => {
-    let list = hideBridged ? universe.filter((c) => !isBridgedOrStable(c)) : universe;
+  const filter = (list: Token[]) => {
+    let out = hideBridged ? list.filter((c) => !isBridgedOrStable(c)) : list;
     const f = q.trim().toLowerCase();
     if (f) {
-      list = list.filter(
+      out = out.filter(
         (c) => c.symbol.toLowerCase().includes(f) || c.name.toLowerCase().includes(f),
       );
     }
-    return list.slice(0, 150);
-  }, [universe, hideBridged, q]);
+    return out;
+  };
+
+  // Top 24h gainers lead the list, ranked by percentage gained.
+  const top = useMemo(() => filter(gainers).slice(0, 50), [gainers, hideBridged, q]);
+  const base = useMemo(() => {
+    const shown = new Set(top.map((t) => t.id));
+    return filter(universe.filter((c) => !shown.has(c.id))).slice(0, 150);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [universe, top, hideBridged, q]);
 
   useEffect(() => {
     const f = q.trim();
@@ -44,7 +54,12 @@ export function TokenPicker({
     const t = setTimeout(async () => {
       try {
         const r = await searchTokens({ data: { q: f } });
-        if (!cancelled) setRemote(r.filter((c: Token) => !base.some((b) => b.id === c.id)));
+        if (!cancelled)
+          setRemote(
+            r.filter(
+              (c: Token) => !base.some((b) => b.id === c.id) && !top.some((b) => b.id === c.id),
+            ),
+          );
       } catch {
         /* ignore */
       }
@@ -53,7 +68,8 @@ export function TokenPicker({
       cancelled = true;
       clearTimeout(t);
     };
-  }, [q, base]);
+  }, [q, base, top]);
+
 
   return (
     <div className="relative">

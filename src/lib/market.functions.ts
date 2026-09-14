@@ -201,7 +201,7 @@ async function refreshTokens(): Promise<void> {
       { onConflict: "id" },
     );
   })()
-    .catch(() => undefined)
+    .catch((e) => console.error("token refresh failed", e))
     .finally(() => {
       tokensRefresh = null;
     });
@@ -293,7 +293,7 @@ async function refreshSeries(id: string, days: string): Promise<void> {
       { onConflict: "token_id,days" },
     );
   })()
-    .catch(() => undefined)
+    .catch((e) => console.error("series refresh failed", e))
     .finally(() => seriesRefresh.delete(key));
   seriesRefresh.set(key, task);
   return task;

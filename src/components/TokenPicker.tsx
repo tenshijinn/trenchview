@@ -171,13 +171,19 @@ export function TokenPicker({
   );
 }
 
-function Row({ c, onClick }: { c: Token; onClick: () => void }) {
+function Row({ c, rank, onClick }: { c: Token; rank?: number; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
       className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-panel"
     >
+      {rank ? (
+        <span className="w-4 shrink-0 text-right font-mono text-[11px] text-muted-foreground">
+          {rank}
+        </span>
+      ) : null}
       <img src={c.image} alt="" className="h-[22px] w-[22px] rounded-full bg-panel" />
+
       <span className="min-w-0">
         <span className="block font-bold uppercase leading-tight">{c.symbol}</span>
         <span className="block truncate text-xs text-muted-foreground">{c.name}</span>

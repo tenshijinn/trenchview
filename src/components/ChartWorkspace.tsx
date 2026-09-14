@@ -833,6 +833,7 @@ export function ChartWorkspace({
           label="Token A"
           token={tokenA}
           universe={universe}
+          gainers={gainers}
           hideBridged={hideBridged}
           onHideBridgedChange={setHideBridged}
           onSelect={setTokenA}
@@ -841,6 +842,7 @@ export function ChartWorkspace({
           label="Token B"
           token={tokenB}
           universe={universe}
+          gainers={gainers}
           hideBridged={hideBridged}
           onHideBridgedChange={setHideBridged}
           onSelect={setTokenB}

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import videoAsset from "@/assets/tokens-bg-video-web.webm.asset.json";
-import { getTrendingPair, type TrendingPair } from "@/lib/market.functions";
+import { getTopGainerPair, type TrendingPair } from "@/lib/market.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/")({
 function Landing() {
   const [pair, setPair] = useState<TrendingPair | null>(null);
   useEffect(() => {
-    getTrendingPair().then(setPair).catch(() => undefined);
+    getTopGainerPair().then(setPair).catch(() => undefined);
   }, []);
 
   const appHref = pair

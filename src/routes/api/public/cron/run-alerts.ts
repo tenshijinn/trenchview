@@ -155,7 +155,7 @@ export const Route = createFileRoute("/api/public/cron/run-alerts")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const secret = process.env["LOVABLE_CRON_SECRET"];
+        const secret = process.env["ALERTS_CRON_SECRET"];
         if (!secret || request.headers.get("x-cron-secret") !== secret) {
           return new Response("Unauthorized", { status: 401 });
         }

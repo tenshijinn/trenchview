@@ -10,6 +10,8 @@ export type Token = {
   mcap?: number | null;
   rank?: number | null;
   remote?: boolean;
+  /** Free plan: tokens outside the free allowance are shown blurred and not selectable. */
+  locked?: boolean;
 };
 
 

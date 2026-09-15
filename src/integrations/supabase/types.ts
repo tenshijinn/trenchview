@@ -14,6 +14,98 @@ export type Database = {
   }
   public: {
     Tables: {
+      alert_deliveries: {
+        Row: {
+          alert_id: string
+          channel: string
+          created_at: string
+          id: string
+          message: string
+          ok: boolean
+          user_id: string
+        }
+        Insert: {
+          alert_id: string
+          channel: string
+          created_at?: string
+          id?: string
+          message: string
+          ok?: boolean
+          user_id: string
+        }
+        Update: {
+          alert_id?: string
+          channel?: string
+          created_at?: string
+          id?: string
+          message?: string
+          ok?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alert_deliveries_alert_id_fkey"
+            columns: ["alert_id"]
+            isOneToOne: false
+            referencedRelation: "alerts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      alerts: {
+        Row: {
+          config: Json
+          created_at: string
+          enabled: boolean
+          id: string
+          kind: string
+          last_fired_at: string | null
+          last_state: string | null
+          notify_email: boolean
+          notify_telegram: boolean
+          symbol_a: string
+          symbol_b: string
+          timeframe: string
+          token_a: string
+          token_b: string
+          user_id: string
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          kind: string
+          last_fired_at?: string | null
+          last_state?: string | null
+          notify_email?: boolean
+          notify_telegram?: boolean
+          symbol_a?: string
+          symbol_b?: string
+          timeframe?: string
+          token_a: string
+          token_b: string
+          user_id: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          kind?: string
+          last_fired_at?: string | null
+          last_state?: string | null
+          notify_email?: boolean
+          notify_telegram?: boolean
+          symbol_a?: string
+          symbol_b?: string
+          timeframe?: string
+          token_a?: string
+          token_b?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       market_series: {
         Row: {
           days: string
@@ -74,12 +166,75 @@ export type Database = {
         }
         Relationships: []
       }
+      subscriptions: {
+        Row: {
+          created_at: string
+          current_period_end: string
+          id: string
+          provider_customer_id: string | null
+          provider_subscription_id: string | null
+          solana_signature: string | null
+          source: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_period_end: string
+          id?: string
+          provider_customer_id?: string | null
+          provider_subscription_id?: string | null
+          solana_signature?: string | null
+          source: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_period_end?: string
+          id?: string
+          provider_customer_id?: string | null
+          provider_subscription_id?: string | null
+          solana_signature?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      telegram_links: {
+        Row: {
+          chat_id: string | null
+          code: string
+          created_at: string
+          linked_at: string | null
+          user_id: string
+        }
+        Insert: {
+          chat_id?: string | null
+          code: string
+          created_at?: string
+          linked_at?: string | null
+          user_id: string
+        }
+        Update: {
+          chat_id?: string | null
+          code?: string
+          created_at?: string
+          linked_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_active_subscription: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

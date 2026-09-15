@@ -137,7 +137,15 @@ type TokenRow = {
   rank: number | null;
 };
 
-export type MarketTokens = { gainers: Token[]; rest: Token[] };
+export type MarketTokens = {
+  gainers: Token[];
+  rest: Token[];
+  member: boolean;
+  freeLimit: number;
+};
+
+/** Free accounts can chart the top 3 gainers; everything else needs a membership. */
+export const FREE_TOKEN_LIMIT = 3;
 
 const rowToToken = (r: TokenRow): Token => ({
   id: r.id,
@@ -239,7 +247,19 @@ export const getMarketTokens = createServerFn({ method: "GET" }).handler(
       .filter((t) => t.rank != null)
       .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
     const seen = new Set(gainers.map((t) => t.id));
-    return { gainers, rest: tokens.filter((t) => !seen.has(t.id)) };
+    const rest = tokens.filter((t) => !seen.has(t.id));
+
+    const { isMember, optionalUserId } = await import("./auth.server");
+    const member = await isMember(await optionalUserId());
+    if (member) return { gainers, rest, member, freeLimit: FREE_TOKEN_LIMIT };
+
+    // Free plan: only the top gainers stay selectable; the rest are preview-only.
+    return {
+      member,
+      freeLimit: FREE_TOKEN_LIMIT,
+      gainers: gainers.map((t, i) => (i < FREE_TOKEN_LIMIT ? t : { ...t, locked: true })),
+      rest: rest.map((t) => ({ ...t, locked: true })),
+    };
   },
 );
 
@@ -334,6 +354,19 @@ export const getRatioCandles = createServerFn({ method: "GET" })
     const tf = TIMEFRAMES.find((t) => t.k === data.tf) ?? TIMEFRAMES[2]!;
     const days = String(tf.days);
     const db = await readDb();
+
+    // Free plan: charting is limited to the top gainers.
+    const { isMember, optionalUserId } = await import("./auth.server");
+    if (!(await isMember(await optionalUserId()))) {
+      const { data: free } = await db
+        .from("market_tokens")
+        .select("id")
+        .not("rank", "is", null)
+        .lte("rank", FREE_TOKEN_LIMIT);
+      const allowed = new Set(((free ?? []) as { id: string }[]).map((r) => r.id));
+      if (allowed.size && (!allowed.has(data.a) || !allowed.has(data.b))) return [];
+    }
+
     const [a, b] = await Promise.all([
       loadSeries(db, data.a, days),
       loadSeries(db, data.b, days),
@@ -345,6 +378,9 @@ export const getRatioCandles = createServerFn({ method: "GET" })
 export const searchTokens = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.object({ q: z.string().min(2).max(64) }).parse(d))
   .handler(async ({ data }): Promise<Token[]> => {
+    // Search is a membership feature.
+    const { isMember, optionalUserId } = await import("./auth.server");
+    if (!(await isMember(await optionalUserId()))) return [];
     const r = await cgFetch<{
       coins: { id: string; symbol: string; name: string; thumb: string; large: string }[];
     }>("/search?query=" + encodeURIComponent(data.q), 5 * 60 * 1000);

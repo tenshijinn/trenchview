@@ -122,7 +122,7 @@ function SiteFooter() {
         <div className="flex gap-10 sm:gap-14">
           <nav className="flex flex-col gap-2">
             <h3 className="text-sm font-bold">General</h3>
-            <span className="text-sm text-muted-foreground opacity-60">Docs</span>
+            <span className="text-sm" style={{ color: "#181818", opacity: 0.6 }}>Docs</span>
           </nav>
 
           <nav className="flex flex-col gap-2">
@@ -131,7 +131,8 @@ function SiteFooter() {
               href="https://x.com/askrei_"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="flex items-center gap-1.5 text-sm transition-opacity hover:opacity-60"
+              style={{ color: "#181818", opacity: 0.7 }}
             >
               <XIcon className="h-3.5 w-3.5" />
               Rei AI
@@ -140,7 +141,8 @@ function SiteFooter() {
               href="https://x.com/arubaito_app"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="flex items-center gap-1.5 text-sm transition-opacity hover:opacity-60"
+              style={{ color: "#181818", opacity: 0.7 }}
             >
               <XIcon className="h-3.5 w-3.5" />
               Arubaito
@@ -153,7 +155,8 @@ function SiteFooter() {
               href="https://arubaito.app"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="text-sm transition-opacity hover:opacity-60"
+              style={{ color: "#181818", opacity: 0.7 }}
             >
               Arubaito | Find Work in Web3
             </a>
@@ -161,7 +164,8 @@ function SiteFooter() {
               href="https://rei.chat"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="text-sm transition-opacity hover:opacity-60"
+              style={{ color: "#181818", opacity: 0.7 }}
             >
               Rei AI | Earn from Crypto Bounties
             </a>
@@ -169,7 +173,8 @@ function SiteFooter() {
               href="https://zkprof.xyz"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="text-sm transition-opacity hover:opacity-60"
+              style={{ color: "#181818", opacity: 0.7 }}
             >
               zkProf | Dox Privately to Get Hired
             </a>

@@ -1,0 +1,169 @@
+import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useAuth } from "@/hooks/useAuth";
+import { AuthDialog } from "@/components/AuthDialog";
+import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
+import { StripeEmbeddedCheckout } from "@/components/StripeEmbeddedCheckout";
+import { SolanaPayButton } from "@/components/SolanaPayButton";
+import { getEntitlement, getSolanaPayTo, type Entitlement } from "@/lib/account.functions";
+
+export const Route = createFileRoute("/pricing")({
+  head: () => ({
+    meta: [
+      { title: "TrenchingView Membership — $15/month" },
+      {
+        name: "description",
+        content:
+          "Compare the free plan with TrenchingView membership: every token pairing, full search and signal alerts by email or Telegram.",
+      },
+      { property: "og:title", content: "TrenchingView Membership — $15/month" },
+      {
+        property: "og:description",
+        content: "Unlock every token pairing and signal alerts for $15 a month.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: PricingPage,
+});
+
+const ROWS: Array<[string, string, string]> = [
+  ["Charts, indicators & drawing", "Included", "Included"],
+  ["Backtesting & combo ranking", "Included", "Included"],
+  ["Token A / Token B choices", "Top 3 trending only", "Every token"],
+  ["Token search", "—", "Included"],
+  ["Signal alerts by email", "—", "Included"],
+  ["Signal alerts by Telegram", "—", "Included"],
+];
+
+function PricingPage() {
+  const { user, loading } = useAuth();
+  const [dialog, setDialog] = useState(false);
+  const [ent, setEnt] = useState<Entitlement | null>(null);
+  const [payTo, setPayTo] = useState<{ address: string | null; amount: number } | null>(null);
+  const [showCard, setShowCard] = useState(false);
+
+  async function refresh() {
+    try {
+      setEnt(await getEntitlement());
+    } catch {
+      setEnt({ member: false, until: null, source: null });
+    }
+  }
+
+  useEffect(() => {
+    if (!loading) void refresh();
+  }, [loading, user?.id]);
+
+  useEffect(() => {
+    void getSolanaPayTo()
+      .then(setPayTo)
+      .catch(() => setPayTo(null));
+  }, []);
+
+  const member = ent?.member ?? false;
+
+  return (
+    <main className="min-h-[100svh] bg-background text-foreground">
+      <PaymentTestModeBanner />
+      <div className="mx-auto w-full max-w-4xl px-5 py-10">
+        <Link to="/app" className="text-sm text-muted-foreground hover:text-foreground">
+          ← Back to charts
+        </Link>
+
+        <h1 className="mt-5 text-3xl font-bold sm:text-4xl">
+          Rotate with every token, not just three.
+        </h1>
+        <p className="mt-2 max-w-2xl text-muted-foreground">
+          Membership is $15 a month. Pay by card, or with USDC from your Solana wallet.
+        </p>
+
+        <div className="mt-8 overflow-hidden rounded-2xl border-2 border-border">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-panel">
+              <tr>
+                <th className="px-4 py-3 font-semibold">What you get</th>
+                <th className="px-4 py-3 font-semibold">Free</th>
+                <th className="px-4 py-3 font-semibold text-primary">Member — $15/mo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ROWS.map(([label, free, paid]) => (
+                <tr key={label} className="border-t border-border">
+                  <td className="px-4 py-3">{label}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{free}</td>
+                  <td className="px-4 py-3 font-medium">{paid}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="mt-8 rounded-2xl border-2 border-border bg-card p-5">
+          {member ? (
+            <div>
+              <p className="text-lg font-semibold text-up">You’re a member.</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Access runs until {ent?.until ? new Date(ent.until).toLocaleDateString() : "—"}.
+              </p>
+              <Link
+                to="/alerts"
+                className="mt-4 inline-block rounded-xl border-2 border-border px-4 py-2 text-sm font-semibold hover:border-primary"
+              >
+                Set up alerts
+              </Link>
+            </div>
+          ) : !user ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm text-muted-foreground">
+                Sign in first — it takes one click, no separate signup.
+              </p>
+              <button
+                onClick={() => setDialog(true)}
+                className="rounded-xl border-2 border-primary bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+              >
+                Sign in
+              </button>
+            </div>
+          ) : (
+            <div className="grid gap-6 sm:grid-cols-2">
+              <div>
+                <h2 className="text-base font-semibold">Pay by card</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  $15 a month, cancel any time.
+                </p>
+                {showCard ? (
+                  <div className="mt-3">
+                    <StripeEmbeddedCheckout />
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => setShowCard(true)}
+                    className="mt-3 w-full rounded-xl border-2 border-primary bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"
+                  >
+                    Subscribe — $15/month
+                  </button>
+                )}
+              </div>
+              <div>
+                <h2 className="text-base font-semibold">Pay with your wallet</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  $15 USDC on Solana for 30 days.
+                </p>
+                <div className="mt-3">
+                  <SolanaPayButton
+                    payTo={payTo?.address ?? null}
+                    amount={payTo?.amount ?? 15}
+                    onPaid={() => void refresh()}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      <AuthDialog open={dialog} onClose={() => setDialog(false)} />
+    </main>
+  );
+}

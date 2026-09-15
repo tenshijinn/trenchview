@@ -354,6 +354,19 @@ export const getRatioCandles = createServerFn({ method: "GET" })
     const tf = TIMEFRAMES.find((t) => t.k === data.tf) ?? TIMEFRAMES[2]!;
     const days = String(tf.days);
     const db = await readDb();
+
+    // Free plan: charting is limited to the top gainers.
+    const { isMember, optionalUserId } = await import("./auth.server");
+    if (!(await isMember(await optionalUserId()))) {
+      const { data: free } = await db
+        .from("market_tokens")
+        .select("id")
+        .not("rank", "is", null)
+        .lte("rank", FREE_TOKEN_LIMIT);
+      const allowed = new Set(((free ?? []) as { id: string }[]).map((r) => r.id));
+      if (allowed.size && (!allowed.has(data.a) || !allowed.has(data.b))) return [];
+    }
+
     const [a, b] = await Promise.all([
       loadSeries(db, data.a, days),
       loadSeries(db, data.b, days),

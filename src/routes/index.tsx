@@ -61,7 +61,7 @@ function Landing() {
             <p className="mt-5 text-[clamp(1rem,2vw,1.65rem)] font-semibold">Get started at no cost</p>
           </div>
 
-          <div className="absolute bottom-[4.2%] right-[2.5%] flex w-[min(92vw,420px)] flex-col items-end gap-5 sm:w-[min(46vw,420px)]">
+          <div className="absolute bottom-[4.2%] right-[2.5%] flex w-[min(92vw,560px)] flex-col items-end gap-5 sm:w-[min(58vw,560px)]">
             <p className="text-right text-[clamp(.9rem,1.8vw,1.45rem)] font-semibold leading-none">
               {pair ? (
                 <>

@@ -38,7 +38,7 @@ function Landing() {
 
   return (
     <main className="landing-stage flex min-h-[100svh] flex-col bg-landing-surface text-landing-ink">
-      <div className="relative flex-1 overflow-hidden">
+      <div className="relative h-[100svh] overflow-hidden">
         <video
           className="absolute inset-0 h-full w-full object-cover"
           src={videoAsset.url}
@@ -50,7 +50,7 @@ function Landing() {
         />
         <div className="absolute inset-0 bg-landing-wash" />
 
-        <section className="relative z-10 min-h-100svh font-mono">
+        <section className="relative z-10 h-full font-mono">
           <div className="absolute left-[4%] top-[4%] sm:left-[3.8%] sm:top-[3.5%]">
             <h1
               className="max-w-[700px] text-[clamp(2.1rem,4vw,4.5rem)] font-bold leading-[0.9] text-landing-coral"

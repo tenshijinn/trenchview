@@ -137,7 +137,15 @@ type TokenRow = {
   rank: number | null;
 };
 
-export type MarketTokens = { gainers: Token[]; rest: Token[] };
+export type MarketTokens = {
+  gainers: Token[];
+  rest: Token[];
+  member: boolean;
+  freeLimit: number;
+};
+
+/** Free accounts can chart the top 3 gainers; everything else needs a membership. */
+export const FREE_TOKEN_LIMIT = 3;
 
 const rowToToken = (r: TokenRow): Token => ({
   id: r.id,

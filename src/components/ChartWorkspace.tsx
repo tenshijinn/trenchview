@@ -715,11 +715,11 @@ export function ChartWorkspace({
         <p className="text-sm font-semibold">
           {tokenA && tokenB && pct != null ? (
             <>
-              {tokenA.symbol} is{" "}
+              <span className="text-primary">${tokenA.symbol}</span> is{" "}
               <span className={pct >= 0 ? "text-up" : "text-down"}>
                 {pct >= 0 ? "up" : "down"} {Math.abs(pct).toFixed(2)}%
               </span>{" "}
-              against {tokenB.symbol} in the last{" "}
+              against <span className="text-primary">${tokenB.symbol}</span> in the last{" "}
               <span className="text-muted-foreground">{TF_WORDS[tf]}</span>
             </>
           ) : (

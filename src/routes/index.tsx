@@ -111,10 +111,10 @@ function SiteFooter() {
     <footer className="relative z-10 border-t border-landing-wash px-6 py-7" style={{ backgroundColor: "#dfe0e6", color: "#181818" }}>
       <div className="mx-auto flex max-w-6xl flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-2">
-          <a href="/" className="font-sans text-lg font-bold tracking-tight text-primary">
-            Trenching<span className="text-accent">View</span>
+          <a href="/" className="font-sans text-lg font-bold tracking-tight" style={{ color: "#181818" }}>
+            Trenching<span style={{ color: "#7c5cff" }}>View</span>
           </a>
-          <p className="max-w-xs text-xs text-muted-foreground">
+          <p className="max-w-xs text-xs" style={{ color: "#181818", opacity: 0.7 }}>
             TrenchingView Built by Arubaito Labs Ltd, UK. Copyright 2026-2027.
           </p>
         </div>

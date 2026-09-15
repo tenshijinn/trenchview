@@ -9,7 +9,7 @@ import {
 } from "@/lib/alerts.functions";
 import { getEntitlement } from "@/lib/account.functions";
 import { getMarketTokens } from "@/lib/market.functions";
-import type { Token } from "@/lib/market";
+import { TIMEFRAMES, TF_WORDS, type Token } from "@/lib/market";
 
 export const Route = createFileRoute("/_authenticated/alerts")({
   head: () => ({
@@ -42,14 +42,6 @@ const KINDS: Array<[string, string]> = [
   ["ratio_move", "Ratio moves by a set %"],
 ];
 
-const TFS = ["1", "7", "30", "90", "365"];
-const TF_WORDS: Record<string, string> = {
-  "1": "1 day",
-  "7": "1 week",
-  "30": "1 month",
-  "90": "3 months",
-  "365": "1 year",
-};
 
 function AlertsPage() {
   const [member, setMember] = useState<boolean | null>(null);
@@ -61,7 +53,7 @@ function AlertsPage() {
 
   const [tokenA, setTokenA] = useState("");
   const [tokenB, setTokenB] = useState("");
-  const [timeframe, setTimeframe] = useState("1");
+  const [timeframe, setTimeframe] = useState("1d");
   const [kind, setKind] = useState("ema_cross");
   const [pct, setPct] = useState(10);
   const [byEmail, setByEmail] = useState(true);
@@ -201,9 +193,9 @@ function AlertsPage() {
               onChange={(e) => setTimeframe(e.target.value)}
               className="mt-1 w-full rounded-lg border-2 border-border bg-panel px-3 py-2"
             >
-              {TFS.map((v) => (
-                <option key={v} value={v}>
-                  {TF_WORDS[v]}
+              {TIMEFRAMES.map((t) => (
+                <option key={t.k} value={t.k}>
+                  {t.label}
                 </option>
               ))}
             </select>

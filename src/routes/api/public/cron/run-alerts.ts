@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { candlesFrom, type Candle } from "@/lib/indicators";
 import { signalFor, isSignalKey } from "@/lib/backtest";
+import { buildRatio, TIMEFRAMES } from "@/lib/market";
 
 type AlertRecord = {
   id: string;
@@ -25,19 +25,6 @@ const SIGNAL_MAP: Record<string, string> = {
   macd: "macd",
   bollinger: "bollinger",
 };
-
-function ratioCandles(
-  a: Array<[number, number]>,
-  b: Array<[number, number]>,
-): Candle[] {
-  const bMap = new Map(b.map(([t, p]) => [t, p]));
-  const pts: Array<[number, number]> = [];
-  for (const [t, p] of a) {
-    const q = bMap.get(t);
-    if (q && q > 0) pts.push([t, p / q]);
-  }
-  return candlesFrom(pts);
-}
 
 async function sendEmail(to: string, subject: string, text: string): Promise<boolean> {
   const key = process.env["RESEND_API_KEY"];
@@ -70,28 +57,34 @@ async function run(): Promise<{ checked: number; fired: number }> {
   const rows = (alerts ?? []) as AlertRecord[];
   let fired = 0;
 
-  const seriesCache = new Map<string, Array<[number, number]>>();
-  async function series(tokenId: string, days: string) {
+  type Series = { prices: [number, number][]; volumes: [number, number][] };
+  const seriesCache = new Map<string, Series>();
+  async function series(tokenId: string, days: string): Promise<Series> {
     const key = `${tokenId}:${days}`;
     if (!seriesCache.has(key)) {
       const { data } = await db
         .from("market_series")
-        .select("points")
+        .select("points,volumes")
         .eq("token_id", tokenId)
         .eq("days", days)
         .maybeSingle();
-      seriesCache.set(key, (data?.points ?? []) as Array<[number, number]>);
+      seriesCache.set(key, {
+        prices: (data?.points ?? []) as [number, number][],
+        volumes: (data?.volumes ?? []) as [number, number][],
+      });
     }
     return seriesCache.get(key)!;
   }
 
   for (const alert of rows) {
+    const tf = TIMEFRAMES.find((t) => t.k === alert.timeframe) ?? TIMEFRAMES[5]!;
+    const days = String(tf.days);
     const [a, b] = await Promise.all([
-      series(alert.token_a, alert.timeframe),
-      series(alert.token_b, alert.timeframe),
+      series(alert.token_a, days),
+      series(alert.token_b, days),
     ]);
-    if (a.length < 60 || b.length < 60) continue;
-    const candles = ratioCandles(a, b);
+    if (a.prices.length < 60 || b.prices.length < 60) continue;
+    const candles = buildRatio(a, b, tf.bucket);
     if (candles.length < 60) continue;
 
     let state: string;

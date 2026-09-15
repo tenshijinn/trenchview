@@ -10,7 +10,7 @@ export type AlertRow = {
   symbol_b: string;
   timeframe: string;
   kind: string;
-  config: Record<string, unknown>;
+  config: Record<string, string | number | boolean | null>;
   notify_email: boolean;
   notify_telegram: boolean;
   enabled: boolean;
@@ -34,7 +34,7 @@ const createSchema = z.object({
   symbolB: z.string().min(1),
   timeframe: z.string().min(1),
   kind: z.string().min(1),
-  config: z.record(z.string(), z.unknown()).default({}),
+  config: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).default({}),
   notifyEmail: z.boolean(),
   notifyTelegram: z.boolean(),
 });

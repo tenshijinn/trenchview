@@ -378,6 +378,9 @@ export const getRatioCandles = createServerFn({ method: "GET" })
 export const searchTokens = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.object({ q: z.string().min(2).max(64) }).parse(d))
   .handler(async ({ data }): Promise<Token[]> => {
+    // Search is a membership feature.
+    const { isMember, optionalUserId } = await import("./auth.server");
+    if (!(await isMember(await optionalUserId()))) return [];
     const r = await cgFetch<{
       coins: { id: string; symbol: string; name: string; thumb: string; large: string }[];
     }>("/search?query=" + encodeURIComponent(data.q), 5 * 60 * 1000);

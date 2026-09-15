@@ -247,7 +247,19 @@ export const getMarketTokens = createServerFn({ method: "GET" }).handler(
       .filter((t) => t.rank != null)
       .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
     const seen = new Set(gainers.map((t) => t.id));
-    return { gainers, rest: tokens.filter((t) => !seen.has(t.id)) };
+    const rest = tokens.filter((t) => !seen.has(t.id));
+
+    const { isMember, optionalUserId } = await import("./auth.server");
+    const member = await isMember(await optionalUserId());
+    if (member) return { gainers, rest, member, freeLimit: FREE_TOKEN_LIMIT };
+
+    // Free plan: only the top gainers stay selectable; the rest are preview-only.
+    return {
+      member,
+      freeLimit: FREE_TOKEN_LIMIT,
+      gainers: gainers.map((t, i) => (i < FREE_TOKEN_LIMIT ? t : { ...t, locked: true })),
+      rest: rest.map((t) => ({ ...t, locked: true })),
+    };
   },
 );
 

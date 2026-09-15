@@ -41,10 +41,15 @@ export function SolanaPayButton({
     }
     setBusy(true);
     try {
-      const [{ Connection, PublicKey, Transaction }, spl] = await Promise.all([
-        import("@solana/web3.js"),
-        import("@solana/spl-token"),
-      ]);
+      // Loaded from a CDN at click time: these packages are browser-only and
+      // cannot be bundled into the edge server build.
+      const web3Url = "https://esm.sh/@solana/web3.js@1.98.0";
+      const splUrl = "https://esm.sh/@solana/spl-token@0.4.9?deps=@solana/web3.js@1.98.0";
+      const [web3, spl] = (await Promise.all([
+        import(/* @vite-ignore */ web3Url),
+        import(/* @vite-ignore */ splUrl),
+      ])) as [any, any];
+      const { Connection, PublicKey, Transaction } = web3;
       const { publicKey } = await provider.connect();
       const payer = new PublicKey(publicKey.toString());
       const mint = new PublicKey(USDC_MINT);

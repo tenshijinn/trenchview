@@ -1,0 +1,2 @@
+ALTER TABLE public.subscriptions ADD COLUMN environment text NOT NULL DEFAULT 'sandbox';
+ALTER TABLE public.subscriptions ADD CONSTRAINT subscriptions_provider_subscription_id_key UNIQUE (provider_subscription_id);

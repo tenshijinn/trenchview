@@ -170,6 +170,7 @@ export type Database = {
         Row: {
           created_at: string
           current_period_end: string
+          environment: string
           id: string
           provider_customer_id: string | null
           provider_subscription_id: string | null
@@ -182,6 +183,7 @@ export type Database = {
         Insert: {
           created_at?: string
           current_period_end: string
+          environment?: string
           id?: string
           provider_customer_id?: string | null
           provider_subscription_id?: string | null
@@ -194,6 +196,7 @@ export type Database = {
         Update: {
           created_at?: string
           current_period_end?: string
+          environment?: string
           id?: string
           provider_customer_id?: string | null
           provider_subscription_id?: string | null

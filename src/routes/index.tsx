@@ -108,7 +108,7 @@ function XIcon({ className = "" }: { className?: string }) {
 
 function SiteFooter() {
   return (
-    <footer className="relative z-10 border-t border-landing-wash bg-background px-6 py-7 text-foreground">
+    <footer className="relative z-10 border-t border-landing-wash px-6 py-7" style={{ backgroundColor: "#dfe0e6", color: "#181818" }}>
       <div className="mx-auto flex max-w-6xl flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-2">
           <a href="/" className="font-sans text-lg font-bold tracking-tight text-primary">

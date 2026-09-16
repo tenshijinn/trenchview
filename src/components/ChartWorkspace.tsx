@@ -842,6 +842,7 @@ export function ChartWorkspace({
           gainers={gainers}
           hideBridged={hideBridged}
           onHideBridgedChange={setHideBridged}
+          member={member}
           onSelect={setTokenA}
         />
         <TokenPicker
@@ -851,6 +852,7 @@ export function ChartWorkspace({
           gainers={gainers}
           hideBridged={hideBridged}
           onHideBridgedChange={setHideBridged}
+          member={member}
           onSelect={setTokenB}
         />
         <button

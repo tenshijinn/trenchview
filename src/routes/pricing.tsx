@@ -134,14 +134,42 @@ function PricingPage() {
             <div>
               <p className="text-lg font-semibold text-up">You’re a member.</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Access runs until {ent?.until ? new Date(ent.until).toLocaleDateString() : "—"}.
+                {ent?.source === "solana"
+                  ? "Wallet pass — access runs until "
+                  : ent?.status === "past_due"
+                    ? "Last payment failed, we’re retrying. Access runs until "
+                    : "Renews on "}
+                {ent?.until ? new Date(ent.until).toLocaleDateString() : "—"}.
+                {ent?.environment === "sandbox" ? " (test payment)" : ""}
               </p>
-              <Link
-                to="/alerts"
-                className="mt-4 inline-block rounded-xl border-2 border-border px-4 py-2 text-sm font-semibold hover:border-primary"
-              >
-                Set up alerts
-              </Link>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Link
+                  to="/alerts"
+                  className="inline-block rounded-xl border-2 border-border px-4 py-2 text-sm font-semibold hover:border-primary"
+                >
+                  Set up alerts
+                </Link>
+                {ent?.source === "solana" ? (
+                  <span className="self-center text-xs text-muted-foreground">
+                    Wallet passes don’t renew automatically — pay again to extend.
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => void manageBilling()}
+                    disabled={portalBusy}
+                    className="rounded-xl border-2 border-primary px-4 py-2 text-sm font-semibold text-primary disabled:opacity-60"
+                  >
+                    {portalBusy ? "Opening…" : "Manage billing"}
+                  </button>
+                )}
+              </div>
+              {portalError ? (
+                <p className="mt-2 text-xs text-down">{portalError}</p>
+              ) : (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Cancel, change card or get invoices — opens in a new tab.
+                </p>
+              )}
             </div>
           ) : !user ? (
             <div className="flex flex-wrap items-center gap-3">

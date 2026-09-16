@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
+import { AccountButton } from "./AccountButton";
 import { BacktestPanel } from "./BacktestPanel";
 import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
 import { cachedMarket, storeMarket, TF_WORDS, TIMEFRAMES, type Token } from "@/lib/market";
@@ -98,6 +99,7 @@ export function ChartWorkspace({
   const [palette, setPalette] = useState("classic");
   const [universe, setUniverse] = useState<Token[]>([]);
   const [gainers, setGainers] = useState<Token[]>([]);
+  const [member, setMember] = useState(true);
 
   const [hideBridged, setHideBridged] = useState(true);
   const [tokenA, setTokenA] = useState<Token | null>(null);

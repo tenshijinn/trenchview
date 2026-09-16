@@ -73,31 +73,19 @@ function PricingPage() {
         </Link>
 
         <h1 className="mt-5 text-3xl font-bold sm:text-4xl">
-          Rotate with every token, not just three.
+          Unlock more tokens to rotate.
         </h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">
           Membership is $15 a month. Pay by card, or with USDC from your Solana wallet.
         </p>
 
-        <div className="mt-8 overflow-hidden rounded-2xl border-2 border-border">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-panel">
-              <tr>
-                <th className="px-4 py-3 font-semibold">What you get</th>
-                <th className="px-4 py-3 font-semibold">Free</th>
-                <th className="px-4 py-3 font-semibold text-primary">Member — $15/mo</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ROWS.map(([label, free, paid]) => (
-                <tr key={label} className="border-t border-border">
-                  <td className="px-4 py-3">{label}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{free}</td>
-                  <td className="px-4 py-3 font-medium">{paid}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="mt-8 grid grid-cols-[1.4fr_1fr_1.2fr] overflow-hidden rounded-2xl border-2 border-border text-sm">
+          <div className="bg-panel px-4 py-3 font-semibold">What you get</div>
+          <div className="bg-panel/60 px-4 py-3 font-semibold text-muted-foreground">Free</div>
+          <div className="bg-primary/15 px-4 py-3 font-semibold text-primary">Member — $15/mo</div>
+          {ROWS.map(([label, free, paid]) => (
+            <FragmentRow key={label} label={label} free={free} paid={paid} />
+          ))}
         </div>
 
         <div className="mt-8 rounded-2xl border-2 border-border bg-card p-5">

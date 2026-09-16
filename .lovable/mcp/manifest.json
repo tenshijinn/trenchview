@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "sdk_version": "2.2.0",
+  "path": "/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://mfdjylzgpizqmfjiganu.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "token-pairing-view",
+      "version": "0.1.0",
+      "title": "Token Pairing View"
+    },
+    "tools": [
+      {
+        "name": "list_top_gainers",
+        "title": "List top 24h gainers",
+        "description": "List the tokens with the biggest 24h gains on TrenchingView, ranked strongest first.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "limit": {
+              "default": 10,
+              "description": "How many tokens to return.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "compare_tokens",
+        "title": "Compare two tokens",
+        "description": "Compare token A against token B (not against fiat) and report which is stronger over a timeframe.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "token_a": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Ticker, name or id of the first token, e.g. SOL."
+            },
+            "token_b": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Ticker, name or id of the second token, e.g. BTC."
+            },
+            "timeframe": {
+              "default": "1d",
+              "description": "Candle timeframe for the comparison.",
+              "type": "string",
+              "enum": [
+                "5m",
+                "15m",
+                "1h",
+                "4h",
+                "12h",
+                "1d",
+                "1w",
+                "1M"
+              ]
+            }
+          },
+          "required": [
+            "token_a",
+            "token_b"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_membership",
+        "title": "Get membership status",
+        "description": "Check whether the signed-in TrenchingView account has an active membership.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_alerts",
+        "title": "List signal alerts",
+        "description": "List the signal alerts belonging to the signed-in TrenchingView account.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "create_alert",
+        "title": "Create a signal alert",
+        "description": "Create a signal alert on a token pair for the signed-in account. Members only.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "token_a": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Ticker, name or id of the first token."
+            },
+            "token_b": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Ticker, name or id of the second token."
+            },
+            "timeframe": {
+              "default": "1d",
+              "type": "string",
+              "enum": [
+                "5m",
+                "15m",
+                "1h",
+                "4h",
+                "12h",
+                "1d",
+                "1w",
+                "1M"
+              ]
+            },
+            "kind": {
+              "default": "ema",
+              "description": "Signal to watch, e.g. ema, sma, rsi, macd, bollinger, supertrend, adx, vwap.",
+              "type": "string",
+              "minLength": 1
+            },
+            "notify_email": {
+              "default": true,
+              "type": "boolean"
+            },
+            "notify_telegram": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "token_a",
+            "token_b"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "delete_alert",
+        "title": "Delete a signal alert",
+        "description": "Delete one of the signed-in account's signal alerts by id.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "Alert id from list_alerts."
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}

@@ -79,13 +79,31 @@ function PricingPage() {
           Membership is $15 a month. Pay by card, or with USDC from your Solana wallet.
         </p>
 
-        <div className="mt-8 grid grid-cols-[1.4fr_1fr_1.2fr] overflow-hidden rounded-2xl border-2 border-border text-sm">
-          <div className="bg-panel px-4 py-3 font-semibold">What you get</div>
-          <div className="bg-panel/60 px-4 py-3 font-semibold text-muted-foreground">Free</div>
-          <div className="bg-primary/15 px-4 py-3 font-semibold text-primary">Member — $15/mo</div>
-          {ROWS.map(([label, free, paid]) => (
-            <FragmentRow key={label} label={label} free={free} paid={paid} />
-          ))}
+        <div className="mt-8 overflow-hidden rounded-2xl border-2 border-border">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr>
+                <th className="bg-panel px-4 py-3 font-semibold">What you get</th>
+                <th className="bg-panel/50 px-4 py-3 font-semibold text-muted-foreground">
+                  Free
+                </th>
+                <th className="bg-primary/15 border-l-2 border-primary px-4 py-3 font-semibold text-primary">
+                  Member — $15/mo
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {ROWS.map(([label, free, paid]) => (
+                <tr key={label} className="border-t border-border">
+                  <td className="px-4 py-3">{label}</td>
+                  <td className="bg-muted/40 px-4 py-3 text-muted-foreground">{free}</td>
+                  <td className="bg-primary/5 border-l-2 border-primary/40 px-4 py-3 font-medium text-foreground">
+                    {paid}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
 
         <div className="mt-8 rounded-2xl border-2 border-border bg-card p-5">

@@ -60,14 +60,9 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
         return Response.json({ ok: true });
       },
 
-      // One-time registration: called with the cron secret to point the bot at
-      // this endpoint.
-      GET: async ({ request }) => {
-        const url = new URL(request.url);
-        const cron = process.env["ALERTS_CRON_SECRET"];
-        if (!cron || url.searchParams.get("secret") !== cron) {
-          return new Response("Unauthorized", { status: 401 });
-        }
+      // Idempotent registration: points the bot at this endpoint. Always
+      // registers the same fixed URL, so it is safe to call at any time.
+      GET: async () => {
         const token = process.env["TELEGRAM_BOT_TOKEN"];
         const hook = process.env["TELEGRAM_WEBHOOK_SECRET"];
         if (!token || !hook) return Response.json({ ok: false, error: "Bot not configured" });
@@ -75,7 +70,7 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
-            url: `${url.origin}/api/public/telegram/webhook`,
+            url: `${WEBHOOK_BASE}/api/public/telegram/webhook`,
             secret_token: hook,
             allowed_updates: ["message"],
           }),

@@ -162,6 +162,7 @@ export function ChartWorkspace({
     void getMarketTokens()
       .then((m) => {
         if (cancelled) return;
+        setMember(m.member);
         const all = [...m.gainers, ...m.rest];
         if (!all.length) return;
         setGainers(m.gainers);

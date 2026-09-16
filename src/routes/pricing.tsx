@@ -6,6 +6,8 @@ import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { StripeEmbeddedCheckout } from "@/components/StripeEmbeddedCheckout";
 import { SolanaPayButton } from "@/components/SolanaPayButton";
 import { getEntitlement, getSolanaPayTo, type Entitlement } from "@/lib/account.functions";
+import { createPortalSession } from "@/utils/payments.functions";
+import { getStripeEnvironment } from "@/lib/stripe";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -43,12 +45,33 @@ function PricingPage() {
   const [ent, setEnt] = useState<Entitlement | null>(null);
   const [payTo, setPayTo] = useState<{ address: string | null; amount: number } | null>(null);
   const [showCard, setShowCard] = useState(false);
+  const [portalBusy, setPortalBusy] = useState(false);
+  const [portalError, setPortalError] = useState<string | null>(null);
 
   async function refresh() {
     try {
       setEnt(await getEntitlement());
     } catch {
-      setEnt({ member: false, until: null, source: null });
+      setEnt({ member: false, until: null, source: null, status: null, environment: null });
+    }
+  }
+
+  async function manageBilling() {
+    setPortalError(null);
+    setPortalBusy(true);
+    try {
+      const result = await createPortalSession({
+        data: {
+          returnUrl: `${window.location.origin}/pricing`,
+          environment: getStripeEnvironment(),
+        },
+      });
+      if ("error" in result) throw new Error(result.error);
+      window.open(result.url, "_blank", "noopener");
+    } catch (e) {
+      setPortalError(e instanceof Error ? e.message : "Could not open billing.");
+    } finally {
+      setPortalBusy(false);
     }
   }
 

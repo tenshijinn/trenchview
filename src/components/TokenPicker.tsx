@@ -10,6 +10,7 @@ export function TokenPicker({
   universe,
   gainers,
   hideBridged,
+  member,
   onHideBridgedChange,
   onSelect,
 }: {
@@ -18,6 +19,7 @@ export function TokenPicker({
   universe: Token[];
   gainers: Token[];
   hideBridged: boolean;
+  member?: boolean;
   onHideBridgedChange: (v: boolean) => void;
   onSelect: (t: Token) => void;
 }) {
@@ -172,10 +174,15 @@ export function TokenPicker({
 }
 
 function Row({ c, rank, onClick }: { c: Token; rank?: number; onClick: () => void }) {
+  const locked = c.locked === true;
   return (
     <button
-      onClick={onClick}
-      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-panel"
+      onClick={locked ? undefined : onClick}
+      disabled={locked}
+      aria-disabled={locked}
+      className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${
+        locked ? "pointer-events-none select-none blur-[3px] opacity-70" : "hover:bg-panel"
+      }`}
     >
       {rank ? (
         <span className="w-4 shrink-0 text-right font-mono text-[11px] text-muted-foreground">

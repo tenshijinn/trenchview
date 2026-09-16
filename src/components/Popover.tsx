@@ -5,12 +5,14 @@ export function Popover({
   onClose,
   children,
   align = "left",
+  placement = "top",
   className = "",
 }: {
   open: boolean;
   onClose: () => void;
   children: ReactNode;
   align?: "left" | "right";
+  placement?: "top" | "bottom";
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -34,7 +36,11 @@ export function Popover({
   return (
     <div
       ref={ref}
-      className={`absolute bottom-[calc(100%+8px)] z-50 flex max-h-[420px] w-80 flex-col overflow-hidden rounded-xl border-2 border-border bg-popover shadow-panel ${
+      className={`absolute z-50 flex max-h-[420px] w-80 flex-col overflow-hidden rounded-xl border-2 border-border bg-popover shadow-panel ${
+        placement === "top"
+          ? "bottom-[calc(100%+8px)]"
+          : "top-[calc(100%+8px)]"
+      } ${
         align === "right" ? "right-0" : "left-0"
       } ${className}`}
     >

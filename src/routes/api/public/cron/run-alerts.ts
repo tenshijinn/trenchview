@@ -57,6 +57,15 @@ async function run(): Promise<{ checked: number; fired: number }> {
   const rows = (alerts ?? []) as AlertRecord[];
   let fired = 0;
 
+  // Alerts only run while the owner's membership is current; a lapsed member's
+  // alerts stay saved and resume automatically when they subscribe again.
+  const { isMemberForJob } = await import("@/lib/auth.server");
+  const memberCache = new Map<string, boolean>();
+  async function memberOk(userId: string): Promise<boolean> {
+    if (!memberCache.has(userId)) memberCache.set(userId, await isMemberForJob(userId));
+    return memberCache.get(userId)!;
+  }
+
   type Series = { prices: [number, number][]; volumes: [number, number][] };
   const seriesCache = new Map<string, Series>();
   async function series(tokenId: string, days: string): Promise<Series> {
@@ -77,6 +86,7 @@ async function run(): Promise<{ checked: number; fired: number }> {
   }
 
   for (const alert of rows) {
+    if (!(await memberOk(alert.user_id))) continue;
     const tf = TIMEFRAMES.find((t) => t.k === alert.timeframe) ?? TIMEFRAMES[5]!;
     const days = String(tf.days);
     const [a, b] = await Promise.all([

@@ -35,6 +35,29 @@ export async function optionalUserId(): Promise<string | null> {
   }
 }
 
+/**
+ * Which payment environments may grant access on this host.
+ * Test (sandbox) payments only count on preview/dev hosts; the published
+ * site accepts live payments only.
+ */
+export function allowedPaymentEnvironments(): string[] {
+  let host = "";
+  try {
+    host = new URL(getRequest()?.url ?? "http://localhost").hostname;
+  } catch {
+    host = "";
+  }
+  const isPreview =
+    host === "localhost" ||
+    host.endsWith(".lovableproject.com") ||
+    host.endsWith("-dev.lovable.app") ||
+    host.startsWith("id-preview--");
+  return isPreview ? ["sandbox", "live"] : ["live"];
+}
+
+/** Statuses that still grant access (Stripe retries past_due before cancelling). */
+const ACTIVE_STATUSES = ["active", "trialing", "past_due"];
+
 /** True when the user has a paid membership that has not expired. */
 export async function isMember(userId: string | null): Promise<boolean> {
   if (!userId) return false;
@@ -44,7 +67,25 @@ export async function isMember(userId: string | null): Promise<boolean> {
       .from("subscriptions")
       .select("id")
       .eq("user_id", userId)
-      .eq("status", "active")
+      .in("status", ACTIVE_STATUSES)
+      .in("environment", allowedPaymentEnvironments())
+      .gt("current_period_end", new Date().toISOString())
+      .limit(1);
+    return Array.isArray(data) && data.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/** Same rule as isMember but without a request context (used by the cron job). */
+export async function isMemberForJob(userId: string): Promise<boolean> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await (supabaseAdmin as any)
+      .from("subscriptions")
+      .select("id")
+      .eq("user_id", userId)
+      .in("status", ACTIVE_STATUSES)
       .gt("current_period_end", new Date().toISOString())
       .limit(1);
     return Array.isArray(data) && data.length > 0;

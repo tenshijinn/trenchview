@@ -2,26 +2,47 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-export type Entitlement = { member: boolean; until: string | null; source: string | null };
+export type Entitlement = {
+  member: boolean;
+  until: string | null;
+  source: string | null;
+  status: string | null;
+  environment: string | null;
+};
+
+const NONE: Entitlement = {
+  member: false,
+  until: null,
+  source: null,
+  status: null,
+  environment: null,
+};
 
 export const getEntitlement = createServerFn({ method: "GET" }).handler(
   async (): Promise<Entitlement> => {
-    const { optionalUserId } = await import("./auth.server");
+    const { optionalUserId, allowedPaymentEnvironments } = await import("./auth.server");
     const userId = await optionalUserId();
-    if (!userId) return { member: false, until: null, source: null };
+    if (!userId) return NONE;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await (supabaseAdmin as any)
       .from("subscriptions")
-      .select("current_period_end,source")
+      .select("current_period_end,source,status,environment")
       .eq("user_id", userId)
-      .eq("status", "active")
+      .in("status", ["active", "trialing", "past_due"])
+      .in("environment", allowedPaymentEnvironments())
       .gt("current_period_end", new Date().toISOString())
       .order("current_period_end", { ascending: false })
       .limit(1);
     const row = (data ?? [])[0];
     return row
-      ? { member: true, until: row.current_period_end, source: row.source }
-      : { member: false, until: null, source: null };
+      ? {
+          member: true,
+          until: row.current_period_end,
+          source: row.source,
+          status: row.status,
+          environment: row.environment,
+        }
+      : NONE;
   },
 );
 

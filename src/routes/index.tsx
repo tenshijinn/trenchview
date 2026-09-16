@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import videoAsset from "@/assets/tokens-bg-video-web.webm.asset.json";
+import arubaitoLogo from "@/assets/arubaito-logo.png";
 import { getTopGainerPair, type TrendingPair } from "@/lib/market.functions";
 
 export const Route = createFileRoute("/")({

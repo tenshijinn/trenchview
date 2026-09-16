@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+/** Stable public host the Telegram bot posts updates to. */
+const WEBHOOK_BASE = "https://project--fb80865c-08b1-4186-bacc-e5ba31ba22eb-dev.lovable.app";
+
 /**
  * Telegram bot endpoint. Users message the bot with the short code shown on
  * the alerts page; we store their chat id against that code so alerts can be

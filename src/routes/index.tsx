@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import videoAsset from "@/assets/tokens-bg-video-web.webm.asset.json";
+import arubaitoLogo from "@/assets/arubaito-logo.png";
 import { getTopGainerPair, type TrendingPair } from "@/lib/market.functions";
 
 export const Route = createFileRoute("/")({
@@ -114,9 +115,6 @@ function SiteFooter() {
           <a href="/" className="font-sans text-lg font-bold tracking-tight" style={{ color: "#181818" }}>
             Trenching<span style={{ color: "#7c5cff" }}>View</span>
           </a>
-          <p className="max-w-xs text-xs" style={{ color: "#181818", opacity: 0.7 }}>
-            TrenchingView Built by Arubaito Labs Ltd, UK. Copyright 2026-2027.
-          </p>
         </div>
 
         <div className="flex gap-10 sm:gap-14">
@@ -180,6 +178,15 @@ function SiteFooter() {
             </a>
           </nav>
         </div>
+      </div>
+
+      <div className="mx-auto mt-8 flex max-w-6xl flex-col items-center gap-3 border-t pt-5" style={{ borderColor: "rgba(24,24,24,0.12)" }}>
+        <a href="https://arubaito.app" target="_blank" rel="noopener noreferrer">
+          <img src={arubaitoLogo} alt="Arubaito Labs" className="h-8 w-auto" />
+        </a>
+        <p className="text-center text-xs" style={{ color: "#181818", opacity: 0.7 }}>
+          TrenchingView Built by Arubaito Labs Ltd, UK. Copyright 2026-2027.
+        </p>
       </div>
     </footer>
   );

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
+import { AccountButton } from "./AccountButton";
 import { BacktestPanel } from "./BacktestPanel";
 import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
 import { cachedMarket, storeMarket, TF_WORDS, TIMEFRAMES, type Token } from "@/lib/market";
@@ -98,6 +99,7 @@ export function ChartWorkspace({
   const [palette, setPalette] = useState("classic");
   const [universe, setUniverse] = useState<Token[]>([]);
   const [gainers, setGainers] = useState<Token[]>([]);
+  const [member, setMember] = useState(true);
 
   const [hideBridged, setHideBridged] = useState(true);
   const [tokenA, setTokenA] = useState<Token | null>(null);
@@ -160,6 +162,7 @@ export function ChartWorkspace({
     void getMarketTokens()
       .then((m) => {
         if (cancelled) return;
+        setMember(m.member);
         const all = [...m.gainers, ...m.rest];
         if (!all.length) return;
         setGainers(m.gainers);
@@ -726,13 +729,16 @@ export function ChartWorkspace({
             <span className="text-muted-foreground">Select two tokens to compare…</span>
           )}
         </p>
-        <button
-          onClick={() => setDark((d) => !d)}
-          aria-label="Toggle theme"
-          className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-border bg-card transition-colors hover:border-primary"
-        >
-          {dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setDark((d) => !d)}
+            aria-label="Toggle theme"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-border bg-card transition-colors hover:border-primary"
+          >
+            {dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+          </button>
+          <AccountButton member={member} />
+        </div>
       </header>
 
       <div className="panel-frame relative flex min-h-[62vh] flex-1 flex-col overflow-hidden">
@@ -836,6 +842,7 @@ export function ChartWorkspace({
           gainers={gainers}
           hideBridged={hideBridged}
           onHideBridgedChange={setHideBridged}
+          member={member}
           onSelect={setTokenA}
         />
         <TokenPicker
@@ -845,6 +852,7 @@ export function ChartWorkspace({
           gainers={gainers}
           hideBridged={hideBridged}
           onHideBridgedChange={setHideBridged}
+          member={member}
           onSelect={setTokenB}
         />
         <button

@@ -178,6 +178,15 @@ function SiteFooter() {
           </nav>
         </div>
       </div>
+
+      <div className="mx-auto mt-8 flex max-w-6xl flex-col items-center gap-3 border-t pt-5" style={{ borderColor: "rgba(24,24,24,0.12)" }}>
+        <a href="https://arubaito.app" target="_blank" rel="noopener noreferrer">
+          <img src={arubaitoLogo} alt="Arubaito Labs" className="h-8 w-auto" />
+        </a>
+        <p className="text-center text-xs" style={{ color: "#181818", opacity: 0.7 }}>
+          TrenchingView Built by Arubaito Labs Ltd, UK. Copyright 2026-2027.
+        </p>
+      </div>
     </footer>
   );
 }

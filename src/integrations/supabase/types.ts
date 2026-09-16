@@ -166,6 +166,27 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_events: {
+        Row: {
+          created_at: string
+          environment: string
+          id: string
+          type: string
+        }
+        Insert: {
+          created_at?: string
+          environment: string
+          id: string
+          type: string
+        }
+        Update: {
+          created_at?: string
+          environment?: string
+          id?: string
+          type?: string
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           created_at: string

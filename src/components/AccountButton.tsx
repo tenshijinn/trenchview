@@ -34,7 +34,7 @@ export function AccountButton({ member }: { member: boolean }) {
       >
         {initial}
       </button>
-      <Popover open={menu} onClose={() => setMenu(false)}>
+      <Popover open={menu} onClose={() => setMenu(false)} align="right" placement="bottom">
         <div className="min-w-[210px] p-2 text-sm">
           <div className="truncate px-2 py-1 text-xs text-muted-foreground">{user.email}</div>
           <div className="px-2 pb-2 text-xs font-semibold">

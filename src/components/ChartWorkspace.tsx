@@ -726,13 +726,16 @@ export function ChartWorkspace({
             <span className="text-muted-foreground">Select two tokens to compare…</span>
           )}
         </p>
-        <button
-          onClick={() => setDark((d) => !d)}
-          aria-label="Toggle theme"
-          className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-border bg-card transition-colors hover:border-primary"
-        >
-          {dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setDark((d) => !d)}
+            aria-label="Toggle theme"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-border bg-card transition-colors hover:border-primary"
+          >
+            {dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+          </button>
+          <AccountButton member={member} />
+        </div>
       </header>
 
       <div className="panel-frame relative flex min-h-[62vh] flex-1 flex-col overflow-hidden">

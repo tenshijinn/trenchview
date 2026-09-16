@@ -108,6 +108,20 @@ export function TokenPicker({
           </label>
         </div>
 
+        {member === false ? (
+          <a
+            href="/pricing"
+            className="flex items-center justify-between gap-2 border-b border-border bg-panel px-3 py-2.5 text-xs font-semibold hover:bg-card"
+          >
+            <span className="text-muted-foreground">
+              Free plan: top 3 gainers only
+            </span>
+            <span className="rounded-lg bg-primary px-2.5 py-1 text-primary-foreground">
+              Unlock all tokens — $15/mo
+            </span>
+          </a>
+        ) : null}
+
         <div className="overflow-y-auto p-1.5">
           {top.length === 0 && base.length === 0 && remote.length === 0 ? (
             <div className="p-5 text-center text-xs text-muted-foreground">

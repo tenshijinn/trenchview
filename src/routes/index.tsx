@@ -114,9 +114,6 @@ function SiteFooter() {
           <a href="/" className="font-sans text-lg font-bold tracking-tight" style={{ color: "#181818" }}>
             Trenching<span style={{ color: "#7c5cff" }}>View</span>
           </a>
-          <p className="max-w-xs text-xs" style={{ color: "#181818", opacity: 0.7 }}>
-            TrenchingView Built by Arubaito Labs Ltd, UK. Copyright 2026-2027.
-          </p>
         </div>
 
         <div className="flex gap-10 sm:gap-14">

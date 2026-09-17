@@ -1,0 +1,2 @@
+ALTER TABLE public.alerts DROP CONSTRAINT IF EXISTS alerts_kind_check;
+ALTER TABLE public.alerts ADD CONSTRAINT alerts_kind_check CHECK (kind = ANY (ARRAY['ema_cross','sma200','supertrend','rsi','macd','bollinger','ratio_move']));

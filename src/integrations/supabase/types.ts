@@ -16,27 +16,30 @@ export type Database = {
     Tables: {
       alert_deliveries: {
         Row: {
-          alert_id: string
+          alert_id: string | null
           channel: string
           created_at: string
+          detail: string | null
           id: string
           message: string
           ok: boolean
           user_id: string
         }
         Insert: {
-          alert_id: string
+          alert_id?: string | null
           channel: string
           created_at?: string
+          detail?: string | null
           id?: string
           message: string
           ok?: boolean
           user_id: string
         }
         Update: {
-          alert_id?: string
+          alert_id?: string | null
           channel?: string
           created_at?: string
+          detail?: string | null
           id?: string
           message?: string
           ok?: boolean
@@ -103,6 +106,30 @@ export type Database = {
           token_a?: string
           token_b?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      job_runs: {
+        Row: {
+          checked: number
+          created_at: string
+          fired: number
+          id: string
+          job: string
+        }
+        Insert: {
+          checked?: number
+          created_at?: string
+          fired?: number
+          id?: string
+          job: string
+        }
+        Update: {
+          checked?: number
+          created_at?: string
+          fired?: number
+          id?: string
+          job?: string
         }
         Relationships: []
       }
@@ -235,6 +262,7 @@ export type Database = {
           code: string
           created_at: string
           linked_at: string | null
+          muted: boolean
           user_id: string
         }
         Insert: {
@@ -242,6 +270,7 @@ export type Database = {
           code: string
           created_at?: string
           linked_at?: string | null
+          muted?: boolean
           user_id: string
         }
         Update: {
@@ -249,6 +278,7 @@ export type Database = {
           code?: string
           created_at?: string
           linked_at?: string | null
+          muted?: boolean
           user_id?: string
         }
         Relationships: []

@@ -1,11 +1,17 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   createAlert,
   deleteAlert,
+  getAlertRunStatus,
   getTelegramLink,
   listAlerts,
+  listDeliveries,
+  regenerateTelegramCode,
+  sendTestAlert,
+  unlinkTelegram,
   type AlertRow,
+  type DeliveryRow,
 } from "@/lib/alerts.functions";
 import { getEntitlement } from "@/lib/account.functions";
 import { getMarketTokens } from "@/lib/market.functions";
@@ -42,14 +48,29 @@ const KINDS: Array<[string, string]> = [
   ["ratio_move", "Ratio moves by a set %"],
 ];
 
+function when(iso: string | null): string {
+  if (!iso) return "never";
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs} h ago`;
+  return new Date(iso).toLocaleDateString();
+}
+
+type TgState = { code: string; linked: boolean; muted: boolean; bot: string | null };
 
 function AlertsPage() {
   const [member, setMember] = useState<boolean | null>(null);
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
   const [tokens, setTokens] = useState<Token[]>([]);
-  const [tg, setTg] = useState<{ code: string; linked: boolean; bot: string | null } | null>(null);
+  const [tg, setTg] = useState<TgState | null>(null);
+  const [deliveries, setDeliveries] = useState<DeliveryRow[]>([]);
+  const [runStatus, setRunStatus] = useState<{ at: string | null; checked: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testNote, setTestNote] = useState<string | null>(null);
 
   const [tokenA, setTokenA] = useState("");
   const [tokenB, setTokenB] = useState("");
@@ -59,17 +80,29 @@ function AlertsPage() {
   const [byEmail, setByEmail] = useState(true);
   const [byTelegram, setByTelegram] = useState(false);
 
-  async function reload() {
-    setAlerts(await listAlerts());
-  }
+  const reload = useCallback(async () => {
+    const [a, d, r] = await Promise.all([
+      listAlerts().catch(() => [] as AlertRow[]),
+      listDeliveries().catch(() => [] as DeliveryRow[]),
+      getAlertRunStatus().catch(() => null),
+    ]);
+    setAlerts(a);
+    setDeliveries(d);
+    setRunStatus(r);
+  }, []);
+
+  const refreshTelegram = useCallback(async () => {
+    const res = await getTelegramLink().catch(() => null);
+    if (res) setTg(res as TgState);
+  }, []);
 
   useEffect(() => {
     void (async () => {
       const ent = await getEntitlement().catch(() => null);
       setMember(ent?.member ?? false);
       if (!ent?.member) return;
-      await reload().catch(() => undefined);
-      void getTelegramLink().then(setTg).catch(() => undefined);
+      await reload();
+      void refreshTelegram();
       const res = await getMarketTokens().catch(() => null);
       if (res) {
         const all = [...(res.gainers ?? []), ...(res.rest ?? [])].filter((t) => !t.locked);
@@ -78,7 +111,17 @@ function AlertsPage() {
         setTokenB((v) => v || all[1]?.id || "");
       }
     })();
-  }, []);
+  }, [reload, refreshTelegram]);
+
+  // Coming back from Telegram should flip the status without a manual reload.
+  useEffect(() => {
+    const onFocus = () => {
+      void refreshTelegram();
+      void reload();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [refreshTelegram, reload]);
 
   if (member === null) {
     return <main className="p-8 text-muted-foreground">Loading…</main>;
@@ -131,6 +174,27 @@ function AlertsPage() {
     await reload();
   }
 
+  async function runTest() {
+    setTesting(true);
+    setTestNote(null);
+    const res = await sendTestAlert({ data: { email: byEmail, telegram: byTelegram } }).catch(
+      () => null,
+    );
+    setTesting(false);
+    if (!res || res.results.length === 0) {
+      setTestNote("Tick email or Telegram first.");
+    } else {
+      setTestNote(
+        res.results
+          .map((r) => `${r.channel}: ${r.ok ? "sent" : (r.detail ?? "failed")}`)
+          .join(" · "),
+      );
+    }
+    await reload();
+  }
+
+  const tgDeepLink = tg?.bot ? `https://t.me/${tg.bot}?start=${tg.code}` : null;
+
   return (
     <main className="mx-auto w-full max-w-3xl px-5 py-10">
       <Link to="/app" className="text-sm text-muted-foreground hover:text-foreground">
@@ -139,6 +203,10 @@ function AlertsPage() {
       <h1 className="mt-5 text-3xl font-bold">Signal alerts</h1>
       <p className="mt-1 text-muted-foreground">
         We check your pairs every few minutes and message you when a signal fires.
+      </p>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Last check {when(runStatus?.at ?? null)}
+        {runStatus?.at ? ` · ${runStatus.checked} alert${runStatus.checked === 1 ? "" : "s"} looked at` : ""}
       </p>
 
       <section className="mt-8 rounded-2xl border-2 border-border bg-card p-5">
@@ -228,6 +296,13 @@ function AlertsPage() {
             Telegram
           </label>
           <button
+            onClick={() => void runTest()}
+            disabled={testing}
+            className="rounded-xl border-2 border-border px-3 py-2 font-medium disabled:opacity-60"
+          >
+            {testing ? "Sending…" : "Send test notification"}
+          </button>
+          <button
             onClick={() => void submit()}
             disabled={saving}
             className="ml-auto rounded-xl border-2 border-primary bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-60"
@@ -236,11 +311,62 @@ function AlertsPage() {
           </button>
         </div>
         {error && <p className="mt-3 text-sm text-down">{error}</p>}
-        {byTelegram && tg && !tg.linked && (
-          <p className="mt-3 text-xs text-muted-foreground">
-            To receive Telegram messages, send the code <strong>{tg.code}</strong> to{" "}
-            {tg.bot ? `@${tg.bot}` : "our Telegram bot"}.
-          </p>
+        {testNote && <p className="mt-3 text-xs text-muted-foreground">{testNote}</p>}
+      </section>
+
+      <section className="mt-8 rounded-2xl border-2 border-border bg-card p-5">
+        <h2 className="text-base font-semibold">Telegram</h2>
+        {tg === null ? (
+          <p className="mt-2 text-sm text-muted-foreground">Checking…</p>
+        ) : tg.linked ? (
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+            <span className="rounded-full bg-up/15 px-3 py-1 text-up">Linked</span>
+            {tg.muted && <span className="text-muted-foreground">Muted — send /unmute to the bot</span>}
+            <button
+              onClick={async () => {
+                await unlinkTelegram();
+                await refreshTelegram();
+              }}
+              className="ml-auto text-muted-foreground hover:text-down"
+            >
+              Unlink
+            </button>
+          </div>
+        ) : (
+          <div className="mt-2 space-y-3 text-sm">
+            <p className="text-muted-foreground">
+              Not linked yet. Send the code <strong className="text-foreground">{tg.code}</strong> to{" "}
+              {tg.bot ? `@${tg.bot}` : "our Telegram bot"} — or tap the button and Telegram fills it in
+              for you.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              {tgDeepLink && (
+                <a
+                  href={tgDeepLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-xl border-2 border-primary bg-primary px-4 py-2 font-semibold text-primary-foreground"
+                >
+                  Open Telegram and link
+                </a>
+              )}
+              <button
+                onClick={async () => {
+                  await regenerateTelegramCode();
+                  await refreshTelegram();
+                }}
+                className="rounded-xl border-2 border-border px-3 py-2"
+              >
+                Get a new code
+              </button>
+              <button
+                onClick={() => void refreshTelegram()}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                Check again
+              </button>
+            </div>
+          </div>
         )}
       </section>
 
@@ -265,6 +391,14 @@ function AlertsPage() {
                       .filter(Boolean)
                       .join(" + ")}
                   </span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {a.last_state === null
+                      ? "Waiting for the first check"
+                      : a.last_state === "flat"
+                        ? "Waiting for a signal"
+                        : `In signal (${a.last_state})`}
+                    {a.last_fired_at ? ` · last message ${when(a.last_fired_at)}` : ""}
+                  </span>
                 </span>
                 <button
                   onClick={async () => {
@@ -275,6 +409,34 @@ function AlertsPage() {
                 >
                   Remove
                 </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="mt-8">
+        <h2 className="text-base font-semibold">Recent notifications</h2>
+        {deliveries.length === 0 ? (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Nothing sent yet. Use “Send test notification” to check email and Telegram work.
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {deliveries.map((d) => (
+              <li
+                key={d.id}
+                className="rounded-xl border-2 border-border bg-card px-4 py-3 text-sm"
+              >
+                <div className="flex items-center gap-2">
+                  <span className={d.ok ? "text-up" : "text-down"}>{d.ok ? "Sent" : "Failed"}</span>
+                  <span className="text-muted-foreground">· {d.channel}</span>
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    {when(d.created_at)}
+                  </span>
+                </div>
+                <p className="mt-1 whitespace-pre-line text-muted-foreground">{d.message}</p>
+                {!d.ok && d.detail && <p className="mt-1 text-xs text-down">{d.detail}</p>}
               </li>
             ))}
           </ul>

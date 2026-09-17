@@ -66,13 +66,18 @@ export async function deliver(
     email: boolean;
     telegram: boolean;
     subject?: string;
+    /** Overrides the account email when the alert names its own address. */
+    emailTo?: string | null;
   },
 ): Promise<Array<{ channel: string; ok: boolean; detail: string | null }>> {
   const out: Array<{ channel: string; ok: boolean; detail: string | null }> = [];
 
   if (opts.email) {
-    const { data: userRes } = await db.auth.admin.getUserById(opts.userId);
-    const address = userRes?.user?.email as string | undefined;
+    let address = opts.emailTo?.trim() || null;
+    if (!address) {
+      const { data: userRes } = await db.auth.admin.getUserById(opts.userId);
+      address = (userRes?.user?.email as string | undefined) ?? null;
+    }
     const res = address
       ? await sendEmail(address, opts.subject ?? "TrenchingView signal", opts.message)
       : { ok: false, detail: "No email address on this account." };

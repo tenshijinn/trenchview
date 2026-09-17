@@ -14,7 +14,17 @@ export type AlertRow = {
   notify_email: boolean;
   notify_telegram: boolean;
   enabled: boolean;
+  last_state: string | null;
   last_fired_at: string | null;
+};
+
+export type DeliveryRow = {
+  id: string;
+  channel: string;
+  message: string;
+  ok: boolean;
+  detail: string | null;
+  created_at: string;
 };
 
 export const listAlerts = createServerFn({ method: "GET" })
@@ -25,6 +35,32 @@ export const listAlerts = createServerFn({ method: "GET" })
       .select("*")
       .order("created_at", { ascending: false });
     return (data ?? []) as AlertRow[];
+  });
+
+/** Recent send attempts, successful or not, for the signed-in user. */
+export const listDeliveries = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<DeliveryRow[]> => {
+    const { data } = await (context.supabase as any)
+      .from("alert_deliveries")
+      .select("id,channel,message,ok,detail,created_at")
+      .order("created_at", { ascending: false })
+      .limit(15);
+    return (data ?? []) as DeliveryRow[];
+  });
+
+/** When the background checker last ran, so the page can show it is alive. */
+export const getAlertRunStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ at: string | null; checked: number }> => {
+    const { data } = await (context.supabase as any)
+      .from("job_runs")
+      .select("created_at,checked")
+      .eq("job", "run-alerts")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    return { at: data?.created_at ?? null, checked: data?.checked ?? 0 };
   });
 
 const createSchema = z.object({
@@ -59,7 +95,13 @@ export const createAlert = createServerFn({ method: "POST" })
       notify_email: data.notifyEmail,
       notify_telegram: data.notifyTelegram,
     });
-    return error ? { ok: false, error: error.message } : { ok: true };
+    if (error) {
+      if ((error as any).code === "23505") {
+        return { ok: false, error: "You already have that exact alert." };
+      }
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
   });
 
 export const deleteAlert = createServerFn({ method: "POST" })
@@ -70,22 +112,91 @@ export const deleteAlert = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Sends a sample notification right away so the user can prove delivery works. */
+export const sendTestAlert = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z.object({ email: z.boolean(), telegram: z.boolean() }).parse(d),
+  )
+  .handler(
+    async ({
+      data,
+      context,
+    }): Promise<{ ok: boolean; results: Array<{ channel: string; ok: boolean; detail: string | null }> }> => {
+      if (!data.email && !data.telegram) return { ok: false, results: [] };
+      const { isMember } = await import("./auth.server");
+      if (!(await isMember(context.userId))) return { ok: false, results: [] };
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { deliver } = await import("./notify.server");
+      const results = await deliver(supabaseAdmin as any, {
+        userId: context.userId,
+        alertId: null,
+        message:
+          "Test notification from TrenchingView. If you can read this, your alerts will reach you.",
+        email: data.email,
+        telegram: data.telegram,
+        subject: "TrenchingView test notification",
+      });
+      return { ok: results.every((r) => r.ok), results };
+    },
+  );
+
 /** Returns (creating if needed) the short code the user sends to the Telegram bot. */
 export const getTelegramLink = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(
-    async ({ context }): Promise<{ code: string; linked: boolean; bot: string | null }> => {
+    async ({
+      context,
+    }): Promise<{ code: string; linked: boolean; muted: boolean; bot: string | null }> => {
       const bot = process.env["TELEGRAM_BOT_USERNAME"] ?? null;
       const { data } = await (context.supabase as any)
         .from("telegram_links")
-        .select("code,chat_id")
+        .select("code,chat_id,muted")
         .eq("user_id", context.userId)
         .maybeSingle();
-      if (data) return { code: data.code, linked: Boolean(data.chat_id), bot };
+      if (data)
+        return {
+          code: data.code,
+          linked: Boolean(data.chat_id),
+          muted: Boolean(data.muted),
+          bot,
+        };
       const code = Math.random().toString(36).slice(2, 8).toUpperCase();
       await (context.supabase as any)
         .from("telegram_links")
         .insert({ user_id: context.userId, code });
-      return { code, linked: false, bot };
+      return { code, linked: false, muted: false, bot };
     },
   );
+
+/** Issues a fresh linking code (and drops any existing link). */
+export const regenerateTelegramCode = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ code: string }> => {
+    const code = Math.random().toString(36).slice(2, 8).toUpperCase();
+    const db = context.supabase as any;
+    const { data } = await db
+      .from("telegram_links")
+      .select("user_id")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (data) {
+      await db
+        .from("telegram_links")
+        .update({ code, chat_id: null, linked_at: null, muted: false })
+        .eq("user_id", context.userId);
+    } else {
+      await db.from("telegram_links").insert({ user_id: context.userId, code });
+    }
+    return { code };
+  });
+
+export const unlinkTelegram = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ ok: boolean }> => {
+    await (context.supabase as any)
+      .from("telegram_links")
+      .update({ chat_id: null, linked_at: null })
+      .eq("user_id", context.userId);
+    return { ok: true };
+  });

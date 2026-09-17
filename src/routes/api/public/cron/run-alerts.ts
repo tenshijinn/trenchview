@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { signalFor, isSignalKey } from "@/lib/backtest";
-import { buildRatio, TIMEFRAMES } from "@/lib/market";
+import { buildRatio, TIMEFRAMES, TF_WORDS } from "@/lib/market";
 
 type AlertRecord = {
   id: string;
@@ -26,31 +26,21 @@ const SIGNAL_MAP: Record<string, string> = {
   bollinger: "bollinger",
 };
 
-async function sendEmail(to: string, subject: string, text: string): Promise<boolean> {
-  const key = process.env["RESEND_API_KEY"];
-  const from = process.env["ALERTS_FROM_EMAIL"];
-  if (!key || !from) return false;
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({ from, to, subject, text }),
-  });
-  return res.ok;
-}
+const KIND_WORDS: Record<string, string> = {
+  ema_cross: "EMA 21 / 55 cross",
+  sma200: "SMA 200 cross",
+  supertrend: "Supertrend",
+  rsi: "RSI 14",
+  macd: "MACD",
+  bollinger: "Bollinger bands",
+  ratio_move: "Ratio move",
+};
 
-async function sendTelegram(chatId: string, text: string): Promise<boolean> {
-  const token = process.env["TELEGRAM_BOT_TOKEN"];
-  if (!token) return false;
-  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text }),
-  });
-  return res.ok;
-}
+const SITE = "https://token-swim-lane.lovable.app";
 
 async function run(): Promise<{ checked: number; fired: number }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { deliver } = await import("@/lib/notify.server");
   const db = supabaseAdmin as any;
 
   const { data: alerts } = await db.from("alerts").select("*").eq("enabled", true);
@@ -111,45 +101,41 @@ async function run(): Promise<{ checked: number; fired: number }> {
       state = flags[flags.length - 1] ? "long" : "flat";
     }
 
-    if (state === alert.last_state || state === "flat") {
-      if (state !== alert.last_state) {
-        await db.from("alerts").update({ last_state: state }).eq("id", alert.id);
-      }
+    // Nothing changed: leave it alone.
+    if (state === alert.last_state) continue;
+
+    // First check on a new alert only records where things stand, so the user
+    // isn't messaged about a signal that was already running before they asked.
+    if (alert.last_state === null) {
+      await db.from("alerts").update({ last_state: state }).eq("id", alert.id);
       continue;
     }
 
-    const message =
-      alert.kind === "ratio_move"
-        ? `$${alert.symbol_a.toUpperCase()} moved ${state} vs $${alert.symbol_b.toUpperCase()} beyond your threshold.`
-        : `${alert.kind.replace("_", " ")} signal turned ${state} on $${alert.symbol_a.toUpperCase()} / $${alert.symbol_b.toUpperCase()}.`;
+    const pair = `$${alert.symbol_a.toUpperCase()} / $${alert.symbol_b.toUpperCase()}`;
+    const window = TF_WORDS[alert.timeframe] ?? alert.timeframe;
+    const name = KIND_WORDS[alert.kind] ?? alert.kind;
+    let message: string;
+    if (alert.kind === "ratio_move") {
+      message =
+        state === "flat"
+          ? `${pair}: the move has settled back inside your threshold (${window} view).`
+          : `${pair}: moved ${state} beyond your threshold on the ${window} view.`;
+    } else {
+      message =
+        state === "long"
+          ? `${pair}: ${name} turned BUY on the ${window} view.`
+          : `${pair}: ${name} signal has ended on the ${window} view.`;
+    }
+    message += `\n\nOpen the chart: ${SITE}/app?a=${alert.token_a}&b=${alert.token_b}`;
 
-    if (alert.notify_email) {
-      const { data: userRes } = await db.auth.admin.getUserById(alert.user_id);
-      const email = userRes?.user?.email;
-      const ok = email ? await sendEmail(email, "TrenchingView signal", message) : false;
-      await db.from("alert_deliveries").insert({
-        alert_id: alert.id,
-        user_id: alert.user_id,
-        channel: "email",
-        message,
-        ok,
-      });
-    }
-    if (alert.notify_telegram) {
-      const { data: link } = await db
-        .from("telegram_links")
-        .select("chat_id")
-        .eq("user_id", alert.user_id)
-        .maybeSingle();
-      const ok = link?.chat_id ? await sendTelegram(link.chat_id, message) : false;
-      await db.from("alert_deliveries").insert({
-        alert_id: alert.id,
-        user_id: alert.user_id,
-        channel: "telegram",
-        message,
-        ok,
-      });
-    }
+    await deliver(db, {
+      userId: alert.user_id,
+      alertId: alert.id,
+      message,
+      email: alert.notify_email,
+      telegram: alert.notify_telegram,
+      subject: `TrenchingView — ${pair}`,
+    });
 
     await db
       .from("alerts")
@@ -157,6 +143,8 @@ async function run(): Promise<{ checked: number; fired: number }> {
       .eq("id", alert.id);
     fired += 1;
   }
+
+  await db.from("job_runs").insert({ job: "run-alerts", checked: rows.length, fired });
 
   return { checked: rows.length, fired };
 }

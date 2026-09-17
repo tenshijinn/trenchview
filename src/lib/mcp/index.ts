@@ -15,7 +15,7 @@ export default defineMcp({
   title: "Token Pairing View",
   version: "0.1.0",
   instructions:
-    "Tools for TrenchingView, which charts any token against any other. Use `list_top_gainers` for the 24h leaderboard, `compare_tokens` to see which of two tokens is stronger, and `list_alerts` / `create_alert` / `delete_alert` to manage the signed-in user's signal alerts (members only).",
+    "Tools for TrenchingView, which charts any token against any other. Every tool except `get_membership` requires a signed-in account with an active TrenchingView membership ($15/month). Use `list_top_gainers` for the 24h leaderboard, `compare_tokens` to see which of two tokens is stronger, and `list_alerts` / `create_alert` / `delete_alert` to manage the signed-in user's signal alerts.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",

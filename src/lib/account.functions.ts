@@ -20,9 +20,20 @@ const NONE: Entitlement = {
 
 export const getEntitlement = createServerFn({ method: "GET" }).handler(
   async (): Promise<Entitlement> => {
-    const { optionalUserId, allowedPaymentEnvironments } = await import("./auth.server");
+    const { optionalUserId, allowedPaymentEnvironments, isOwnerUserId } = await import(
+      "./auth.server"
+    );
     const userId = await optionalUserId();
     if (!userId) return NONE;
+    if (await isOwnerUserId(userId)) {
+      return {
+        member: true,
+        until: null,
+        source: "owner",
+        status: "active",
+        environment: "live",
+      };
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await (supabaseAdmin as any)
       .from("subscriptions")

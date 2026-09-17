@@ -1,7 +1,7 @@
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
-import { supabaseAnon, supabaseForUser } from "../supabase";
-import { hasMembership, resolveToken } from "../tokens";
+import { supabaseAnon } from "../supabase";
+import { requireMember, resolveToken } from "../tokens";
 
 export default defineTool({
   name: "create_alert",
@@ -22,13 +22,7 @@ export default defineTool({
   },
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   handler: async (input, ctx) => {
-    if (!ctx.isAuthenticated()) {
-      return { content: [{ type: "text", text: "Not signed in." }], isError: true };
-    }
-    const supabase = supabaseForUser(ctx);
-    if (!(await hasMembership(supabase))) {
-      throw new ToolError("Alerts are a member feature — upgrade on the TrenchingView pricing page.");
-    }
+    const supabase = await requireMember(ctx);
     const anon = supabaseAnon();
     const [a, b] = await Promise.all([
       resolveToken(anon, input.token_a),

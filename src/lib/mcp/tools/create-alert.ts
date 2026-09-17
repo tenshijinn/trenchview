@@ -39,7 +39,7 @@ export default defineTool({
         symbol_a: a.symbol,
         symbol_b: b.symbol,
         timeframe: input.timeframe ?? "1d",
-        kind: input.kind ?? "ema",
+        kind: input.kind ?? "ema_cross",
         config: {},
         notify_email: input.notify_email ?? true,
         notify_telegram: input.notify_telegram ?? false,
@@ -51,7 +51,7 @@ export default defineTool({
       content: [
         {
           type: "text",
-          text: `Alert created for $${a.symbol}/$${b.symbol} on ${input.timeframe ?? "1d"} (${input.kind ?? "ema"}).`,
+          text: `Alert created for $${a.symbol}/$${b.symbol} on ${input.timeframe ?? "1d"} (${input.kind ?? "ema_cross"}).`,
         },
       ],
       structuredContent: { id: (data as { id: string } | null)?.id ?? null },

@@ -402,7 +402,7 @@ function AlertsPage() {
                   {KINDS.find(([v]) => v === a.kind)?.[1] ?? a.kind} ·{" "}
                   {TF_WORDS[a.timeframe] ?? a.timeframe}
                   <span className="ml-2 text-muted-foreground">
-                    {[a.notify_email && "email", a.notify_telegram && "telegram"]
+                    {[a.notify_email && (a.notify_email_address ?? "email"), a.notify_telegram && "telegram"]
                       .filter(Boolean)
                       .join(" + ")}
                   </span>

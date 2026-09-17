@@ -13,6 +13,7 @@ export type AlertRow = {
   config: Record<string, string | number | boolean | null>;
   notify_email: boolean;
   notify_telegram: boolean;
+  notify_email_address: string | null;
   enabled: boolean;
   last_state: string | null;
   last_fired_at: string | null;
@@ -73,6 +74,7 @@ const createSchema = z.object({
   config: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).default({}),
   notifyEmail: z.boolean(),
   notifyTelegram: z.boolean(),
+  notifyEmailAddress: z.string().trim().email().max(200).nullable().default(null),
 });
 
 export const createAlert = createServerFn({ method: "POST" })
@@ -94,6 +96,7 @@ export const createAlert = createServerFn({ method: "POST" })
       config: data.config,
       notify_email: data.notifyEmail,
       notify_telegram: data.notifyTelegram,
+      notify_email_address: data.notifyEmail ? data.notifyEmailAddress : null,
     });
     if (error) {
       if ((error as any).code === "23505") {

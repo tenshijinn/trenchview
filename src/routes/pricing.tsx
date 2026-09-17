@@ -134,15 +134,21 @@ function PricingPage() {
           {member ? (
             <div>
               <p className="text-lg font-semibold text-up">You’re a member.</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {ent?.source === "solana"
-                  ? "Wallet pass — access runs until "
-                  : ent?.status === "past_due"
-                    ? "Last payment failed, we’re retrying. Access runs until "
-                    : "Renews on "}
-                {ent?.until ? new Date(ent.until).toLocaleDateString() : "—"}.
-                {ent?.environment === "sandbox" ? " (test payment)" : ""}
-              </p>
+              {ent?.source === "owner" ? (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Owner account — full access, no subscription needed.
+                </p>
+              ) : (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {ent?.source === "solana"
+                    ? "Wallet pass — access runs until "
+                    : ent?.status === "past_due"
+                      ? "Last payment failed, we’re retrying. Access runs until "
+                      : "Renews on "}
+                  {ent?.until ? new Date(ent.until).toLocaleDateString() : "—"}.
+                  {ent?.environment === "sandbox" ? " (test payment)" : ""}
+                </p>
+              )}
               <div className="mt-4 flex flex-wrap gap-3">
                 <Link
                   to="/alerts"

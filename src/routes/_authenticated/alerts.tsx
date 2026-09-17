@@ -79,6 +79,7 @@ function AlertsPage() {
   const [pct, setPct] = useState(10);
   const [byEmail, setByEmail] = useState(true);
   const [byTelegram, setByTelegram] = useState(false);
+  const [emailTo, setEmailTo] = useState("");
 
   const reload = useCallback(async () => {
     const [a, d, r] = await Promise.all([
@@ -164,6 +165,7 @@ function AlertsPage() {
         config: kind === "ratio_move" ? { pct } : {},
         notifyEmail: byEmail,
         notifyTelegram: byTelegram,
+        notifyEmailAddress: byEmail && emailTo.trim() ? emailTo.trim() : null,
       },
     });
     setSaving(false);
@@ -177,9 +179,13 @@ function AlertsPage() {
   async function runTest() {
     setTesting(true);
     setTestNote(null);
-    const res = await sendTestAlert({ data: { email: byEmail, telegram: byTelegram } }).catch(
-      () => null,
-    );
+    const res = await sendTestAlert({
+      data: {
+        email: byEmail,
+        telegram: byTelegram,
+        emailTo: byEmail && emailTo.trim() ? emailTo.trim() : null,
+      },
+    }).catch(() => null);
     setTesting(false);
     if (!res || res.results.length === 0) {
       setTestNote("Tick email or Telegram first.");
@@ -287,6 +293,15 @@ function AlertsPage() {
             <input type="checkbox" checked={byEmail} onChange={(e) => setByEmail(e.target.checked)} />
             Email me
           </label>
+          {byEmail && (
+            <input
+              type="email"
+              value={emailTo}
+              onChange={(e) => setEmailTo(e.target.value)}
+              placeholder="Email address (blank = your sign-in email)"
+              className="w-64 rounded-lg border-2 border-border bg-panel px-3 py-2"
+            />
+          )}
           <label className="flex items-center gap-2">
             <input
               type="checkbox"

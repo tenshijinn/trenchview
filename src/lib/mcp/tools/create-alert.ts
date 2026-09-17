@@ -13,10 +13,9 @@ export default defineTool({
     token_b: z.string().min(1).describe("Ticker, name or id of the second token."),
     timeframe: z.enum(["5m", "15m", "1h", "4h", "12h", "1d", "1w", "1M"]).default("1d"),
     kind: z
-      .string()
-      .min(1)
-      .default("ema")
-      .describe("Signal to watch, e.g. ema, sma, rsi, macd, bollinger, supertrend, adx, vwap."),
+      .enum(["ema_cross", "sma200", "supertrend", "rsi", "macd", "bollinger", "ratio_move"])
+      .default("ema_cross")
+      .describe("Signal to watch."),
     notify_email: z.boolean().default(true),
     notify_telegram: z.boolean().default(false),
   },
@@ -40,7 +39,7 @@ export default defineTool({
         symbol_a: a.symbol,
         symbol_b: b.symbol,
         timeframe: input.timeframe ?? "1d",
-        kind: input.kind ?? "ema",
+        kind: input.kind ?? "ema_cross",
         config: {},
         notify_email: input.notify_email ?? true,
         notify_telegram: input.notify_telegram ?? false,
@@ -52,7 +51,7 @@ export default defineTool({
       content: [
         {
           type: "text",
-          text: `Alert created for $${a.symbol}/$${b.symbol} on ${input.timeframe ?? "1d"} (${input.kind ?? "ema"}).`,
+          text: `Alert created for $${a.symbol}/$${b.symbol} on ${input.timeframe ?? "1d"} (${input.kind ?? "ema_cross"}).`,
         },
       ],
       structuredContent: { id: (data as { id: string } | null)?.id ?? null },

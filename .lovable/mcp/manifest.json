@@ -156,10 +156,18 @@
               ]
             },
             "kind": {
-              "default": "ema",
-              "description": "Signal to watch, e.g. ema, sma, rsi, macd, bollinger, supertrend, adx, vwap.",
+              "default": "ema_cross",
+              "description": "Signal to watch.",
               "type": "string",
-              "minLength": 1
+              "enum": [
+                "ema_cross",
+                "sma200",
+                "supertrend",
+                "rsi",
+                "macd",
+                "bollinger",
+                "ratio_move"
+              ]
             },
             "notify_email": {
               "default": true,

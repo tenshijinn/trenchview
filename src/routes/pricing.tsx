@@ -156,7 +156,7 @@ function PricingPage() {
                 >
                   Set up alerts
                 </Link>
-                {ent?.source === "solana" ? (
+                {ent?.source === "owner" ? null : ent?.source === "solana" ? (
                   <span className="self-center text-xs text-muted-foreground">
                     Wallet passes don’t renew automatically — pay again to extend.
                   </span>

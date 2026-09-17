@@ -14,6 +14,7 @@ type AlertRecord = {
   config: Record<string, any>;
   notify_email: boolean;
   notify_telegram: boolean;
+  notify_email_address: string | null;
   last_state: string | null;
 };
 
@@ -134,6 +135,7 @@ async function run(): Promise<{ checked: number; fired: number }> {
       message,
       email: alert.notify_email,
       telegram: alert.notify_telegram,
+      emailTo: alert.notify_email_address,
       subject: `TrenchingView — ${pair}`,
     });
 

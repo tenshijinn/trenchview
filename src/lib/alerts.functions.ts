@@ -119,7 +119,13 @@ export const deleteAlert = createServerFn({ method: "POST" })
 export const sendTestAlert = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
-    z.object({ email: z.boolean(), telegram: z.boolean() }).parse(d),
+    z
+      .object({
+        email: z.boolean(),
+        telegram: z.boolean(),
+        emailTo: z.string().trim().email().max(200).nullable().default(null),
+      })
+      .parse(d),
   )
   .handler(
     async ({
@@ -138,6 +144,7 @@ export const sendTestAlert = createServerFn({ method: "POST" })
           "Test notification from TrenchingView. If you can read this, your alerts will reach you.",
         email: data.email,
         telegram: data.telegram,
+        emailTo: data.email ? data.emailTo : null,
         subject: "TrenchingView test notification",
       });
       return { ok: results.every((r) => r.ok), results };

@@ -58,9 +58,35 @@ export function allowedPaymentEnvironments(): string[] {
 /** Statuses that still grant access (Stripe retries past_due before cancelling). */
 const ACTIVE_STATUSES = ["active", "trialing", "past_due"];
 
+/** Accounts that always have full access (owner testing accounts). */
+export const OWNER_EMAILS = ["wayneanthony.d@gmail.com"];
+
+export function isOwnerEmail(email: string | null | undefined): boolean {
+  return Boolean(email && OWNER_EMAILS.includes(email.trim().toLowerCase()));
+}
+
+const ownerCache = new Map<string, boolean>();
+
+/** True when this user id belongs to an owner account. */
+export async function isOwnerUserId(userId: string | null): Promise<boolean> {
+  if (!userId) return false;
+  const cached = ownerCache.get(userId);
+  if (cached !== undefined) return cached;
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await (supabaseAdmin as any).auth.admin.getUserById(userId);
+    const owner = isOwnerEmail(data?.user?.email ?? null);
+    ownerCache.set(userId, owner);
+    return owner;
+  } catch {
+    return false;
+  }
+}
+
 /** True when the user has a paid membership that has not expired. */
 export async function isMember(userId: string | null): Promise<boolean> {
   if (!userId) return false;
+  if (await isOwnerUserId(userId)) return true;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await (supabaseAdmin as any)
@@ -79,6 +105,7 @@ export async function isMember(userId: string | null): Promise<boolean> {
 
 /** Same rule as isMember but without a request context (used by the cron job). */
 export async function isMemberForJob(userId: string): Promise<boolean> {
+  if (await isOwnerUserId(userId)) return true;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await (supabaseAdmin as any)

@@ -37,6 +37,7 @@ const ROWS: Array<[string, string, string]> = [
   ["Token search", "—", "Included"],
   ["Signal alerts by email", "—", "Included"],
   ["Signal alerts by Telegram", "—", "Included"],
+  ["AI assistant access (Claude, ChatGPT)", "—", "Included"],
 ];
 
 function PricingPage() {
@@ -133,15 +134,21 @@ function PricingPage() {
           {member ? (
             <div>
               <p className="text-lg font-semibold text-up">You’re a member.</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {ent?.source === "solana"
-                  ? "Wallet pass — access runs until "
-                  : ent?.status === "past_due"
-                    ? "Last payment failed, we’re retrying. Access runs until "
-                    : "Renews on "}
-                {ent?.until ? new Date(ent.until).toLocaleDateString() : "—"}.
-                {ent?.environment === "sandbox" ? " (test payment)" : ""}
-              </p>
+              {ent?.source === "owner" ? (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Owner account — full access, no subscription needed.
+                </p>
+              ) : (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {ent?.source === "solana"
+                    ? "Wallet pass — access runs until "
+                    : ent?.status === "past_due"
+                      ? "Last payment failed, we’re retrying. Access runs until "
+                      : "Renews on "}
+                  {ent?.until ? new Date(ent.until).toLocaleDateString() : "—"}.
+                  {ent?.environment === "sandbox" ? " (test payment)" : ""}
+                </p>
+              )}
               <div className="mt-4 flex flex-wrap gap-3">
                 <Link
                   to="/alerts"
@@ -149,7 +156,7 @@ function PricingPage() {
                 >
                   Set up alerts
                 </Link>
-                {ent?.source === "solana" ? (
+                {ent?.source === "owner" ? null : ent?.source === "solana" ? (
                   <span className="self-center text-xs text-muted-foreground">
                     Wallet passes don’t renew automatically — pay again to extend.
                   </span>

@@ -1,4 +1,5 @@
-import { supabaseAnon } from "./supabase";
+import { ToolError, type ToolContext } from "@lovable.dev/mcp-js";
+import { supabaseAnon, supabaseForUser } from "./supabase";
 
 export type ResolvedToken = { id: string; symbol: string; name: string };
 
@@ -17,6 +18,13 @@ export async function resolveToken(
   return ((data ?? [])[0] as ResolvedToken | undefined) ?? null;
 }
 
+/** Accounts that always have full access (owner testing accounts). */
+const OWNER_EMAILS = ["wayneanthony.d@gmail.com"];
+
+export function isOwnerEmail(email: string | null | undefined): boolean {
+  return Boolean(email && OWNER_EMAILS.includes(email.trim().toLowerCase()));
+}
+
 /** True when the signed-in user has an unexpired membership. */
 export async function hasMembership(
   supabase: ReturnType<typeof supabaseAnon>,
@@ -28,4 +36,22 @@ export async function hasMembership(
     .gt("current_period_end", new Date().toISOString())
     .limit(1);
   return Array.isArray(data) && data.length > 0;
+}
+
+/**
+ * Every MCP tool is a member feature: requires a signed-in account with an
+ * active membership (or an owner account). Returns a member-scoped client.
+ */
+export async function requireMember(ctx: ToolContext) {
+  if (!ctx.isAuthenticated()) {
+    throw new ToolError("Sign in to TrenchingView to use these tools.");
+  }
+  const supabase = supabaseForUser(ctx);
+  if (isOwnerEmail(ctx.getUserEmail())) return supabase;
+  if (!(await hasMembership(supabase))) {
+    throw new ToolError(
+      "TrenchingView AI assistant access is a member feature — subscribe at /pricing ($15/month) to use these tools.",
+    );
+  }
+  return supabase;
 }

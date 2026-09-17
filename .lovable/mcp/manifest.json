@@ -19,7 +19,7 @@
       {
         "name": "list_top_gainers",
         "title": "List top 24h gainers",
-        "description": "List the tokens with the biggest 24h gains on TrenchingView, ranked strongest first.",
+        "description": "List the tokens with the biggest 24h gains on TrenchingView, ranked strongest first. Members only.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -43,7 +43,7 @@
       {
         "name": "compare_tokens",
         "title": "Compare two tokens",
-        "description": "Compare token A against token B (not against fiat) and report which is stronger over a timeframe.",
+        "description": "Compare token A against token B (not against fiat) and report which is stronger over a timeframe. Members only.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -89,7 +89,7 @@
       {
         "name": "get_membership",
         "title": "Get membership status",
-        "description": "Check whether the signed-in TrenchingView account has an active membership.",
+        "description": "Check whether the signed-in TrenchingView account has an active membership. The other tools require one.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -105,7 +105,7 @@
       {
         "name": "list_alerts",
         "title": "List signal alerts",
-        "description": "List the signal alerts belonging to the signed-in TrenchingView account.",
+        "description": "List the signal alerts belonging to the signed-in TrenchingView account. Members only.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -180,7 +180,7 @@
       {
         "name": "delete_alert",
         "title": "Delete a signal alert",
-        "description": "Delete one of the signed-in account's signal alerts by id.",
+        "description": "Delete one of the signed-in account's signal alerts by id. Members only.",
         "annotations": {
           "readOnlyHint": false,
           "destructiveHint": true,

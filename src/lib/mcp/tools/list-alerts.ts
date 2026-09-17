@@ -1,17 +1,15 @@
 import { defineTool } from "@lovable.dev/mcp-js";
-import { supabaseForUser } from "../supabase";
+import { requireMember } from "../tokens";
 
 export default defineTool({
   name: "list_alerts",
   title: "List signal alerts",
-  description: "List the signal alerts belonging to the signed-in TrenchingView account.",
+  description:
+    "List the signal alerts belonging to the signed-in TrenchingView account. Members only.",
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (_input, ctx) => {
-    if (!ctx.isAuthenticated()) {
-      return { content: [{ type: "text", text: "Not signed in." }], isError: true };
-    }
-    const supabase = supabaseForUser(ctx);
+    const supabase = await requireMember(ctx);
     const { data, error } = await supabase
       .from("alerts")
       .select("id,symbol_a,symbol_b,timeframe,kind,enabled,last_fired_at")

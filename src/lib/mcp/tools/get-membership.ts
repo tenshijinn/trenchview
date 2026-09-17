@@ -1,15 +1,23 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { supabaseForUser } from "../supabase";
+import { isOwnerEmail } from "../tokens";
 
 export default defineTool({
   name: "get_membership",
   title: "Get membership status",
-  description: "Check whether the signed-in TrenchingView account has an active membership.",
+  description:
+    "Check whether the signed-in TrenchingView account has an active membership. The other tools require one.",
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (_input, ctx) => {
     if (!ctx.isAuthenticated()) {
       return { content: [{ type: "text", text: "Not signed in." }], isError: true };
+    }
+    if (isOwnerEmail(ctx.getUserEmail())) {
+      return {
+        content: [{ type: "text", text: "Owner account — full access to every feature." }],
+        structuredContent: { member: true, subscription: null },
+      };
     }
     const supabase = supabaseForUser(ctx);
     const { data, error } = await supabase

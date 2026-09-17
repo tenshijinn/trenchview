@@ -37,6 +37,7 @@ const ROWS: Array<[string, string, string]> = [
   ["Token search", "—", "Included"],
   ["Signal alerts by email", "—", "Included"],
   ["Signal alerts by Telegram", "—", "Included"],
+  ["AI assistant access (Claude, ChatGPT)", "—", "Included"],
 ];
 
 function PricingPage() {

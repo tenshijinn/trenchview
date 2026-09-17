@@ -105,6 +105,7 @@ export async function isMember(userId: string | null): Promise<boolean> {
 
 /** Same rule as isMember but without a request context (used by the cron job). */
 export async function isMemberForJob(userId: string): Promise<boolean> {
+  if (await isOwnerUserId(userId)) return true;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await (supabaseAdmin as any)

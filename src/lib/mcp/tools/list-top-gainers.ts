@@ -1,17 +1,19 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseAnon } from "../supabase";
+import { requireMember } from "../tokens";
 
 export default defineTool({
   name: "list_top_gainers",
   title: "List top 24h gainers",
   description:
-    "List the tokens with the biggest 24h gains on TrenchingView, ranked strongest first.",
+    "List the tokens with the biggest 24h gains on TrenchingView, ranked strongest first. Members only.",
   inputSchema: {
     limit: z.number().int().min(1).max(50).default(10).describe("How many tokens to return."),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
-  handler: async ({ limit }) => {
+  handler: async ({ limit }, ctx) => {
+    await requireMember(ctx);
     const supabase = supabaseAnon();
     const { data, error } = await supabase
       .from("market_tokens")

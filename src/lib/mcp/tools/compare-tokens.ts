@@ -1,6 +1,7 @@
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseAnon } from "../supabase";
+import { requireMember } from "../tokens";
 import { buildRatio, TIMEFRAMES } from "@/lib/market";
 
 type SeriesRow = { points: [number, number][]; volumes: [number, number][] };
@@ -24,7 +25,7 @@ export default defineTool({
   name: "compare_tokens",
   title: "Compare two tokens",
   description:
-    "Compare token A against token B (not against fiat) and report which is stronger over a timeframe.",
+    "Compare token A against token B (not against fiat) and report which is stronger over a timeframe. Members only.",
   inputSchema: {
     token_a: z.string().min(1).describe("Ticker, name or id of the first token, e.g. SOL."),
     token_b: z.string().min(1).describe("Ticker, name or id of the second token, e.g. BTC."),
@@ -34,7 +35,8 @@ export default defineTool({
       .describe("Candle timeframe for the comparison."),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
-  handler: async ({ token_a, token_b, timeframe }) => {
+  handler: async ({ token_a, token_b, timeframe }, ctx) => {
+    await requireMember(ctx);
     const supabase = supabaseAnon();
     const [a, b] = await Promise.all([
       resolveToken(supabase, token_a),

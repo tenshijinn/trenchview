@@ -19,10 +19,10 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Approve AI Connection — TrenchingView" },
-      { name: "description", content: "Approve a member-only AI assistant connection to TrenchingView." },
-      { property: "og:title", content: "Approve AI Connection — TrenchingView" },
-      { property: "og:description", content: "Securely connect a supported AI assistant to TrenchingView." },
+      { title: "Approve AI Connection — TrenchorsView" },
+      { name: "description", content: "Approve a member-only AI assistant connection to TrenchorsView." },
+      { property: "og:title", content: "Approve AI Connection — TrenchorsView" },
+      { property: "og:description", content: "Securely connect a supported AI assistant to TrenchorsView." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -110,7 +110,7 @@ function Consent() {
           <>
             <h1 className="text-lg font-bold">Membership required</h1>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              AI assistant connections are included with TrenchingView membership. Upgrade before approving this connection.
+              AI assistant connections are included with TrenchorsView membership. Upgrade before approving this connection.
             </p>
             {error ? <p role="alert" className="mt-3 text-xs text-destructive">{error}</p> : null}
             <Button asChild className="mt-5 w-full rounded-xl">
@@ -126,7 +126,7 @@ function Consent() {
               Connect {details?.client?.name ?? "an app"} to your account
             </h1>
             <p className="mt-1 text-xs text-muted-foreground">
-              This lets {details?.client?.name ?? "the app"} use TrenchingView as you — read market
+              This lets {details?.client?.name ?? "the app"} use TrenchorsView as you — read market
               data and manage your alerts.
             </p>
             {error ? (
@@ -186,7 +186,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
     <>
       <h1 className="text-lg font-bold">Sign in to continue</h1>
       <p className="mt-1 text-xs text-muted-foreground">
-        Sign in to your TrenchingView account to approve this connection.
+        Sign in to your TrenchorsView account to approve this connection.
       </p>
       <button
         onClick={google}

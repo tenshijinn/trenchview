@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 const WEBHOOK_BASE = "https://project--fb80865c-08b1-4186-bacc-e5ba31ba22eb-dev.lovable.app";
 
 const HELP = [
-  "TrenchingView bot commands:",
+  "TrenchorsView bot commands:",
   "/start <code> — link this chat to your account",
   "/status — membership and link status",
   "/alerts — list your active alerts",
@@ -64,7 +64,7 @@ async function handleUpdate(update: any): Promise<void> {
   async function link(code: string): Promise<void> {
     if (!/^[A-Z0-9]{4,10}$/.test(code)) {
       await reply(
-        "Send the linking code shown on your TrenchingView alerts page, like: /start ABC123",
+        "Send the linking code shown on your TrenchorsView alerts page, like: /start ABC123",
       );
       return;
     }
@@ -77,7 +77,7 @@ async function handleUpdate(update: any): Promise<void> {
       await reply("That code wasn’t recognised. Check the alerts page for a fresh one.");
       return;
     }
-    await reply(`Linked. You’ll get your TrenchingView signal alerts here.\n\n${HELP}`);
+    await reply(`Linked. You’ll get your TrenchorsView signal alerts here.\n\n${HELP}`);
   }
 
   if (word === "/start") {
@@ -86,7 +86,7 @@ async function handleUpdate(update: any): Promise<void> {
     await reply(
       user
         ? `This chat is already linked.\n\n${HELP}`
-        : "Welcome to TrenchingView. Open your alerts page, copy the linking code and send it here as /start YOURCODE.",
+        : "Welcome to TrenchorsView. Open your alerts page, copy the linking code and send it here as /start YOURCODE.",
     );
     return;
   }

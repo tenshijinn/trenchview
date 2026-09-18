@@ -11,15 +11,15 @@
   },
   "mcp": {
     "server": {
-      "name": "token-pairing-view",
+      "name": "trenchorsview",
       "version": "0.1.0",
-      "title": "Token Pairing View"
+      "title": "TrenchorsView"
     },
     "tools": [
       {
         "name": "list_top_gainers",
         "title": "List top 24h gainers",
-        "description": "List the tokens with the biggest 24h gains on TrenchingView, ranked strongest first. Members only.",
+        "description": "List the tokens with the biggest 24h gains on TrenchorsView, ranked strongest first. Members only.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -89,7 +89,7 @@
       {
         "name": "get_membership",
         "title": "Get membership status",
-        "description": "Check whether the signed-in TrenchingView account has an active membership. The other tools require one.",
+        "description": "Check whether the signed-in TrenchorsView account has an active membership. The other tools require one.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -105,7 +105,7 @@
       {
         "name": "list_alerts",
         "title": "List signal alerts",
-        "description": "List the signal alerts belonging to the signed-in TrenchingView account. Members only.",
+        "description": "List the signal alerts belonging to the signed-in TrenchorsView account. Members only.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,

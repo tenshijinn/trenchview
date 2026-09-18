@@ -14,7 +14,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
-const CONNECTOR_NAME = "TrenchingView";
+const CONNECTOR_NAME = "TrenchorsView";
 
 function ClaudeMark({ className }: { className?: string }) {
   return (
@@ -130,7 +130,7 @@ function McpSetupDialog({ member }: { member: boolean }) {
         />
         <div className="p-5 sm:p-7">
           <DialogHeader className="pr-8 text-left">
-            <DialogTitle className="text-2xl">Bring TrenchingView into your AI assistant</DialogTitle>
+            <DialogTitle className="text-2xl">Bring TrenchorsView into your AI assistant</DialogTitle>
             <DialogDescription className="mt-2 leading-6">
               Ask for top gainers, compare any two tokens, and manage signal alerts from a connected conversation.
             </DialogDescription>
@@ -151,7 +151,7 @@ function McpSetupDialog({ member }: { member: boolean }) {
               <div className="rounded-lg border border-border bg-panel p-5">
                 <p className="font-semibold">AI connections are included with membership.</p>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  Connect once, approve access securely, then use TrenchingView market comparisons and your alerts from supported AI assistants.
+                  Connect once, approve access securely, then use TrenchorsView market comparisons and your alerts from supported AI assistants.
                 </p>
                 <Button asChild className="mt-5 h-11 rounded-lg px-5">
                   <Link to="/pricing">Unlock AI connections — $15/month</Link>
@@ -169,8 +169,8 @@ function McpSetupDialog({ member }: { member: boolean }) {
               <TabsContent value="claude" className="mt-5 space-y-4">
                 <StepList>
                   <span>Open Claude’s connector settings using the button below.</span>
-                  <span>Confirm the pre-filled TrenchingView connection, then choose Connect.</span>
-                  <span>Sign in to TrenchingView and approve the requested access.</span>
+                  <span>Confirm the pre-filled TrenchorsView connection, then choose Connect.</span>
+                  <span>Sign in to TrenchorsView and approve the requested access.</span>
                 </StepList>
                 <Button asChild className="h-10 rounded-lg">
                   <a href={claudeDeepLink} target="_blank" rel="noreferrer">Open Claude settings <ExternalLink /></a>
@@ -184,8 +184,8 @@ function McpSetupDialog({ member }: { member: boolean }) {
               <TabsContent value="chatgpt" className="mt-5 space-y-4">
                 <StepList>
                   <span>In ChatGPT, open Settings → Connectors → Advanced and enable Developer mode.</span>
-                  <span>Create a custom connector named TrenchingView using the address below and OAuth authentication.</span>
-                  <span>Sign in, approve access, then enable TrenchingView from the Connectors menu in a conversation.</span>
+                  <span>Create a custom connector named TrenchorsView using the address below and OAuth authentication.</span>
+                  <span>Sign in, approve access, then enable TrenchorsView from the Connectors menu in a conversation.</span>
                 </StepList>
                 <CopyRow value={mcpUrl} />
                 <p className="text-xs leading-5 text-muted-foreground">Custom connectors require an eligible ChatGPT plan and may still be rolling out to some accounts.</p>
@@ -194,8 +194,8 @@ function McpSetupDialog({ member }: { member: boolean }) {
               <TabsContent value="other" className="mt-5 space-y-4">
                 <StepList>
                   <span>Choose a client that supports remote HTTP MCP servers with OAuth.</span>
-                  <span>Add a new server named TrenchingView and paste the connection address below.</span>
-                  <span>Complete the TrenchingView sign-in and approval window opened by your client.</span>
+                  <span>Add a new server named TrenchorsView and paste the connection address below.</span>
+                  <span>Complete the TrenchorsView sign-in and approval window opened by your client.</span>
                 </StepList>
                 <CopyRow value={mcpUrl} />
               </TabsContent>

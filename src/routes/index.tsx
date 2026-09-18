@@ -8,13 +8,13 @@ import { getTopGainerPair, type TrendingPair } from "@/lib/market.functions";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "TrenchingView — Know When To Rotate" },
+      { title: "TrenchorsView — Know When To Rotate" },
       {
         name: "description",
         content:
           "Chart any token against any other token. Skip fiat, stables, ETH and SOL — see which side of the pair is actually stronger.",
       },
-      { property: "og:title", content: "TrenchingView — Know When To Rotate" },
+      { property: "og:title", content: "TrenchorsView — Know When To Rotate" },
       {
         property: "og:description",
         content:
@@ -192,7 +192,7 @@ function SiteFooter() {
           <img src={arubaitoLogo} alt="Arubaito Labs" className="h-8 w-auto" />
         </a>
         <p className="text-center text-xs" style={{ color: "#181818", opacity: 0.7 }}>
-          TrenchingView Built by Arubaito Labs Ltd, UK. Copyright 2026-2027.
+          TrenchorsView Built by Arubaito Labs Ltd, UK. Copyright 2026-2027.
         </p>
       </div>
     </footer>

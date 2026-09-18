@@ -1,7 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
+import { getEntitlement } from "@/lib/account.functions";
+import { Button } from "@/components/ui/button";
 
 type OAuthApi = {
   getAuthorizationDetails: (
@@ -15,6 +17,16 @@ const oauth = () => (supabase.auth as unknown as { oauth: OAuthApi }).oauth;
 
 export const Route = createFileRoute("/.lovable/oauth/consent")({
   ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Approve AI Connection — TrenchingView" },
+      { name: "description", content: "Approve a member-only AI assistant connection to TrenchingView." },
+      { property: "og:title", content: "Approve AI Connection — TrenchingView" },
+      { property: "og:description", content: "Securely connect a supported AI assistant to TrenchingView." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   validateSearch: (s: Record<string, unknown>) => ({
     authorization_id: typeof s['authorization_id'] === "string" ? s['authorization_id'] : "",
   }),
@@ -25,6 +37,7 @@ function Consent() {
   const { authorization_id } = Route.useSearch();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [details, setDetails] = useState<any>(null);
+  const [member, setMember] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,6 +51,9 @@ function Consent() {
         return;
       }
       setSignedIn(true);
+      const entitlement = await getEntitlement().catch(() => null);
+      if (cancelled) return;
+      setMember(Boolean(entitlement?.member));
       if (!authorization_id) {
         setError("Missing authorization request.");
         return;
@@ -88,6 +104,22 @@ function Consent() {
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : signedIn === false ? (
           <SignIn onDone={() => window.location.reload()} />
+        ) : member === null ? (
+          <p className="text-sm text-muted-foreground">Checking membership…</p>
+        ) : !member ? (
+          <>
+            <h1 className="text-lg font-bold">Membership required</h1>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              AI assistant connections are included with TrenchingView membership. Upgrade before approving this connection.
+            </p>
+            {error ? <p role="alert" className="mt-3 text-xs text-destructive">{error}</p> : null}
+            <Button asChild className="mt-5 w-full rounded-xl">
+              <Link to="/pricing">Unlock AI connections — $15/month</Link>
+            </Button>
+            <Button variant="outline" className="mt-2 w-full rounded-xl" onClick={() => void decide(false)} disabled={busy}>
+              Deny connection
+            </Button>
+          </>
         ) : (
           <>
             <h1 className="text-lg font-bold">

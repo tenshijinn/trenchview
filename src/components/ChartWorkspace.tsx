@@ -21,6 +21,7 @@ import {
 import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
 import { AccountButton } from "./AccountButton";
+import { McpConnectButton } from "./McpSetupDialog";
 import { BacktestPanel } from "./BacktestPanel";
 import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
 import { cachedMarket, storeMarket, TF_WORDS, TIMEFRAMES, type Token } from "@/lib/market";
@@ -730,6 +731,7 @@ export function ChartWorkspace({
           )}
         </p>
         <div className="flex items-center gap-2">
+          <McpConnectButton member={member} />
           <button
             onClick={() => setDark((d) => !d)}
             aria-label="Toggle theme"

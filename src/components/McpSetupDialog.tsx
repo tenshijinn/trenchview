@@ -18,8 +18,8 @@ const CONNECTOR_NAME = "TrenchingView";
 
 function ClaudeMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="currentColor">
-      <path d="M8.3 2.2h2.2l.5 5.4 2.1-5 2 .8-1.5 5.2 4.1-3.5 1.5 1.6-3.6 3.9 5.3-1 .4 2.2-5.2 1.5 5.2 1.6-.7 2.1-5.1-1.1 3.6 4-1.6 1.5-4-3.5 1.4 5.2-2.1.7-2.1-5-1.7.5 5.4H8.4l.4-5.4-1.7-.5-2.2 5-2-.8 1.4-5.2-4.1 3.5-1.5-1.6 3.7-3.9-5.3 1-.4-2.2 5.2-1.5-5.1-1.6.7-2.1 5.1 1.1-3.6-4 1.6-1.5 4 3.5-1.4-5.2 2.1-.7 2.1 5z" />
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2">
+      <path d="M12 2v20M4.9 4.9l14.2 14.2M2 12h20M4.9 19.1 19.1 4.9M8.2 2.8l7.6 18.4M2.8 8.2l18.4 7.6M2.8 15.8l18.4-7.6M8.2 21.2l7.6-18.4" />
     </svg>
   );
 }

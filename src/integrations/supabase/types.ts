@@ -65,6 +65,7 @@ export type Database = {
           last_fired_at: string | null
           last_state: string | null
           notify_email: boolean
+          notify_email_address: string | null
           notify_telegram: boolean
           symbol_a: string
           symbol_b: string
@@ -82,6 +83,7 @@ export type Database = {
           last_fired_at?: string | null
           last_state?: string | null
           notify_email?: boolean
+          notify_email_address?: string | null
           notify_telegram?: boolean
           symbol_a?: string
           symbol_b?: string
@@ -99,6 +101,7 @@ export type Database = {
           last_fired_at?: string | null
           last_state?: string | null
           notify_email?: boolean
+          notify_email_address?: string | null
           notify_telegram?: boolean
           symbol_a?: string
           symbol_b?: string

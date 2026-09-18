@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import videoAsset from "@/assets/tokens-bg-video-web.webm.asset.json";
 import arubaitoLogo from "@/assets/arubaito-logo.png";
+import homeLogoAsset from "@/assets/trenchorsview-home-logo.png.asset.json";
 import { getTopGainerPair, type TrendingPair } from "@/lib/market.functions";
 
 export const Route = createFileRoute("/")({
@@ -111,9 +112,15 @@ function SiteFooter() {
   return (
     <footer className="relative z-10 border-t border-landing-wash px-6 py-7" style={{ backgroundColor: "#dfe0e6", color: "#181818" }}>
       <div className="mx-auto flex max-w-6xl flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex flex-col gap-2">
-          <a href="/" className="font-sans text-lg font-bold tracking-tight" style={{ color: "#181818" }}>
-            Trenching<span style={{ color: "#7c5cff" }}>View</span>
+        <div className="flex flex-col justify-end">
+          <a href="/" aria-label="TrenchorsView home">
+            <img
+              src={homeLogoAsset.url}
+              alt="TrenchorsView — built in trenches, for trenchoooors."
+              width={300}
+              height={60}
+              className="h-[60px] w-[300px] max-w-full object-contain object-left"
+            />
           </a>
         </div>
 

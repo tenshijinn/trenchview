@@ -26,6 +26,8 @@ import { BacktestPanel } from "./BacktestPanel";
 import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
 import { cachedMarket, storeMarket, TF_WORDS, TIMEFRAMES, type Token } from "@/lib/market";
 import { getMarketTokens, getRatioCandles } from "@/lib/market.functions";
+import darkLogoAsset from "@/assets/trenchorsview-dark-logo.png.asset.json";
+import lightLogoAsset from "@/assets/trenchorsview-light-logo.png.asset.json";
 
 import { isSignalKey, runBacktest } from "@/lib/backtest";
 import type { Candle } from "@/lib/indicators";
@@ -713,8 +715,12 @@ export function ChartWorkspace({
   return (
     <div className="flex min-h-screen flex-col gap-3 p-3 sm:p-4">
       <header className="flex flex-wrap items-center justify-between gap-3 px-2">
-        <a href="/" className="font-sans text-xl font-bold tracking-tight text-primary">
-          Trenching<span className="text-accent">View</span>
+        <a href="/" className="shrink-0" aria-label="TrenchorsView home">
+          <img
+            src={dark ? darkLogoAsset.url : lightLogoAsset.url}
+            alt="TrenchorsView"
+            className="h-10 w-auto max-w-[190px] object-contain"
+          />
         </a>
         <p className="text-sm font-semibold">
           {tokenA && tokenB && pct != null ? (

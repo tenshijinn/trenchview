@@ -1,6 +1,6 @@
 # TrenchorsView
 
-Use the attached files to create, 'TrenchingView', a platform that allows users to create a chart between any tokens so that they can see which token is stronger than the other to rotate easily instead of having to compare them against fiat, stables, eth, sol etc.
+Use the attached files to create, 'TrenchorsView', a platform that allows users to create a chart between any tokens so that they can see which token is stronger than the other to rotate easily instead of having to compare them against fiat, stables, eth, sol etc.
 
 create:
 - landing page

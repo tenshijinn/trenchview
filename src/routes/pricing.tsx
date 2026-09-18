@@ -12,13 +12,13 @@ import { getStripeEnvironment } from "@/lib/stripe";
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
-      { title: "TrenchingView Membership — $15/month" },
+      { title: "TrenchorsView Membership — $15/month" },
       {
         name: "description",
         content:
-          "Compare the free plan with TrenchingView membership: every token pairing, full search and signal alerts by email or Telegram.",
+          "Compare the free plan with TrenchorsView membership: every token pairing, full search and signal alerts by email or Telegram.",
       },
-      { property: "og:title", content: "TrenchingView Membership — $15/month" },
+      { property: "og:title", content: "TrenchorsView Membership — $15/month" },
       {
         property: "og:description",
         content: "Unlock every token pairing and signal alerts for $15 a month.",

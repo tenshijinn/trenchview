@@ -10,13 +10,13 @@ export const Route = createFileRoute("/app")({
   }),
   head: () => ({
     meta: [
-      { title: "Ratio Charts — TrenchingView" },
+      { title: "Ratio Charts — TrenchorsView" },
       {
         name: "description",
         content:
           "Chart any token against any other token. Stack indicators, draw on the chart and switch chart colours.",
       },
-      { property: "og:title", content: "Ratio Charts — TrenchingView" },
+      { property: "og:title", content: "Ratio Charts — TrenchorsView" },
       {
         property: "og:description",
         content: "Token-vs-token ratio charts with stacked indicators and drawing tools.",

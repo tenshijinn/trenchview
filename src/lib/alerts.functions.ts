@@ -141,11 +141,11 @@ export const sendTestAlert = createServerFn({ method: "POST" })
         userId: context.userId,
         alertId: null,
         message:
-          "Test notification from TrenchingView. If you can read this, your alerts will reach you.",
+          "Test notification from TrenchorsView. If you can read this, your alerts will reach you.",
         email: data.email,
         telegram: data.telegram,
         emailTo: data.email ? data.emailTo : null,
-        subject: "TrenchingView test notification",
+        subject: "TrenchorsView test notification",
       });
       return { ok: results.every((r) => r.ok), results };
     },

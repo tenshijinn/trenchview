@@ -6,7 +6,7 @@ export default defineTool({
   name: "get_membership",
   title: "Get membership status",
   description:
-    "Check whether the signed-in TrenchingView account has an active membership. The other tools require one.",
+    "Check whether the signed-in TrenchorsView account has an active membership. The other tools require one.",
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (_input, ctx) => {

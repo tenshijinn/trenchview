@@ -77,7 +77,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "TrenchingView" },
+      { title: "TrenchorsView" },
       {
         name: "description",
         content: "Token-vs-token ratio charts so you know which side of the pair is stronger.",

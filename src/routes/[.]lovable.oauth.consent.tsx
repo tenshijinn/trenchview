@@ -2,6 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
+import { getEntitlement } from "@/lib/account.functions";
+import { Button } from "@/components/ui/button";
+import { Link } from "@tanstack/react-router";
 
 type OAuthApi = {
   getAuthorizationDetails: (
@@ -25,6 +28,7 @@ function Consent() {
   const { authorization_id } = Route.useSearch();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [details, setDetails] = useState<any>(null);
+  const [member, setMember] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,6 +42,9 @@ function Consent() {
         return;
       }
       setSignedIn(true);
+      const entitlement = await getEntitlement().catch(() => null);
+      if (cancelled) return;
+      setMember(Boolean(entitlement?.member));
       if (!authorization_id) {
         setError("Missing authorization request.");
         return;
@@ -88,6 +95,22 @@ function Consent() {
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : signedIn === false ? (
           <SignIn onDone={() => window.location.reload()} />
+        ) : member === null ? (
+          <p className="text-sm text-muted-foreground">Checking membership…</p>
+        ) : !member ? (
+          <>
+            <h1 className="text-lg font-bold">Membership required</h1>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              AI assistant connections are included with TrenchingView membership. Upgrade before approving this connection.
+            </p>
+            {error ? <p role="alert" className="mt-3 text-xs text-destructive">{error}</p> : null}
+            <Button asChild className="mt-5 w-full rounded-xl">
+              <Link to="/pricing">Unlock AI connections — $15/month</Link>
+            </Button>
+            <Button variant="outline" className="mt-2 w-full rounded-xl" onClick={() => void decide(false)} disabled={busy}>
+              Deny connection
+            </Button>
+          </>
         ) : (
           <>
             <h1 className="text-lg font-bold">

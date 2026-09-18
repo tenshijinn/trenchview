@@ -17,6 +17,16 @@ const oauth = () => (supabase.auth as unknown as { oauth: OAuthApi }).oauth;
 
 export const Route = createFileRoute("/.lovable/oauth/consent")({
   ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Approve AI Connection — TrenchingView" },
+      { name: "description", content: "Approve a member-only AI assistant connection to TrenchingView." },
+      { property: "og:title", content: "Approve AI Connection — TrenchingView" },
+      { property: "og:description", content: "Securely connect a supported AI assistant to TrenchingView." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   validateSearch: (s: Record<string, unknown>) => ({
     authorization_id: typeof s['authorization_id'] === "string" ? s['authorization_id'] : "",
   }),

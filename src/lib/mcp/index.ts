@@ -11,8 +11,8 @@ import deleteAlert from "./tools/delete-alert";
 const projectRef = import.meta.env['VITE_SUPABASE_PROJECT_ID'] ?? "project-ref-unset";
 
 export default defineMcp({
-  name: "token-pairing-view",
-  title: "Token Pairing View",
+  name: "trenchorsview",
+  title: "TrenchorsView",
   version: "0.1.0",
   instructions:
     "Tools for TrenchorsView, which charts any token against any other. Every tool except `get_membership` requires a signed-in account with an active TrenchorsView membership ($15/month). Use `list_top_gainers` for the 24h leaderboard, `compare_tokens` to see which of two tokens is stronger, and `list_alerts` / `create_alert` / `delete_alert` to manage the signed-in user's signal alerts.",

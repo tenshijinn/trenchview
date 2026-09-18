@@ -1,10 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { getEntitlement } from "@/lib/account.functions";
 import { Button } from "@/components/ui/button";
-import { Link } from "@tanstack/react-router";
 
 type OAuthApi = {
   getAuthorizationDetails: (

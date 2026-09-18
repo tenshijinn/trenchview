@@ -95,7 +95,8 @@ export function McpConnectButton({ member }: { member: boolean }) {
     return () => window.clearInterval(timer);
   }, []);
 
-  const ActiveMark = platforms[platformIndex].Mark;
+  const activePlatform = platforms[platformIndex] ?? platforms[0];
+  const ActiveMark = activePlatform.Mark;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

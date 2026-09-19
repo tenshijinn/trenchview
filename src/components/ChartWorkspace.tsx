@@ -828,7 +828,7 @@ export function ChartWorkspace({
                 {status === "loading"
                   ? `Loading ${tokenA?.symbol ?? ""} / ${tokenB?.symbol ?? ""} …`
                   : status === "error"
-                    ? "Couldn't load this pair — CoinGecko may be rate-limiting. Wait ~30s and retry."
+                    ? "Couldn't load this pair from either market feed. Wait a moment and retry."
                     : "Pick two tokens below to load the ratio chart."}
               </div>
             ) : null}

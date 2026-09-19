@@ -258,6 +258,21 @@ async function refreshTokens(): Promise<void> {
     if (!rows.length) rows = await cmcMarketRows();
     if (!rows.length) return;
 
+    const db = await writeDb();
+    const { data: stored } = await db.from("market_tokens").select("id,symbol,name,image");
+    const storedByIdentity = new Map(
+      ((stored ?? []) as { id: string; symbol: string; name: string; image: string }[]).map((row) => [
+        `${row.symbol.trim().toUpperCase()}|${row.name.trim().toLowerCase()}`,
+        row,
+      ]),
+    );
+    rows = dedupeMarketRows(
+      rows.map((row) => {
+        const known = storedByIdentity.get(marketKey(row));
+        return known ? { ...row, id: known.id, image: known.image || row.image } : row;
+      }),
+    );
+
     const eligible = rows
       .filter(
         (r) =>
@@ -270,7 +285,6 @@ async function refreshTokens(): Promise<void> {
       );
     const ranks = new Map(eligible.map((r, i) => [r.id, i + 1]));
 
-    const db = await writeDb();
     const now = new Date().toISOString();
     await db.from("market_tokens").upsert(
       rows.map((r) => ({
@@ -390,10 +404,11 @@ async function refreshSeries(id: string, days: string): Promise<void> {
       const dayCount = days === "max" ? 3650 : Math.max(1, Number(days));
       const end = new Date();
       const start = new Date(end.getTime() - dayCount * 86_400_000);
+      const interval = dayCount <= 1 ? "5m" : dayCount <= 90 ? "1h" : "daily";
       const history = await cmcFetch<{
         data?: { quotes?: { timestamp: string; quote?: { USD?: { price?: number; volume_24h?: number } } }[] };
       }>(
-        `/v2/cryptocurrency/quotes/historical?id=${cmcId}&convert=USD&time_start=${encodeURIComponent(start.toISOString())}&time_end=${encodeURIComponent(end.toISOString())}&interval=5m`,
+        `/v2/cryptocurrency/quotes/historical?id=${cmcId}&convert=USD&time_start=${encodeURIComponent(start.toISOString())}&time_end=${encodeURIComponent(end.toISOString())}&interval=${interval}`,
       );
       const quotes = history.data?.quotes ?? [];
       raw = {

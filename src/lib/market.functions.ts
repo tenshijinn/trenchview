@@ -4,6 +4,7 @@ import { buildRatio, TIMEFRAMES, type Series, type Token } from "./market";
 import type { Candle } from "./indicators";
 
 const CG = "https://api.coingecko.com/api/v3";
+const CMC = "https://pro-api.coinmarketcap.com";
 
 const cache = new Map<string, { ts: number; data: unknown }>();
 const inflight = new Map<string, Promise<unknown>>();
@@ -85,6 +86,23 @@ async function cgFetch<T>(path: string, ttlMs: number): Promise<T> {
   return task;
 }
 
+async function cmcFetch<T>(path: string): Promise<T> {
+  const apiKey = process.env["COINMARKETCAP_API_KEY"];
+  if (!apiKey) throw new Error("CoinMarketCap fallback is not configured.");
+  const res = await fetch(CMC + path, {
+    headers: {
+      accept: "application/json",
+      "x-cmc_pro_api_key": apiKey,
+    },
+  });
+  if (!res.ok) {
+    const detail = await res.text();
+    console.error(`CoinMarketCap error [${res.status}]: ${detail}`);
+    throw new Error(`CoinMarketCap error ${res.status}`);
+  }
+  return (await res.json()) as T;
+}
+
 
 /* ------------------------------------------------------------------ *
  * Backend cache. Market data is stored in our own database so the app
@@ -125,6 +143,64 @@ type MarketRow = {
   total_volume: number | null;
   market_cap: number | null;
 };
+
+type CmcListing = {
+  id: number;
+  name: string;
+  symbol: string;
+  slug: string;
+  quote?: {
+    USD?: {
+      percent_change_24h?: number | null;
+      volume_24h?: number | null;
+      market_cap?: number | null;
+    };
+  };
+};
+
+const marketKey = (row: MarketRow) =>
+  `${row.symbol.trim().toUpperCase()}|${row.name.trim().toLowerCase()}`;
+
+function dedupeMarketRows(rows: MarketRow[]): MarketRow[] {
+  const byId = new Map<string, MarketRow>();
+  const byIdentity = new Map<string, string>();
+  for (const row of rows) {
+    const identity = marketKey(row);
+    const existingId = byIdentity.get(identity);
+    const existing = existingId ? byId.get(existingId) : byId.get(row.id);
+    if (existing) {
+      if ((row.market_cap ?? 0) > (existing.market_cap ?? 0)) {
+        byId.delete(existing.id);
+        byId.set(row.id, row);
+        byIdentity.set(identity, row.id);
+      }
+      continue;
+    }
+    byId.set(row.id, row);
+    byIdentity.set(identity, row.id);
+  }
+  return [...byId.values()];
+}
+
+async function cmcMarketRows(): Promise<MarketRow[]> {
+  const result = await cmcFetch<{ data?: CmcListing[] }>(
+    "/v1/cryptocurrency/listings/latest?start=1&limit=500&convert=USD",
+  );
+  return dedupeMarketRows(
+    (result.data ?? []).map((coin) => {
+      const usd = coin.quote?.USD;
+      return {
+        id: coin.slug,
+        symbol: coin.symbol,
+        name: coin.name,
+        image: `https://s2.coinmarketcap.com/static/img/coins/64x64/${coin.id}.png`,
+        price_change_percentage_24h: usd?.percent_change_24h ?? null,
+        total_volume: usd?.volume_24h ?? null,
+        market_cap: usd?.market_cap ?? null,
+      };
+    }),
+  );
+}
 
 type TokenRow = {
   id: string;
@@ -170,7 +246,7 @@ async function refreshTokens(): Promise<void> {
   tokensRefresh = (async () => {
     const base =
       "/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&sparkline=false&price_change_percentage=24h&page=";
-    const rows: MarketRow[] = [];
+    let rows: MarketRow[] = [];
     for (const page of ["1", "2"]) {
       try {
         rows.push(...(await cgFetch<MarketRow[]>(base + page, TOKENS_TTL)));
@@ -178,7 +254,24 @@ async function refreshTokens(): Promise<void> {
         break;
       }
     }
+    rows = dedupeMarketRows(rows);
+    if (!rows.length) rows = await cmcMarketRows();
     if (!rows.length) return;
+
+    const db = await writeDb();
+    const { data: stored } = await db.from("market_tokens").select("id,symbol,name,image");
+    const storedByIdentity = new Map(
+      ((stored ?? []) as { id: string; symbol: string; name: string; image: string }[]).map((row) => [
+        `${row.symbol.trim().toUpperCase()}|${row.name.trim().toLowerCase()}`,
+        row,
+      ]),
+    );
+    rows = dedupeMarketRows(
+      rows.map((row) => {
+        const known = storedByIdentity.get(marketKey(row));
+        return known ? { ...row, id: known.id, image: known.image || row.image } : row;
+      }),
+    );
 
     const eligible = rows
       .filter(
@@ -192,7 +285,6 @@ async function refreshTokens(): Promise<void> {
       );
     const ranks = new Map(eligible.map((r, i) => [r.id, i + 1]));
 
-    const db = await writeDb();
     const now = new Date().toISOString();
     await db.from("market_tokens").upsert(
       rows.map((r) => ({
@@ -297,10 +389,39 @@ async function refreshSeries(id: string, days: string): Promise<void> {
   const running = seriesRefresh.get(key);
   if (running) return running;
   const task = (async () => {
-    const raw = await cgFetch<Series>(
-      `/coins/${encodeURIComponent(id)}/market_chart?vs_currency=usd&days=${days}`,
-      seriesTtl(days),
-    );
+    let raw: Series;
+    try {
+      raw = await cgFetch<Series>(
+        `/coins/${encodeURIComponent(id)}/market_chart?vs_currency=usd&days=${days}`,
+        seriesTtl(days),
+      );
+    } catch (coinGeckoError) {
+      const mapped = await cmcFetch<{ data?: { id: number; slug: string }[] }>(
+        `/v1/cryptocurrency/map?slug=${encodeURIComponent(id)}&limit=1`,
+      );
+      const cmcId = mapped.data?.[0]?.id;
+      if (!cmcId) throw coinGeckoError;
+      const dayCount = days === "max" ? 3650 : Math.max(1, Number(days));
+      const end = new Date();
+      const start = new Date(end.getTime() - dayCount * 86_400_000);
+      const interval = dayCount <= 1 ? "5m" : dayCount <= 90 ? "1h" : "daily";
+      const history = await cmcFetch<{
+        data?: { quotes?: { timestamp: string; quote?: { USD?: { price?: number; volume_24h?: number } } }[] };
+      }>(
+        `/v2/cryptocurrency/quotes/historical?id=${cmcId}&convert=USD&time_start=${encodeURIComponent(start.toISOString())}&time_end=${encodeURIComponent(end.toISOString())}&interval=${interval}`,
+      );
+      const quotes = history.data?.quotes ?? [];
+      raw = {
+        prices: quotes.flatMap((point) => {
+          const price = point.quote?.USD?.price;
+          return typeof price === "number" ? [[Date.parse(point.timestamp), price] as [number, number]] : [];
+        }),
+        volumes: quotes.flatMap((point) => {
+          const volume = point.quote?.USD?.volume_24h;
+          return typeof volume === "number" ? [[Date.parse(point.timestamp), volume] as [number, number]] : [];
+        }),
+      };
+    }
     const db = await writeDb();
     await db.from("market_series").upsert(
       {
@@ -381,16 +502,37 @@ export const searchTokens = createServerFn({ method: "GET" })
     // Search is a membership feature.
     const { isMember, optionalUserId } = await import("./auth.server");
     if (!(await isMember(await optionalUserId()))) return [];
-    const r = await cgFetch<{
-      coins: { id: string; symbol: string; name: string; thumb: string; large: string }[];
-    }>("/search?query=" + encodeURIComponent(data.q), 5 * 60 * 1000);
-    return (r.coins || []).slice(0, 25).map((c) => ({
-      id: c.id,
-      symbol: (c.symbol || "").toUpperCase(),
-      name: c.name,
-      image: c.large || c.thumb,
-      chg: null,
-      remote: true,
-    }));
+    try {
+      const r = await cgFetch<{
+        coins: { id: string; symbol: string; name: string; thumb: string; large: string }[];
+      }>("/search?query=" + encodeURIComponent(data.q), 5 * 60 * 1000);
+      return (r.coins || []).slice(0, 25).map((c) => ({
+        id: c.id,
+        symbol: (c.symbol || "").toUpperCase(),
+        name: c.name,
+        image: c.large || c.thumb,
+        chg: null,
+        remote: true,
+      }));
+    } catch {
+      const q = data.q.trim();
+      const r = await cmcFetch<{ data?: { id: number; slug: string; symbol: string; name: string }[] }>(
+        `/v1/cryptocurrency/map?symbol=${encodeURIComponent(q.toUpperCase())}&limit=25`,
+      );
+      const seen = new Set<string>();
+      return (r.data ?? []).flatMap((c) => {
+        const identity = `${c.symbol.toUpperCase()}|${c.name.toLowerCase()}`;
+        if (seen.has(identity)) return [];
+        seen.add(identity);
+        return [{
+          id: c.slug,
+          symbol: c.symbol.toUpperCase(),
+          name: c.name,
+          image: `https://s2.coinmarketcap.com/static/img/coins/64x64/${c.id}.png`,
+          chg: null,
+          remote: true,
+        }];
+      });
+    }
   });
 

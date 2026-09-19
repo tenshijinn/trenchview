@@ -271,7 +271,9 @@ export function ChartWorkspace({
     return {
       localization: { locale: "en-US" },
       layout: {
-        background: { color: t.card },
+        // Keep the chart canvas transparent so the branded watermark remains
+        // behind the bars while the surrounding workspace supplies the surface.
+        background: { color: "transparent" },
         textColor: t.dim,
         fontFamily: "IBM Plex Mono, monospace",
       },
@@ -802,7 +804,7 @@ export function ChartWorkspace({
           </div>
 
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] flex h-[calc(100%-160px)] min-h-0 items-center justify-center overflow-hidden" aria-hidden="true">
+            <div className="pointer-events-none absolute inset-0 z-[1] flex min-h-0 items-center justify-center overflow-hidden" aria-hidden="true">
               <img
                 src={dark ? darkWatermarkAsset.url : lightWatermarkAsset.url}
                 alt=""

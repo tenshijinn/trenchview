@@ -28,6 +28,8 @@ import { cachedMarket, storeMarket, TF_WORDS, TIMEFRAMES, type Token } from "@/l
 import { getMarketTokens, getRatioCandles } from "@/lib/market.functions";
 import darkLogoAsset from "@/assets/trenchorsview-dark-logo.png.asset.json";
 import lightLogoAsset from "@/assets/trenchorsview-light-logo.png.asset.json";
+import darkWatermarkAsset from "@/assets/chart-watermark-dark.png.asset.json";
+import lightWatermarkAsset from "@/assets/chart-watermark-light.png.asset.json";
 
 import { isSignalKey, runBacktest } from "@/lib/backtest";
 import type { Candle } from "@/lib/indicators";
@@ -800,7 +802,14 @@ export function ChartWorkspace({
           </div>
 
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <div ref={mainRef} className="min-h-0 flex-1" />
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] flex h-[calc(100%-160px)] min-h-0 items-center justify-center overflow-hidden" aria-hidden="true">
+              <img
+                src={dark ? darkWatermarkAsset.url : lightWatermarkAsset.url}
+                alt=""
+                className="h-auto w-[min(62%,620px)] max-w-[calc(100%-48px)] object-contain opacity-33"
+              />
+            </div>
+            <div ref={mainRef} className="relative z-[2] min-h-0 flex-1" />
             <canvas
               ref={canvasRef}
               onClick={onCanvasClick}

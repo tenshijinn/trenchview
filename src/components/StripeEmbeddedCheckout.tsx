@@ -2,13 +2,20 @@ import { EmbeddedCheckoutProvider, EmbeddedCheckout } from "@stripe/react-stripe
 import { getStripe, getStripeEnvironment } from "@/lib/stripe";
 import { createCheckoutSession } from "@/utils/payments.functions";
 
-export function StripeEmbeddedCheckout({ returnUrl }: { returnUrl?: string }) {
+export function StripeEmbeddedCheckout({
+  returnUrl,
+  referralCode,
+}: {
+  returnUrl?: string;
+  referralCode?: string;
+}) {
   const fetchClientSecret = async (): Promise<string> => {
     const result = await createCheckoutSession({
       data: {
         priceId: "membership_monthly",
         returnUrl: returnUrl || `${window.location.origin}/pricing?checkout=done`,
         environment: getStripeEnvironment(),
+        ...(referralCode ? { referralCode } : {}),
       },
     });
     if ("error" in result) throw new Error(result.error);

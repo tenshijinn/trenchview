@@ -127,16 +127,46 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         userId,
       });
 
-      const session = await stripe.checkout.sessions.create({
+      const referred = isReferralCode(data.referralCode);
+      const promotionCodeId = referred ? await resolveReferralPromotionCode(stripe) : null;
+
+      const payload: Record<string, unknown> = {
         line_items: [{ price: stripePrice.id, quantity: 1 }],
         mode: "subscription",
         ui_mode: "embedded_page",
         return_url: data.returnUrl,
         customer: customerId,
         managed_payments: { enabled: true },
-        metadata: { userId, managed_payments: "true" },
-        subscription_data: { metadata: { userId } },
-      } as any);
+        metadata: {
+          userId,
+          managed_payments: "true",
+          ...(referred && { referral_code: referralCodeValue() }),
+        },
+        subscription_data: {
+          metadata: { userId, ...(referred && { referral_code: referralCodeValue() }) },
+          ...(referred && { trial_period_days: REFERRAL_TRIAL_DAYS }),
+        },
+        ...(promotionCodeId && { discounts: [{ promotion_code: promotionCodeId }] }),
+      };
+
+      let session;
+      try {
+        session = await stripe.checkout.sessions.create(payload as any);
+      } catch (error) {
+        // Some account configurations reject session-level discounts; fall back
+        // to attaching the coupon to the subscription instead.
+        if (!promotionCodeId) throw error;
+        const promo = await stripe.promotionCodes.retrieve(promotionCodeId);
+        const couponId =
+          typeof promo.promotion?.coupon === "string"
+            ? promo.promotion.coupon
+            : (promo.promotion?.coupon as { id?: string } | undefined)?.id;
+        delete payload["discounts"];
+        (payload["subscription_data"] as Record<string, unknown>)["discounts"] = couponId
+          ? [{ coupon: couponId }]
+          : undefined;
+        session = await stripe.checkout.sessions.create(payload as any);
+      }
 
       return { clientSecret: session.client_secret ?? "" };
     } catch (error) {

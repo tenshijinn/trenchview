@@ -7,7 +7,7 @@ export default defineTool({
   name: "list_top_gainers",
   title: "List top 24h gainers",
   description:
-    "List the tokens with the biggest 24h gains on TrenchorsView, ranked strongest first. Members only.",
+    "List the tokens with the biggest 24h gains on TrenchView, ranked strongest first. Members only.",
   inputSchema: {
     limit: z.number().int().min(1).max(50).default(10).describe("How many tokens to return."),
   },

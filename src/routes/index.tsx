@@ -8,13 +8,13 @@ import { getTopGainerPair, type TrendingPair } from "@/lib/market.functions";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "TrenchorsView — Know When To Rotate" },
+      { title: "TrenchView — Know When To Rotate" },
       {
         name: "description",
         content:
           "Chart any token against any other token. Skip fiat, stables, ETH and SOL — see which side of the pair is actually stronger.",
       },
-      { property: "og:title", content: "TrenchorsView — Know When To Rotate" },
+      { property: "og:title", content: "TrenchView — Know When To Rotate" },
       {
         property: "og:description",
         content:
@@ -113,10 +113,10 @@ function SiteFooter() {
     <footer className="relative z-10 border-t border-landing-wash px-6 py-7" style={{ backgroundColor: "#dfe0e6", color: "#181818" }}>
       <div className="mx-auto flex max-w-6xl flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col justify-end">
-          <a href="/" aria-label="TrenchorsView home">
+          <a href="/" aria-label="TrenchView home">
             <img
               src={homeLogoAsset.url}
-              alt="TrenchorsView — built in trenches, for trenchoooors."
+              alt="TrenchView — built in trenches, for trenchoooors."
               width={300}
               height={60}
               className="h-[60px] w-[300px] max-w-full object-contain object-left"
@@ -192,7 +192,7 @@ function SiteFooter() {
           <img src={arubaitoLogo} alt="Arubaito Labs" className="h-8 w-auto" />
         </a>
         <p className="text-center text-xs" style={{ color: "#181818", opacity: 0.7 }}>
-          TrenchorsView Built by Arubaito Labs Ltd, UK. Copyright 2026-2027.
+          TrenchView Built by Arubaito Labs Ltd, UK. Copyright 2026-2027.
         </p>
       </div>
     </footer>

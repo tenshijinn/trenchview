@@ -719,10 +719,10 @@ export function ChartWorkspace({
   return (
     <div className="flex min-h-screen flex-col gap-3 p-3 sm:p-4">
       <header className="flex flex-wrap items-center justify-between gap-3 px-2">
-        <a href="/" className="shrink-0" aria-label="TrenchorsView home">
+        <a href="/" className="shrink-0" aria-label="TrenchView home">
           <img
             src={dark ? darkLogoAsset.url : lightLogoAsset.url}
-            alt="TrenchorsView"
+            alt="TrenchView"
             className="h-10 w-auto max-w-[190px] object-contain"
           />
         </a>

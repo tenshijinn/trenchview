@@ -44,13 +44,13 @@ export async function hasMembership(
  */
 export async function requireMember(ctx: ToolContext) {
   if (!ctx.isAuthenticated()) {
-    throw new ToolError("Sign in to TrenchorsView to use these tools.");
+    throw new ToolError("Sign in to TrenchView to use these tools.");
   }
   const supabase = supabaseForUser(ctx);
   if (isOwnerEmail(ctx.getUserEmail())) return supabase;
   if (!(await hasMembership(supabase))) {
     throw new ToolError(
-      "TrenchorsView AI assistant access is a member feature — subscribe at /pricing ($15/month) to use these tools.",
+      "TrenchView AI assistant access is a member feature — subscribe at /pricing ($15/month) to use these tools.",
     );
   }
   return supabase;

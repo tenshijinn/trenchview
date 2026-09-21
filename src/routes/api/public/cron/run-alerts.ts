@@ -136,7 +136,7 @@ async function run(): Promise<{ checked: number; fired: number }> {
       email: alert.notify_email,
       telegram: alert.notify_telegram,
       emailTo: alert.notify_email_address,
-      subject: `TrenchorsView — ${pair}`,
+      subject: `TrenchView — ${pair}`,
     });
 
     await db

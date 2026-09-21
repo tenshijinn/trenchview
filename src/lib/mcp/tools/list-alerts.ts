@@ -5,7 +5,7 @@ export default defineTool({
   name: "list_alerts",
   title: "List signal alerts",
   description:
-    "List the signal alerts belonging to the signed-in TrenchorsView account. Members only.",
+    "List the signal alerts belonging to the signed-in TrenchView account. Members only.",
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (_input, ctx) => {

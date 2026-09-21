@@ -164,9 +164,11 @@ function PricingPage() {
                 <p className="mt-1 text-sm text-muted-foreground">
                   {ent?.source === "solana"
                     ? "Wallet pass — access runs until "
-                    : ent?.status === "past_due"
-                      ? "Last payment failed, we’re retrying. Access runs until "
-                      : "Renews on "}
+                    : ent?.status === "trialing"
+                      ? "Free trial — first payment on "
+                      : ent?.status === "past_due"
+                        ? "Last payment failed, we’re retrying. Access runs until "
+                        : "Renews on "}
                   {ent?.until ? new Date(ent.until).toLocaleDateString() : "—"}.
                   {ent?.environment === "sandbox" ? " (test payment)" : ""}
                 </p>

@@ -60,7 +60,7 @@ export default defineTool({
     const [sa, sb] = await Promise.all([load(a.id), load(b.id)]);
     if (!sa || !sb) {
       throw new ToolError(
-        "No cached price history for that pair and timeframe yet. Open the pair on TrenchorsView once, then retry.",
+        "No cached price history for that pair and timeframe yet. Open the pair on TrenchView once, then retry.",
       );
     }
     const candles = buildRatio(sa, sb, tf.bucket);

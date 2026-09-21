@@ -41,12 +41,75 @@ async function resolveOrCreateCustomer(
   return created.id;
 }
 
+/** The referral code that unlocks a 30-day trial plus 10% off for life. */
+const REFERRAL_TRIAL_DAYS = 30;
+const REFERRAL_PERCENT_OFF = 10;
+
+function referralCodeValue(): string {
+  return process.env["REFERRAL_CODE"] || "CryptoCoinCollectors2026";
+}
+
+function isReferralCode(input: string | undefined): boolean {
+  return Boolean(input && input.trim().toLowerCase() === referralCodeValue().toLowerCase());
+}
+
+export const validateReferralCode = createServerFn({ method: "POST" })
+  .inputValidator((data: { code: string }) => data)
+  .handler(
+    async ({
+      data,
+    }): Promise<{ valid: boolean; trialDays: number; percentOff: number }> => ({
+      valid: isReferralCode(data.code),
+      trialDays: REFERRAL_TRIAL_DAYS,
+      percentOff: REFERRAL_PERCENT_OFF,
+    }),
+  );
+
+/** Finds (or creates once) the Stripe promotion code backing the referral code. */
+async function resolveReferralPromotionCode(
+  stripe: ReturnType<typeof createStripeClient>,
+): Promise<string | null> {
+  const code = referralCodeValue();
+  try {
+    const existing = await stripe.promotionCodes.list({ code, active: true, limit: 1 });
+    if (existing.data.length) return existing.data[0]!.id;
+
+    const coupons = await stripe.coupons.list({ limit: 100 });
+    const existingCoupon = coupons.data.find(
+      (c) => c.metadata?.["lovable_referral"] === code && c.valid,
+    );
+    const coupon =
+      existingCoupon ??
+      (await stripe.coupons.create({
+        name: `Referral ${code}`,
+        percent_off: REFERRAL_PERCENT_OFF,
+        duration: "forever",
+        metadata: { lovable_referral: code },
+      }));
+
+    const created = await stripe.promotionCodes.create({
+      promotion: { type: "coupon", coupon: coupon.id },
+      code,
+    });
+    return created.id;
+  } catch {
+    return null;
+  }
+}
+
 export const createCheckoutSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { priceId: string; returnUrl: string; environment: StripeEnv }) => {
-    if (!/^[a-zA-Z0-9_-]+$/.test(data.priceId)) throw new Error("Invalid priceId");
-    return data;
-  })
+  .inputValidator(
+    (data: {
+      priceId: string;
+      returnUrl: string;
+      environment: StripeEnv;
+      referralCode?: string;
+    }) => {
+      if (!/^[a-zA-Z0-9_-]+$/.test(data.priceId)) throw new Error("Invalid priceId");
+      return data;
+    },
+  )
   .handler(async ({ data, context }): Promise<CheckoutSessionResult> => {
     try {
       const { userId, supabase } = context;
@@ -64,16 +127,46 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         userId,
       });
 
-      const session = await stripe.checkout.sessions.create({
+      const referred = isReferralCode(data.referralCode);
+      const promotionCodeId = referred ? await resolveReferralPromotionCode(stripe) : null;
+
+      const payload: Record<string, unknown> = {
         line_items: [{ price: stripePrice.id, quantity: 1 }],
         mode: "subscription",
         ui_mode: "embedded_page",
         return_url: data.returnUrl,
         customer: customerId,
         managed_payments: { enabled: true },
-        metadata: { userId, managed_payments: "true" },
-        subscription_data: { metadata: { userId } },
-      } as any);
+        metadata: {
+          userId,
+          managed_payments: "true",
+          ...(referred && { referral_code: referralCodeValue() }),
+        },
+        subscription_data: {
+          metadata: { userId, ...(referred && { referral_code: referralCodeValue() }) },
+          ...(referred && { trial_period_days: REFERRAL_TRIAL_DAYS }),
+        },
+        ...(promotionCodeId && { discounts: [{ promotion_code: promotionCodeId }] }),
+      };
+
+      let session;
+      try {
+        session = await stripe.checkout.sessions.create(payload as any);
+      } catch (error) {
+        // Some account configurations reject session-level discounts; fall back
+        // to attaching the coupon to the subscription instead.
+        if (!promotionCodeId) throw error;
+        const promo = await stripe.promotionCodes.retrieve(promotionCodeId);
+        const couponId =
+          typeof promo.promotion?.coupon === "string"
+            ? promo.promotion.coupon
+            : (promo.promotion?.coupon as { id?: string } | undefined)?.id;
+        delete payload["discounts"];
+        (payload["subscription_data"] as Record<string, unknown>)["discounts"] = couponId
+          ? [{ coupon: couponId }]
+          : undefined;
+        session = await stripe.checkout.sessions.create(payload as any);
+      }
 
       return { clientSecret: session.client_secret ?? "" };
     } catch (error) {

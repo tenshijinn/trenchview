@@ -41,7 +41,7 @@ async function cgFetch<T>(path: string, ttlMs: number): Promise<T> {
   const headers: Record<string, string> = {
     accept: "application/json",
     // CoinGecko rejects requests without a User-Agent with a 403.
-    "user-agent": "Mozilla/5.0 (compatible; TrenchorsView/1.0)",
+    "user-agent": "Mozilla/5.0 (compatible; TrenchView/1.0)",
   };
   if (key) headers["x-cg-demo-api-key"] = key;
 

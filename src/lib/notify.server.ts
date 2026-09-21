@@ -79,7 +79,7 @@ export async function deliver(
       address = (userRes?.user?.email as string | undefined) ?? null;
     }
     const res = address
-      ? await sendEmail(address, opts.subject ?? "TrenchorsView signal", opts.message)
+      ? await sendEmail(address, opts.subject ?? "TrenchView signal", opts.message)
       : { ok: false, detail: "No email address on this account." };
     out.push({ channel: "email", ...res });
   }

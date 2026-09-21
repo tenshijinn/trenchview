@@ -3,7 +3,7 @@
 @import "tw-animate-css";
 
 /*
- * TrenchorsView design system.
+ * TrenchView design system.
  * Default theme is AMOLED dark; `.light` on <html> switches to the cream theme.
  * All colours are oklch semantic tokens — never hardcode colours in components.
  */

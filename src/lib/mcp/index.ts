@@ -12,10 +12,10 @@ const projectRef = import.meta.env['VITE_SUPABASE_PROJECT_ID'] ?? "project-ref-u
 
 export default defineMcp({
   name: "trenchorsview",
-  title: "TrenchorsView",
+  title: "TrenchView",
   version: "0.1.0",
   instructions:
-    "Tools for TrenchorsView, which charts any token against any other. Every tool except `get_membership` requires a signed-in account with an active TrenchorsView membership ($15/month). Use `list_top_gainers` for the 24h leaderboard, `compare_tokens` to see which of two tokens is stronger, and `list_alerts` / `create_alert` / `delete_alert` to manage the signed-in user's signal alerts.",
+    "Tools for TrenchView, which charts any token against any other. Every tool except `get_membership` requires a signed-in account with an active TrenchView membership ($15/month). Use `list_top_gainers` for the 24h leaderboard, `compare_tokens` to see which of two tokens is stronger, and `list_alerts` / `create_alert` / `delete_alert` to manage the signed-in user's signal alerts.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",

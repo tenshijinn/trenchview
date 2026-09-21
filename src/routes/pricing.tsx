@@ -6,19 +6,19 @@ import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { StripeEmbeddedCheckout } from "@/components/StripeEmbeddedCheckout";
 import { SolanaPayButton } from "@/components/SolanaPayButton";
 import { getEntitlement, getSolanaPayTo, type Entitlement } from "@/lib/account.functions";
-import { createPortalSession } from "@/utils/payments.functions";
+import { createPortalSession, validateReferralCode } from "@/utils/payments.functions";
 import { getStripeEnvironment } from "@/lib/stripe";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
-      { title: "TrenchorsView Membership — $15/month" },
+      { title: "TrenchView Membership — $15/month" },
       {
         name: "description",
         content:
-          "Compare the free plan with TrenchorsView membership: every token pairing, full search and signal alerts by email or Telegram.",
+          "Compare the free plan with TrenchView membership: every token pairing, full search and signal alerts by email or Telegram.",
       },
-      { property: "og:title", content: "TrenchorsView Membership — $15/month" },
+      { property: "og:title", content: "TrenchView Membership — $15/month" },
       {
         property: "og:description",
         content: "Unlock every token pairing and signal alerts for $15 a month.",
@@ -46,6 +46,28 @@ function PricingPage() {
   const [ent, setEnt] = useState<Entitlement | null>(null);
   const [payTo, setPayTo] = useState<{ address: string | null; amount: number } | null>(null);
   const [showCard, setShowCard] = useState(false);
+  const [codeInput, setCodeInput] = useState("");
+  const [appliedCode, setAppliedCode] = useState<string | null>(null);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [codeBusy, setCodeBusy] = useState(false);
+
+  async function applyCode() {
+    setCodeError(null);
+    setCodeBusy(true);
+    try {
+      const res = await validateReferralCode({ data: { code: codeInput } });
+      if (res.valid) {
+        setAppliedCode(codeInput.trim());
+      } else {
+        setAppliedCode(null);
+        setCodeError("That code isn’t valid.");
+      }
+    } catch {
+      setCodeError("Couldn’t check that code — try again.");
+    } finally {
+      setCodeBusy(false);
+    }
+  }
   const [portalBusy, setPortalBusy] = useState(false);
   const [portalError, setPortalError] = useState<string | null>(null);
 
@@ -142,9 +164,11 @@ function PricingPage() {
                 <p className="mt-1 text-sm text-muted-foreground">
                   {ent?.source === "solana"
                     ? "Wallet pass — access runs until "
-                    : ent?.status === "past_due"
-                      ? "Last payment failed, we’re retrying. Access runs until "
-                      : "Renews on "}
+                    : ent?.status === "trialing"
+                      ? "Free trial — first payment on "
+                      : ent?.status === "past_due"
+                        ? "Last payment failed, we’re retrying. Access runs until "
+                        : "Renews on "}
                   {ent?.until ? new Date(ent.until).toLocaleDateString() : "—"}.
                   {ent?.environment === "sandbox" ? " (test payment)" : ""}
                 </p>
@@ -199,15 +223,49 @@ function PricingPage() {
                 </p>
                 {showCard ? (
                   <div className="mt-3">
-                    <StripeEmbeddedCheckout />
+                    <StripeEmbeddedCheckout referralCode={appliedCode ?? undefined} />
                   </div>
                 ) : (
-                  <button
-                    onClick={() => setShowCard(true)}
-                    className="mt-3 w-full rounded-xl border-2 border-primary bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"
-                  >
-                    Subscribe — $15/month
-                  </button>
+                  <>
+                    <div className="mt-3">
+                      <label
+                        htmlFor="referral"
+                        className="text-xs font-medium text-muted-foreground"
+                      >
+                        Have a referral code?
+                      </label>
+                      <div className="mt-1 flex gap-2">
+                        <input
+                          id="referral"
+                          value={codeInput}
+                          onChange={(e) => setCodeInput(e.target.value)}
+                          placeholder="Enter code"
+                          className="min-w-0 flex-1 rounded-xl border-2 border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void applyCode()}
+                          disabled={codeBusy || !codeInput.trim()}
+                          className="rounded-xl border-2 border-border px-3 py-2 text-sm font-semibold hover:border-primary disabled:opacity-50"
+                        >
+                          {codeBusy ? "…" : "Apply"}
+                        </button>
+                      </div>
+                      {appliedCode ? (
+                        <p className="mt-2 text-xs font-medium text-up">
+                          Code applied — 30 days free, then 10% off every month.
+                        </p>
+                      ) : codeError ? (
+                        <p className="mt-2 text-xs text-down">{codeError}</p>
+                      ) : null}
+                    </div>
+                    <button
+                      onClick={() => setShowCard(true)}
+                      className="mt-3 w-full rounded-xl border-2 border-primary bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"
+                    >
+                      {appliedCode ? "Start 30-day free trial" : "Subscribe — $15/month"}
+                    </button>
+                  </>
                 )}
               </div>
               <div>

@@ -20,13 +20,13 @@ import { TIMEFRAMES, TF_WORDS, type Token } from "@/lib/market";
 export const Route = createFileRoute("/_authenticated/alerts")({
   head: () => ({
     meta: [
-      { title: "Signal alerts — TrenchorsView" },
+      { title: "Signal alerts — TrenchView" },
       {
         name: "description",
         content:
-          "Get an email or Telegram message when a TrenchorsView indicator signal fires on your token pairing.",
+          "Get an email or Telegram message when a TrenchView indicator signal fires on your token pairing.",
       },
-      { property: "og:title", content: "Signal alerts — TrenchorsView" },
+      { property: "og:title", content: "Signal alerts — TrenchView" },
       {
         property: "og:description",
         content: "Email or Telegram alerts when your indicator signals fire.",

@@ -1,6 +1,6 @@
-# TrenchorsView
+# TrenchView
 
-Use the attached files to create, 'TrenchorsView', a platform that allows users to create a chart between any tokens so that they can see which token is stronger than the other to rotate easily instead of having to compare them against fiat, stables, eth, sol etc.
+Use the attached files to create, 'TrenchView', a platform that allows users to create a chart between any tokens so that they can see which token is stronger than the other to rotate easily instead of having to compare them against fiat, stables, eth, sol etc.
 
 create:
 - landing page
@@ -11,7 +11,7 @@ create:
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://trenchorsview.com
+**Live app**: https://trenchview.app
 
 ## Build with Lovable
 

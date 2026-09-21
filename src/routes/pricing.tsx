@@ -6,7 +6,7 @@ import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { StripeEmbeddedCheckout } from "@/components/StripeEmbeddedCheckout";
 import { SolanaPayButton } from "@/components/SolanaPayButton";
 import { getEntitlement, getSolanaPayTo, type Entitlement } from "@/lib/account.functions";
-import { createPortalSession } from "@/utils/payments.functions";
+import { createPortalSession, validateReferralCode } from "@/utils/payments.functions";
 import { getStripeEnvironment } from "@/lib/stripe";
 
 export const Route = createFileRoute("/pricing")({

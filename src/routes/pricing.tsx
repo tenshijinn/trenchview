@@ -46,6 +46,28 @@ function PricingPage() {
   const [ent, setEnt] = useState<Entitlement | null>(null);
   const [payTo, setPayTo] = useState<{ address: string | null; amount: number } | null>(null);
   const [showCard, setShowCard] = useState(false);
+  const [codeInput, setCodeInput] = useState("");
+  const [appliedCode, setAppliedCode] = useState<string | null>(null);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [codeBusy, setCodeBusy] = useState(false);
+
+  async function applyCode() {
+    setCodeError(null);
+    setCodeBusy(true);
+    try {
+      const res = await validateReferralCode({ data: { code: codeInput } });
+      if (res.valid) {
+        setAppliedCode(codeInput.trim());
+      } else {
+        setAppliedCode(null);
+        setCodeError("That code isn’t valid.");
+      }
+    } catch {
+      setCodeError("Couldn’t check that code — try again.");
+    } finally {
+      setCodeBusy(false);
+    }
+  }
   const [portalBusy, setPortalBusy] = useState(false);
   const [portalError, setPortalError] = useState<string | null>(null);
 

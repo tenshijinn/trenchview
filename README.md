@@ -11,7 +11,7 @@ create:
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://trenchorsview.com
+**Live app**: https://trenchview.app
 
 ## Build with Lovable
 

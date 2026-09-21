@@ -6,8 +6,8 @@ export function StripeEmbeddedCheckout({
   returnUrl,
   referralCode,
 }: {
-  returnUrl?: string;
-  referralCode?: string;
+  returnUrl?: string | undefined;
+  referralCode?: string | undefined;
 }) {
   const fetchClientSecret = async (): Promise<string> => {
     const result = await createCheckoutSession({

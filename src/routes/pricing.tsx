@@ -221,15 +221,49 @@ function PricingPage() {
                 </p>
                 {showCard ? (
                   <div className="mt-3">
-                    <StripeEmbeddedCheckout />
+                    <StripeEmbeddedCheckout referralCode={appliedCode ?? undefined} />
                   </div>
                 ) : (
-                  <button
-                    onClick={() => setShowCard(true)}
-                    className="mt-3 w-full rounded-xl border-2 border-primary bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"
-                  >
-                    Subscribe — $15/month
-                  </button>
+                  <>
+                    <div className="mt-3">
+                      <label
+                        htmlFor="referral"
+                        className="text-xs font-medium text-muted-foreground"
+                      >
+                        Have a referral code?
+                      </label>
+                      <div className="mt-1 flex gap-2">
+                        <input
+                          id="referral"
+                          value={codeInput}
+                          onChange={(e) => setCodeInput(e.target.value)}
+                          placeholder="Enter code"
+                          className="min-w-0 flex-1 rounded-xl border-2 border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void applyCode()}
+                          disabled={codeBusy || !codeInput.trim()}
+                          className="rounded-xl border-2 border-border px-3 py-2 text-sm font-semibold hover:border-primary disabled:opacity-50"
+                        >
+                          {codeBusy ? "…" : "Apply"}
+                        </button>
+                      </div>
+                      {appliedCode ? (
+                        <p className="mt-2 text-xs font-medium text-up">
+                          Code applied — 30 days free, then 10% off every month.
+                        </p>
+                      ) : codeError ? (
+                        <p className="mt-2 text-xs text-down">{codeError}</p>
+                      ) : null}
+                    </div>
+                    <button
+                      onClick={() => setShowCard(true)}
+                      className="mt-3 w-full rounded-xl border-2 border-primary bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"
+                    >
+                      {appliedCode ? "Start 30-day free trial" : "Subscribe — $15/month"}
+                    </button>
+                  </>
                 )}
               </div>
               <div>

@@ -87,7 +87,10 @@ async function resolveReferralPromotionCode(
         metadata: { lovable_referral: code },
       }));
 
-    const created = await stripe.promotionCodes.create({ coupon: coupon.id, code });
+    const created = await stripe.promotionCodes.create({
+      promotion: { type: "coupon", coupon: coupon.id },
+      code,
+    });
     return created.id;
   } catch {
     return null;

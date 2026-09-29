@@ -362,11 +362,12 @@ export type TrendingPair = {
 };
 
 export const getTopGainerPair = createServerFn({ method: "GET" }).handler(
-  async (): Promise<TrendingPair> => {
-    const { gainers } = await getMarketTokens();
+  async (): Promise<TrendingPair | null> => {
+    const { gainers } = await getMarketTokens().catch(() => ({ gainers: [] as Token[] }));
     const first = gainers[0];
     const second = gainers[1];
-    if (!first || !second) throw new Error("Market data is unavailable right now.");
+    // Backend or feeds unavailable: let the page render without the pair line.
+    if (!first || !second) return null;
     const a = first.chg;
     const b = second.chg;
     const ratioChange24h =

@@ -401,28 +401,16 @@ export function ChartWorkspace({
       const { st, dir } = supertrend(highs, lows, closes, 10, 3);
       // One line, coloured by trend; a whitespace point at each flip breaks the
       // line so the bullish and bearish legs never join (TradingView style).
-      const data: any[] = [];
       const fill: { time: number; st: number; mid: number; up: boolean }[] = [];
       for (let i = 0; i < st.length; i++) {
         const v = st[i];
         const d = dir[i];
         if (i === 0 || v == null || d == null || isNaN(v)) {
-          data.push({ time: T[i] });
           continue;
         }
-        if (dir[i - 1] != null && dir[i - 1] !== d) data.push({ time: T[i] });
-        else data.push({ time: T[i], value: v, color: d > 0 ? p.up : p.down });
         const c = candles[i]!;
         fill.push({ time: T[i]!, st: v, mid: (c.open + c.close) / 2, up: d > 0 });
       }
-      const s = chart.addLineSeries({
-        lineWidth: 2,
-        priceLineVisible: false,
-        lastValueVisible: false,
-        crosshairMarkerVisible: false,
-      });
-      s.setData(data);
-      extrasRef.current.main.push(s);
       stFillRef.current = { points: fill, up: p.up, down: p.down };
 
       const markers: any[] = [];
@@ -584,7 +572,15 @@ export function ChartWorkspace({
           seg.forEach((q, j) => (j ? ctx.lineTo(q.x, q.a) : ctx.moveTo(q.x, q.a)));
           for (let j = seg.length - 1; j >= 0; j--) ctx.lineTo(seg[j]!.x, seg[j]!.b);
           ctx.closePath();
+          ctx.globalAlpha = 0.12;
           ctx.fill();
+          // The trend line itself, only for this leg, so it is cut at each flip.
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = segUp ? stf.up : stf.down;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          seg.forEach((q, j) => (j ? ctx.lineTo(q.x, q.a) : ctx.moveTo(q.x, q.a)));
+          ctx.stroke();
         }
         seg = [];
       };
@@ -857,7 +853,7 @@ export function ChartWorkspace({
               <img
                 src={dark ? darkWatermarkAsset.url : lightWatermarkAsset.url}
                 alt=""
-                className="h-auto w-[min(62%,620px)] max-w-[calc(100%-48px)] object-contain opacity-33"
+                className="h-auto w-[min(62%,620px)] max-w-[calc(100%-48px)] object-contain opacity-33 grayscale"
               />
             </div>
             <div ref={mainRef} className="relative z-[2] min-h-0 flex-1" />

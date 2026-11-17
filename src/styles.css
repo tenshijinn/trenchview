@@ -129,3 +129,18 @@
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 52px 52px;
 }
+
+/* Floating "See Backtest" button: purple/black pulse on dark, inverted on light */
+.see-backtest {
+  border-color: var(--primary);
+  animation: see-backtest-pulse 1.6s ease-in-out infinite;
+}
+@keyframes see-backtest-pulse {
+  0%, 100% { background-color: oklch(0 0 0); color: var(--primary); }
+  50% { background-color: var(--primary); color: oklch(0 0 0); }
+}
+.light .see-backtest { animation-name: see-backtest-pulse-light; }
+@keyframes see-backtest-pulse-light {
+  0%, 100% { background-color: oklch(1 0 0); color: var(--primary); }
+  50% { background-color: var(--primary); color: oklch(1 0 0); }
+}

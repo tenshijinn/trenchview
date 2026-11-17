@@ -17,6 +17,7 @@ import {
   Type,
   Undo2,
   FlaskConical,
+  RotateCcw,
 } from "lucide-react";
 import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
@@ -120,8 +121,16 @@ export function ChartWorkspace({
   const [active, setActive] = useState<string[]>([]);
   const [tool, setTool] = useState<string>("cursor");
   const [drawings, setDrawings] = useState<Drawing[]>([]);
-  const [menu, setMenu] = useState<null | "ind" | "pal">(null);
+  const [menu, setMenu] = useState<null | "ind" | "pal" | "tf">(null);
   const [backtestOpen, setBacktestOpen] = useState(false);
+  const backtestRef = useRef<HTMLDivElement>(null);
+  const resetZoom = () => {
+    const c = chartRef.current;
+    if (!c) return;
+    c.priceScale("right").applyOptions({ autoScale: true });
+    c.timeScale().resetTimeScale?.();
+    c.timeScale().fitContent();
+  };
 
   const pendingRef = useRef<Point | null>(null);
   const hoverRef = useRef<{ x: number; y: number } | null>(null);
@@ -883,7 +892,18 @@ export function ChartWorkspace({
         </div>
       </div>
 
+      {backtestOpen && backtest ? (
+        <button
+          onClick={() => backtestRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          className="see-backtest fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full border px-5 py-3 text-sm font-semibold shadow-panel"
+        >
+          <FlaskConical className="h-4 w-4" />
+          See Backtest
+        </button>
+      ) : null}
+
       {backtestOpen ? (
+        <div ref={backtestRef} className="scroll-mt-4">
         <BacktestPanel
           candles={candles}
           active={active}
@@ -894,6 +914,7 @@ export function ChartWorkspace({
           }
           onClose={() => setBacktestOpen(false)}
         />
+        </div>
       ) : null}
 
 
@@ -931,21 +952,42 @@ export function ChartWorkspace({
           <MoveDiagonal className="h-4 w-4" />
         </button>
 
-        <div className="inline-flex flex-wrap overflow-hidden rounded-xl border-2 border-border">
-          {TIMEFRAMES.map((t) => (
-            <button
-              key={t.k}
-              onClick={() => setTf(t.k)}
-              className={`border-r border-border px-3 py-2.5 text-[13px] font-semibold last:border-r-0 transition-colors ${
-                tf === t.k
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div className="relative">
+          <button
+            onClick={() => setMenu((m) => (m === "tf" ? null : "tf"))}
+            title="Timeframe"
+            className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary"
+          >
+            {TIMEFRAMES.find((t) => t.k === tf)?.label ?? tf}
+            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+          </button>
+          <Popover open={menu === "tf"} onClose={() => setMenu(null)} className="w-36">
+            <div className="p-1.5">
+              {TIMEFRAMES.map((t) => (
+                <button
+                  key={t.k}
+                  onClick={() => {
+                    setTf(t.k);
+                    setMenu(null);
+                  }}
+                  className="flex w-full items-center rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel"
+                >
+                  {t.label}
+                  {tf === t.k ? <Check className="ml-auto h-4 w-4 text-primary" /> : null}
+                </button>
+              ))}
+            </div>
+          </Popover>
         </div>
+
+        <button
+          onClick={resetZoom}
+          title="Reset zoom"
+          className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary"
+        >
+          <RotateCcw className="h-4 w-4" />
+          Reset zoom
+        </button>
 
         <div className="flex-1" />
 

@@ -53,8 +53,11 @@ export const listDeliveries = createServerFn({ method: "GET" })
 /** When the background checker last ran, so the page can show it is alive. */
 export const getAlertRunStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<{ at: string | null; checked: number }> => {
-    const { data } = await (context.supabase as any)
+  .handler(async (): Promise<{ at: string | null; checked: number }> => {
+    // job_runs is not readable by users directly; read only the latest
+    // timestamp/count server-side after the caller is authenticated.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await (supabaseAdmin as any)
       .from("job_runs")
       .select("created_at,checked")
       .eq("job", "run-alerts")

@@ -493,7 +493,7 @@ export const getRatioCandles = createServerFn({ method: "GET" })
         .not("rank", "is", null)
         .lte("rank", FREE_TOKEN_LIMIT);
       const allowed = new Set(((free ?? []) as { id: string }[]).map((r) => r.id));
-      if (allowed.size && (!allowed.has(data.a) || !allowed.has(data.b))) return [];
+      if (!allowed.has(data.a) || !allowed.has(data.b))) return [];
     }
 
     const [a, b] = await Promise.all([

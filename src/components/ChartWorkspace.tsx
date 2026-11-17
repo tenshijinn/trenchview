@@ -173,10 +173,6 @@ export function ChartWorkspace({
       remote: true,
     });
 
-    if (initialA && initialB) {
-      setTokenA(cachedAll.find((coin) => coin.id === initialA) ?? fallbackToken(initialA));
-      setTokenB(cachedAll.find((coin) => coin.id === initialB) ?? fallbackToken(initialB));
-    }
 
     void getMarketTokens()
       .then((m) => {
@@ -187,9 +183,16 @@ export function ChartWorkspace({
         setGainers(m.gainers);
         setUniverse(all);
         storeMarket(m);
-        if (initialA && initialB) {
-          setTokenA((current) => all.find((coin) => coin.id === initialA) ?? current);
-          setTokenB((current) => all.find((coin) => coin.id === initialB) ?? current);
+        const linkA = initialA ? all.find((coin) => coin.id === initialA) : undefined;
+        const linkB = initialB ? all.find((coin) => coin.id === initialB) : undefined;
+        const usable = (t: Token | undefined) =>
+          !!t && (m.member || !t.locked);
+        if (linkA && linkB && usable(linkA) && usable(linkB)) {
+          setTokenA(linkA);
+          setTokenB(linkB);
+        } else if (m.member && initialA && initialB) {
+          setTokenA(linkA ?? fallbackToken(initialA));
+          setTokenB(linkB ?? fallbackToken(initialB));
         } else {
           // Default pair: today's two strongest 24h movers.
           setTokenA(m.gainers[0] ?? all[0] ?? null);
@@ -197,7 +200,7 @@ export function ChartWorkspace({
         }
       })
       .catch(() => {
-        if (cancelled || initialA || initialB) return;
+        if (cancelled) return;
         setTokenA(cachedAll[0] ?? null);
         setTokenB(cachedAll[1] ?? null);
       });

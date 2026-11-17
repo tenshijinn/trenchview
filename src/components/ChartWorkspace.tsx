@@ -88,6 +88,11 @@ export function ChartWorkspace({
   const mainRef = useRef<HTMLDivElement>(null);
   const subRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stFillRef = useRef<{
+    points: { time: number; st: number; mid: number; up: boolean }[];
+    up: string;
+    down: string;
+  } | null>(null);
 
   const libRef = useRef<any>(null);
   const chartRef = useRef<any>(null);
@@ -391,25 +396,35 @@ export function ChartWorkspace({
       line(pack(mid), p.line, 1);
       line(pack(dn), p.line2, 1);
     }
+    stFillRef.current = null;
     if (active.includes("supertrend")) {
       const { st, dir } = supertrend(highs, lows, closes, 10, 3);
-      const upSeg: (number | null)[] = [];
-      const dnSeg: (number | null)[] = [];
+      // One line, coloured by trend; a whitespace point at each flip breaks the
+      // line so the bullish and bearish legs never join (TradingView style).
+      const data: any[] = [];
+      const fill: { time: number; st: number; mid: number; up: boolean }[] = [];
       for (let i = 0; i < st.length; i++) {
+        const v = st[i];
         const d = dir[i];
-        if (st[i] == null || d == null) {
-          upSeg[i] = null;
-          dnSeg[i] = null;
-        } else if (d > 0) {
-          upSeg[i] = st[i]!;
-          dnSeg[i] = null;
-        } else {
-          dnSeg[i] = st[i]!;
-          upSeg[i] = null;
+        if (i === 0 || v == null || d == null || isNaN(v)) {
+          data.push({ time: T[i] });
+          continue;
         }
+        if (dir[i - 1] != null && dir[i - 1] !== d) data.push({ time: T[i] });
+        else data.push({ time: T[i], value: v, color: d > 0 ? p.up : p.down });
+        const c = candles[i]!;
+        fill.push({ time: T[i]!, st: v, mid: (c.open + c.close) / 2, up: d > 0 });
       }
-      line(pack(upSeg), p.up, 3);
-      line(pack(dnSeg), p.down, 3);
+      const s = chart.addLineSeries({
+        lineWidth: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+      s.setData(data);
+      extrasRef.current.main.push(s);
+      stFillRef.current = { points: fill, up: p.up, down: p.down };
+
       const markers: any[] = [];
       for (let i = 1; i < dir.length; i++) {
         const d = dir[i];
@@ -417,8 +432,8 @@ export function ChartWorkspace({
         if (d == null || pr == null || d === pr) continue;
         markers.push(
           d > 0
-            ? { time: T[i], position: "belowBar", color: p.up, shape: "arrowUp", text: "Buy" }
-            : { time: T[i], position: "aboveBar", color: p.down, shape: "arrowDown", text: "Sell" },
+            ? { time: T[i], position: "belowBar", color: p.up, shape: "arrowUp", text: "Bullish" }
+            : { time: T[i], position: "aboveBar", color: p.down, shape: "arrowDown", text: "Bearish" },
         );
       }
       try {
@@ -553,6 +568,40 @@ export function ChartWorkspace({
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, rect.width, rect.height);
+
+    // Faded supertrend background between the trend line and the candle bodies.
+    const stf = stFillRef.current;
+    if (stf && stf.points.length > 1) {
+      const ts = chart.timeScale();
+      ctx.save();
+      ctx.globalAlpha = 0.12;
+      let seg: { x: number; a: number; b: number }[] = [];
+      let segUp = stf.points[0]!.up;
+      const flush = () => {
+        if (seg.length > 1) {
+          ctx.fillStyle = segUp ? stf.up : stf.down;
+          ctx.beginPath();
+          seg.forEach((q, j) => (j ? ctx.lineTo(q.x, q.a) : ctx.moveTo(q.x, q.a)));
+          for (let j = seg.length - 1; j >= 0; j--) ctx.lineTo(seg[j]!.x, seg[j]!.b);
+          ctx.closePath();
+          ctx.fill();
+        }
+        seg = [];
+      };
+      for (const q of stf.points) {
+        const x = ts.timeToCoordinate(q.time as any);
+        const a = series.priceToCoordinate(q.st);
+        const b = series.priceToCoordinate(q.mid);
+        if (q.up !== segUp) {
+          flush();
+          segUp = q.up;
+        }
+        if (x == null || a == null || b == null) continue;
+        seg.push({ x, a, b });
+      }
+      flush();
+      ctx.restore();
+    }
 
     const p = paletteFor(palette);
     const coord = (pt: Point) => {

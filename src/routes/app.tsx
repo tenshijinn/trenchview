@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ChartWorkspace } from "@/components/ChartWorkspace";
 
 export const Route = createFileRoute("/app")({
+  staticData: { sitemap: true },
   validateSearch: z.object({
     a: z.string().optional(),
     b: z.string().optional(),

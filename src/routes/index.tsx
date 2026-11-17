@@ -6,6 +6,7 @@ import homeLogoAsset from "@/assets/trenchorsview-home-logo.png.asset.json";
 import { getTopGainerPair, type TrendingPair } from "@/lib/market.functions";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "TrenchView — Know When To Rotate" },

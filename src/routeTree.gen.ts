@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AppRouteImport } from './routes/app'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAlertsRouteImport } from './routes/_authenticated/alerts'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
@@ -43,6 +44,11 @@ const McpRoute = McpRouteImport.update({
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Char91DotwellKnownChar93OauthProtectedResourceRoute =
@@ -84,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRoute
   '/mcp': typeof McpRoute
   '/pricing': typeof PricingRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/alerts': typeof AuthenticatedAlertsRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -96,6 +103,7 @@ export interface FileRoutesByTo {
   '/app': typeof AppRoute
   '/mcp': typeof McpRoute
   '/pricing': typeof PricingRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/alerts': typeof AuthenticatedAlertsRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -110,6 +118,7 @@ export interface FileRoutesById {
   '/app': typeof AppRoute
   '/mcp': typeof McpRoute
   '/pricing': typeof PricingRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/alerts': typeof AuthenticatedAlertsRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/mcp'
     | '/pricing'
+    | '/sitemap.xml'
     | '/.well-known/oauth-protected-resource'
     | '/alerts'
     | '/.lovable/oauth/consent'
@@ -136,6 +146,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/mcp'
     | '/pricing'
+    | '/sitemap.xml'
     | '/.well-known/oauth-protected-resource'
     | '/alerts'
     | '/.lovable/oauth/consent'
@@ -149,6 +160,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/mcp'
     | '/pricing'
+    | '/sitemap.xml'
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/alerts'
     | '/.lovable/oauth/consent'
@@ -163,6 +175,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRoute
   McpRoute: typeof McpRoute
   PricingRoute: typeof PricingRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPublicCronRunAlertsRoute: typeof ApiPublicCronRunAlertsRoute
@@ -205,6 +218,13 @@ declare module '@tanstack/react-router' {
       path: '/pricing'
       fullPath: '/pricing'
       preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/oauth-protected-resource': {
@@ -269,6 +289,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRoute,
   McpRoute: McpRoute,
   PricingRoute: PricingRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,

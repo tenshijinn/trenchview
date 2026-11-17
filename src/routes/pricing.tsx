@@ -10,6 +10,7 @@ import { createPortalSession, validateReferralCode } from "@/utils/payments.func
 import { getStripeEnvironment } from "@/lib/stripe";
 
 export const Route = createFileRoute("/pricing")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "TrenchView Membership — $15/month" },

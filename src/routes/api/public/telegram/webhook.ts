@@ -176,6 +176,7 @@ async function handleUpdate(update: any): Promise<void> {
 }
 
 export const Route = createFileRoute("/api/public/telegram/webhook")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

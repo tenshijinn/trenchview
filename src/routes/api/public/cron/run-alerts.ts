@@ -152,6 +152,7 @@ async function run(): Promise<{ checked: number; fired: number }> {
 }
 
 export const Route = createFileRoute("/api/public/cron/run-alerts")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

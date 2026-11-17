@@ -18,6 +18,7 @@ import { getMarketTokens } from "@/lib/market.functions";
 import { TIMEFRAMES, TF_WORDS, type Token } from "@/lib/market";
 
 export const Route = createFileRoute("/_authenticated/alerts")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Signal alerts — TrenchView" },

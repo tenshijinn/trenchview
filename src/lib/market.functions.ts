@@ -3,7 +3,15 @@ import { z } from "zod";
 import { buildRatio, TIMEFRAMES, type Series, type Token } from "./market";
 import type { Candle } from "./indicators";
 
-const CG = "https://api.coingecko.com/api/v3";
+const CG_FREE = "https://api.coingecko.com/api/v3";
+const CG_PRO = "https://pro-api.coingecko.com/api/v3";
+/** Paid CoinGecko key (COINGECKO_PRO_API_KEY) uses the Pro host with no throttle gap. */
+function cgConfig() {
+  const pro = process.env["COINGECKO_PRO_API_KEY"];
+  if (pro) return { base: CG_PRO, header: "x-cg-pro-api-key", key: pro, gap: 50 };
+  const demo = process.env["COINGECKO_API_KEY"];
+  return { base: CG_FREE, header: "x-cg-demo-api-key", key: demo, gap: 600 };
+}
 const CMC = "https://pro-api.coinmarketcap.com";
 
 const cache = new Map<string, { ts: number; data: unknown }>();
@@ -13,12 +21,11 @@ const inflight = new Map<string, Promise<unknown>>();
 let chain: Promise<unknown> = Promise.resolve();
 let lastCall = 0;
 let rateLimitedUntil = 0;
-const MIN_GAP = 600;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function queue<T>(fn: () => Promise<T>): Promise<T> {
   const run = chain.then(async () => {
-    const wait = MIN_GAP - (Date.now() - lastCall);
+    const wait = cgConfig().gap - (Date.now() - lastCall);
     if (wait > 0) await sleep(wait);
     try {
       return await fn();
@@ -37,13 +44,13 @@ async function cgFetch<T>(path: string, ttlMs: number): Promise<T> {
   const pending = inflight.get(path);
   if (pending) return pending as Promise<T>;
 
-  const key = process.env["COINGECKO_API_KEY"];
+  const cg = cgConfig();
   const headers: Record<string, string> = {
     accept: "application/json",
     // CoinGecko rejects requests without a User-Agent with a 403.
     "user-agent": "Mozilla/5.0 (compatible; TrenchView/1.0)",
   };
-  if (key) headers["x-cg-demo-api-key"] = key;
+  if (cg.key) headers[cg.header] = cg.key;
 
   const task = queue(async () => {
     let lastErr = "";
@@ -55,7 +62,7 @@ async function cgFetch<T>(path: string, ttlMs: number): Promise<T> {
       if (cooldown > 0) await sleep(cooldown);
       let res: Response;
       try {
-        res = await fetch(CG + path, { headers });
+        res = await fetch(cg.base + path, { headers });
       } catch {
         lastErr = "network";
         break;

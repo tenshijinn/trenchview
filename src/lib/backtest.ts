@@ -75,6 +75,7 @@ export type Trade = {
   exit: number | null;
   pct: number;
   stopped?: boolean;
+  tookProfit?: boolean;
 };
 
 export type BacktestStats = {
@@ -86,6 +87,7 @@ export type BacktestStats = {
   avgTrade: number;
   exposure: number;
   stopped: number;
+  tookProfit: number;
 };
 
 export type BacktestResult = {
@@ -108,6 +110,7 @@ const EMPTY: BacktestResult = {
     avgTrade: 0,
     exposure: 0,
     stopped: 0,
+    tookProfit: 0,
   },
 };
 
@@ -131,6 +134,7 @@ export function runBacktestFromSignals(
   signals: boolean[][],
   stopLoss = false,
   atrCache?: (number | null)[],
+  takeProfit = false,
 ): BacktestResult {
   const n = candles.length;
   if (n < 3 || !signals.length) return EMPTY;
@@ -151,7 +155,9 @@ export function runBacktestFromSignals(
   let stopPx = 0;
   let waitReset = false;
   let stoppedCount = 0;
-  const atrs = stopLoss ? atrCache ?? atrSeries(candles) : null;
+  let tpCount = 0;
+  let tpPx = Infinity;
+  const atrs = stopLoss || takeProfit ? atrCache ?? atrSeries(candles) : null;
   const first = candles[1].open || candles[0].close;
 
   for (let i = 1; i < n; i++) {
@@ -163,7 +169,8 @@ export function runBacktestFromSignals(
       entry = c.open;
       entryTime = c.time;
       const a = atrs?.[i - 1];
-      stopPx = a != null ? entry - a : -Infinity;
+      stopPx = stopLoss && a != null ? entry - a : -Infinity;
+      tpPx = takeProfit && a != null ? entry + a : Infinity;
     } else if (!want && inPos) {
       inPos = false;
       eq *= c.open / entry;
@@ -183,6 +190,15 @@ export function runBacktestFromSignals(
       bars++;
       eq *= px / entry;
       trades.push({ entryTime, exitTime: c.time, entry, exit: px, pct: (px / entry - 1) * 100, stopped: true });
+    }
+    if (inPos && atrs && c.high >= tpPx) {
+      const px = Math.max(c.open, tpPx);
+      inPos = false;
+      waitReset = true;
+      tpCount++;
+      bars++;
+      eq *= px / entry;
+      trades.push({ entryTime, exitTime: c.time, entry, exit: px, pct: (px / entry - 1) * 100, tookProfit: true });
     }
     if (inPos) bars++;
     const mark = inPos ? eq * (c.close / entry) : eq;
@@ -218,28 +234,31 @@ export function runBacktestFromSignals(
       avgTrade: trades.length ? trades.reduce((s, t) => s + t.pct, 0) / trades.length : 0,
       exposure: ((bars / (n - 1)) * 100) || 0,
       stopped: stoppedCount,
+      tookProfit: tpCount,
     },
   };
 }
 
-export function runBacktest(candles: Candle[], keys: string[], stopLoss = false): BacktestResult {
+export function runBacktest(candles: Candle[], keys: string[], stopLoss = false, takeProfit = false): BacktestResult {
   const used = keys.filter(isSignalKey);
   if (!used.length || candles.length < 3) return EMPTY;
   return runBacktestFromSignals(
     candles,
     used.map((k) => signalFor(k, candles)),
     stopLoss,
+    undefined,
+    takeProfit,
   );
 }
 
 export type ComboRow = { keys: string[]; stats: BacktestStats };
 
 /** Every non-empty subset of the given signal indicators, ranked by total return. */
-export function rankCombos(candles: Candle[], keys: string[], stopLoss = false): ComboRow[] {
+export function rankCombos(candles: Candle[], keys: string[], stopLoss = false, takeProfit = false): ComboRow[] {
   const used = keys.filter(isSignalKey).slice(0, 8);
   if (!used.length || candles.length < 3) return [];
   const cache = used.map((k) => signalFor(k, candles));
-  const atrs = stopLoss ? atrSeries(candles) : undefined;
+  const atrs = stopLoss || takeProfit ? atrSeries(candles) : undefined;
   const rows: ComboRow[] = [];
   for (let mask = 1; mask < 1 << used.length; mask++) {
     const sel: string[] = [];
@@ -250,7 +269,7 @@ export function rankCombos(candles: Candle[], keys: string[], stopLoss = false):
         sigs.push(cache[i]);
       }
     }
-    rows.push({ keys: sel, stats: runBacktestFromSignals(candles, sigs, stopLoss, atrs).stats });
+    rows.push({ keys: sel, stats: runBacktestFromSignals(candles, sigs, stopLoss, atrs, takeProfit).stats });
   }
   return rows.sort((a, b) => b.stats.totalReturn - a.stats.totalReturn);
 }

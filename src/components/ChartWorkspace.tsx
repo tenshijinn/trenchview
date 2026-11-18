@@ -124,6 +124,7 @@ export function ChartWorkspace({
   const [menu, setMenu] = useState<null | "ind" | "pal" | "tf">(null);
   const [backtestOpen, setBacktestOpen] = useState(false);
   const [stopLoss, setStopLoss] = useState(false);
+  const [takeProfit, setTakeProfit] = useState(false);
   const backtestRef = useRef<HTMLDivElement>(null);
   const resetZoom = () => {
     const c = chartRef.current;
@@ -513,8 +514,8 @@ export function ChartWorkspace({
   /* ---------- backtest ---------- */
   const signalKeys = useMemo(() => active.filter(isSignalKey), [active]);
   const backtest = useMemo(
-    () => (backtestOpen ? runBacktest(candles, signalKeys, stopLoss) : null),
-    [backtestOpen, candles, signalKeys, stopLoss],
+    () => (backtestOpen ? runBacktest(candles, signalKeys, stopLoss, takeProfit) : null),
+    [backtestOpen, candles, signalKeys, stopLoss, takeProfit],
   );
 
   // Runs after the indicator effect, which resets markers.
@@ -917,6 +918,8 @@ export function ChartWorkspace({
         <BacktestPanel
                 stopLoss={stopLoss}
                 onStopLossChange={setStopLoss}
+                takeProfit={takeProfit}
+                onTakeProfitChange={setTakeProfit}
           candles={candles}
           active={active}
           labels={Object.fromEntries(INDICATORS.map((i) => [i.k, i.label]))}

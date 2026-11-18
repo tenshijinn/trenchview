@@ -18,6 +18,8 @@ type Props = {
   onClose: () => void;
   stopLoss: boolean;
   onStopLossChange: (on: boolean) => void;
+  takeProfit: boolean;
+  onTakeProfitChange: (on: boolean) => void;
 };
 
 const pctText = (v: number) => (v >= 0 ? "+" : "") + v.toFixed(2) + "%";
@@ -59,13 +61,33 @@ function Curve({
   );
 }
 
-export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, onClose, stopLoss, onStopLossChange }: Props) {
+function Toggle({ label, value, onChange, title }: { label: string; value: boolean; onChange: (on: boolean) => void; title: string }) {
+  return (
+    <div className="flex items-center rounded-lg border border-border p-0.5 text-[12px] font-semibold" role="group" aria-label={label} title={title}>
+      <span className="px-2 text-muted-foreground">{label}</span>
+      {[false, true].map((on) => (
+        <button
+          key={String(on)}
+          onClick={() => onChange(on)}
+          aria-pressed={value === on}
+          className={`rounded-md px-2.5 py-1 transition-colors ${
+            value === on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {on ? "On" : "Off"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, onClose, stopLoss, onStopLossChange, takeProfit, onTakeProfitChange }: Props) {
   const [tab, setTab] = useState<"results" | "trades" | "combos">("results");
   const keys = useMemo(() => active.filter(isSignalKey), [active]);
-  const result = useMemo(() => runBacktest(candles, keys, stopLoss), [candles, keys, stopLoss]);
+  const result = useMemo(() => runBacktest(candles, keys, stopLoss, takeProfit), [candles, keys, stopLoss, takeProfit]);
   const combos = useMemo(
-    () => (tab === "combos" ? rankCombos(candles, keys, stopLoss) : []),
-    [tab, candles, keys, stopLoss],
+    () => (tab === "combos" ? rankCombos(candles, keys, stopLoss, takeProfit) : []),
+    [tab, candles, keys, stopLoss, takeProfit],
   );
   const ignored = active.filter((k) => !isSignalKey(k));
   const s = result.stats;
@@ -81,11 +103,14 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
     ...(stopLoss
       ? ([["Stopped out", `${s.stopped} / ${s.trades}`, s.stopped ? "text-down" : ""]] as [string, string, string][])
       : []),
+    ...(takeProfit
+      ? ([["Take profit hit", `${s.tookProfit} / ${s.trades}`, s.tookProfit ? "text-up" : ""]] as [string, string, string][])
+      : []),
   ];
 
   return (
     <div className="panel-frame flex max-h-[46vh] flex-col overflow-hidden">
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
         <span className="pr-1 text-sm font-bold">Backtest</span>
         {(["results", "trades", "combos"] as const).map((t) => (
           <button
@@ -99,26 +124,18 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
           </button>
         ))}
         <div className="flex-1" />
-        <div
-          className="flex items-center rounded-lg border border-border p-0.5 text-[12px] font-semibold"
-          role="group"
-          aria-label="Stop loss"
+        <Toggle
+          label="Stop Loss"
+          value={stopLoss}
+          onChange={onStopLossChange}
           title="Adds a safety exit. If the trade drops further than it normally moves (1 ATR, the Average True Range) from where you entered, it closes there instead of waiting for the indicators to turn."
-        >
-          <span className="px-2 text-muted-foreground">Stop Loss</span>
-          {[false, true].map((on) => (
-            <button
-              key={String(on)}
-              onClick={() => onStopLossChange(on)}
-              aria-pressed={stopLoss === on}
-              className={`rounded-md px-2.5 py-1 transition-colors ${
-                stopLoss === on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {on ? "On" : "Off"}
-            </button>
-          ))}
-        </div>
+        />
+        <Toggle
+          label="Take Profit"
+          value={takeProfit}
+          onChange={onTakeProfitChange}
+          title="Locks in gains early. If the trade rises by what it normally moves (1 ATR, the Average True Range) from where you entered, it sells there instead of waiting for the indicators to turn."
+        />
         <button
           onClick={onClose}
           aria-label="Close backtest"
@@ -142,6 +159,9 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
                 next candle open.
                 {stopLoss
                   ? " Stop loss is on: if a trade drops further than it normally moves (1 ATR) from entry, it closes there before the indicators turn, then waits for a fresh signal."
+                  : ""}
+                {takeProfit
+                  ? " Take profit is on: if a trade rises by 1 ATR from entry, it sells there, then waits for a fresh signal."
                   : ""}
                 {ignored.length
                   ? ` ${ignored.map((k) => labels[k] ?? k).join(", ")} ${ignored.length > 1 ? "are" : "is"} a drawing aid and not used here.`
@@ -189,8 +209,8 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
                       <td className="py-1.5 pr-3 font-mono text-xs">{fmtRatio(t.entry)}</td>
                       <td className="py-1.5 pr-3 font-mono text-xs">{t.exit ? fmtRatio(t.exit) : "—"}</td>
                       <td className={`py-1.5 font-semibold ${tone(t.pct)}`}>{pctText(t.pct)}</td>
-                      <td className={`py-1.5 text-xs font-semibold ${t.stopped ? "text-down" : "text-muted-foreground"}`}>
-                        {t.stopped ? "Stop loss" : t.exitTime ? "Signal" : "—"}
+                      <td className={`py-1.5 text-xs font-semibold ${t.stopped ? "text-down" : t.tookProfit ? "text-up" : "text-muted-foreground"}`}>
+                        {t.stopped ? "Stop loss" : t.tookProfit ? "Take profit" : t.exitTime ? "Signal" : "—"}
                       </td>
                     </tr>
                   ))}

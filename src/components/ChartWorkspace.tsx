@@ -117,7 +117,7 @@ export function ChartWorkspace({
   const [tokenB, setTokenB] = useState<Token | null>(null);
   const [tf, setTf] = useState("1d");
   const [candles, setCandles] = useState<Candle[]>([]);
-  const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "loading" | "error" | "empty">("idle");
   const [active, setActive] = useState<string[]>([]);
   const [tool, setTool] = useState<string>("cursor");
   const [drawings, setDrawings] = useState<Drawing[]>([]);
@@ -258,10 +258,11 @@ export function ChartWorkspace({
           if (c.length) {
             setCandles(c);
             setStatus("idle");
-          } else if (attempt < 5) {
-            timer = setTimeout(() => load(attempt + 1), 5000 * (attempt + 1));
+          } else if (attempt < 1) {
+            timer = setTimeout(() => load(attempt + 1), 4000);
           } else {
-            setStatus("error");
+            setCandles([]);
+            setStatus("empty");
           }
         })
         .catch(() => {
@@ -886,6 +887,8 @@ export function ChartWorkspace({
               <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-card/70 px-6 text-center text-sm text-muted-foreground">
                 {status === "loading"
                   ? `Loading ${tokenA?.symbol ?? ""} / ${tokenB?.symbol ?? ""} …`
+                  : status === "empty"
+                  ? "Not enough price history for this timeframe — try a shorter one."
                   : status === "error"
                     ? "Couldn't load this pair from either market feed. Wait a moment and retry."
                     : "Pick two tokens below to load the ratio chart."}

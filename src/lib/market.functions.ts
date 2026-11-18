@@ -409,7 +409,7 @@ async function refreshSeries(id: string, days: string): Promise<void> {
       );
       const cmcId = mapped.data?.[0]?.id;
       if (!cmcId) throw coinGeckoError;
-      const dayCount = days === "max" ? 3650 : Math.max(1, Number(days));
+      const dayCount = Math.min(365, days === "max" ? 365 : Math.max(1, Number(days)));
       const end = new Date();
       const start = new Date(end.getTime() - dayCount * 86_400_000);
       const interval = dayCount <= 1 ? "5m" : dayCount <= 90 ? "1h" : "daily";

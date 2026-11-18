@@ -44,8 +44,8 @@ export const TIMEFRAMES: Timeframe[] = [
   { k: "4h", label: "4H", days: 30, bucket: 14400 },
   { k: "12h", label: "12H", days: 90, bucket: 43200 },
   { k: "1d", label: "1D", days: 365, bucket: 86400 },
-  { k: "1w", label: "1W", days: "max", bucket: 604800 },
-  { k: "1M", label: "1M", days: "max", bucket: 2592000 },
+  { k: "1w", label: "1W", days: 730, bucket: 604800 },
+  { k: "1M", label: "1M", days: 730, bucket: 2592000 },
 ];
 
 export const TF_WORDS: Record<string, string> = {

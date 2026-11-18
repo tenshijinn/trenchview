@@ -198,6 +198,20 @@ function McpSetupDialog({ member }: { member: boolean }) {
                   <span>Complete the TrenchView sign-in and approval window opened by your client.</span>
                 </StepList>
                 <CopyRow value={mcpUrl} />
+                <div className="rounded-xl border border-border bg-panel p-3 text-xs">
+                  <p className="mb-2 font-semibold">Hermes and other self-hosted agents</p>
+                  <p className="mb-2 text-muted-foreground">
+                    Don't paste the address into chat — add it as an MCP server in the agent's config, then
+                    restart it and approve the TrenchView sign-in when prompted. Example:
+                  </p>
+                  <pre className="overflow-x-auto rounded-lg bg-background p-2 font-mono text-[11px] leading-relaxed">{`mcp_servers:
+  trenchview:
+    url: ${mcpUrl}
+    auth: oauth`}</pre>
+                  <p className="mt-2 text-muted-foreground">
+                    Transport: Streamable HTTP. Auth: OAuth 2.1 with your TrenchView account.
+                  </p>
+                </div>
               </TabsContent>
             </Tabs>
           )}

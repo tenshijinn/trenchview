@@ -74,6 +74,7 @@ export type Trade = {
   entry: number;
   exit: number | null;
   pct: number;
+  stopped?: boolean;
 };
 
 export type BacktestStats = {
@@ -84,6 +85,7 @@ export type BacktestStats = {
   maxDrawdown: number;
   avgTrade: number;
   exposure: number;
+  stopped: number;
 };
 
 export type BacktestResult = {
@@ -105,13 +107,30 @@ const EMPTY: BacktestResult = {
     maxDrawdown: 0,
     avgTrade: 0,
     exposure: 0,
+    stopped: 0,
   },
 };
 
-/** Long-only, full position, entry/exit at the next bar's open. */
+/** ATR(14) on the given candles (EMA of true range). */
+export function atrSeries(candles: Candle[], p = 14): (number | null)[] {
+  const tr = candles.map((c, i) =>
+    i === 0
+      ? c.high - c.low
+      : Math.max(c.high - c.low, Math.abs(c.high - candles[i - 1].close), Math.abs(c.low - candles[i - 1].close)),
+  );
+  return ema(tr, p);
+}
+
+/**
+ * Long-only, full position, entry/exit at the next bar's open.
+ * With `stopLoss`, a fixed stop at entry - 1x ATR overrides the indicator exit;
+ * after a stop the strategy waits for the signal to reset before re-entering.
+ */
 export function runBacktestFromSignals(
   candles: Candle[],
   signals: boolean[][],
+  stopLoss = false,
+  atrCache?: (number | null)[],
 ): BacktestResult {
   const n = candles.length;
   if (n < 3 || !signals.length) return EMPTY;
@@ -129,15 +148,22 @@ export function runBacktestFromSignals(
   let entry = 0;
   let entryTime = 0;
   let bars = 0;
+  let stopPx = 0;
+  let waitReset = false;
+  let stoppedCount = 0;
+  const atrs = stopLoss ? atrCache ?? atrSeries(candles) : null;
   const first = candles[1].open || candles[0].close;
 
   for (let i = 1; i < n; i++) {
     const c = candles[i];
     const want = combined[i - 1];
-    if (want && !inPos) {
+    if (!want) waitReset = false;
+    if (want && !inPos && !waitReset) {
       inPos = true;
       entry = c.open;
       entryTime = c.time;
+      const a = atrs?.[i - 1];
+      stopPx = a != null ? entry - a : -Infinity;
     } else if (!want && inPos) {
       inPos = false;
       eq *= c.open / entry;
@@ -148,6 +174,15 @@ export function runBacktestFromSignals(
         exit: c.open,
         pct: (c.open / entry - 1) * 100,
       });
+    }
+    if (inPos && atrs && c.low <= stopPx) {
+      const px = Math.min(c.open, stopPx);
+      inPos = false;
+      waitReset = true;
+      stoppedCount++;
+      bars++;
+      eq *= px / entry;
+      trades.push({ entryTime, exitTime: c.time, entry, exit: px, pct: (px / entry - 1) * 100, stopped: true });
     }
     if (inPos) bars++;
     const mark = inPos ? eq * (c.close / entry) : eq;
@@ -182,26 +217,29 @@ export function runBacktestFromSignals(
       maxDrawdown: maxDd * 100,
       avgTrade: trades.length ? trades.reduce((s, t) => s + t.pct, 0) / trades.length : 0,
       exposure: ((bars / (n - 1)) * 100) || 0,
+      stopped: stoppedCount,
     },
   };
 }
 
-export function runBacktest(candles: Candle[], keys: string[]): BacktestResult {
+export function runBacktest(candles: Candle[], keys: string[], stopLoss = false): BacktestResult {
   const used = keys.filter(isSignalKey);
   if (!used.length || candles.length < 3) return EMPTY;
   return runBacktestFromSignals(
     candles,
     used.map((k) => signalFor(k, candles)),
+    stopLoss,
   );
 }
 
 export type ComboRow = { keys: string[]; stats: BacktestStats };
 
 /** Every non-empty subset of the given signal indicators, ranked by total return. */
-export function rankCombos(candles: Candle[], keys: string[]): ComboRow[] {
+export function rankCombos(candles: Candle[], keys: string[], stopLoss = false): ComboRow[] {
   const used = keys.filter(isSignalKey).slice(0, 8);
   if (!used.length || candles.length < 3) return [];
   const cache = used.map((k) => signalFor(k, candles));
+  const atrs = stopLoss ? atrSeries(candles) : undefined;
   const rows: ComboRow[] = [];
   for (let mask = 1; mask < 1 << used.length; mask++) {
     const sel: string[] = [];
@@ -212,7 +250,7 @@ export function rankCombos(candles: Candle[], keys: string[]): ComboRow[] {
         sigs.push(cache[i]);
       }
     }
-    rows.push({ keys: sel, stats: runBacktestFromSignals(candles, sigs).stats });
+    rows.push({ keys: sel, stats: runBacktestFromSignals(candles, sigs, stopLoss, atrs).stats });
   }
   return rows.sort((a, b) => b.stats.totalReturn - a.stats.totalReturn);
 }

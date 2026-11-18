@@ -123,6 +123,7 @@ export function ChartWorkspace({
   const [drawings, setDrawings] = useState<Drawing[]>([]);
   const [menu, setMenu] = useState<null | "ind" | "pal" | "tf">(null);
   const [backtestOpen, setBacktestOpen] = useState(false);
+  const [stopLoss, setStopLoss] = useState(false);
   const backtestRef = useRef<HTMLDivElement>(null);
   const resetZoom = () => {
     const c = chartRef.current;
@@ -512,8 +513,8 @@ export function ChartWorkspace({
   /* ---------- backtest ---------- */
   const signalKeys = useMemo(() => active.filter(isSignalKey), [active]);
   const backtest = useMemo(
-    () => (backtestOpen ? runBacktest(candles, signalKeys) : null),
-    [backtestOpen, candles, signalKeys],
+    () => (backtestOpen ? runBacktest(candles, signalKeys, stopLoss) : null),
+    [backtestOpen, candles, signalKeys, stopLoss],
   );
 
   // Runs after the indicator effect, which resets markers.
@@ -914,6 +915,8 @@ export function ChartWorkspace({
       {backtestOpen ? (
         <div ref={backtestRef} className="scroll-mt-4">
         <BacktestPanel
+                stopLoss={stopLoss}
+                onStopLossChange={setStopLoss}
           candles={candles}
           active={active}
           labels={Object.fromEntries(INDICATORS.map((i) => [i.k, i.label]))}

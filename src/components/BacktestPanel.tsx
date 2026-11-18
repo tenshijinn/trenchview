@@ -16,6 +16,8 @@ type Props = {
   colors: { up: string; down: string; line: string };
   onApplyCombo: (keys: string[]) => void;
   onClose: () => void;
+  stopLoss: boolean;
+  onStopLossChange: (on: boolean) => void;
 };
 
 const pctText = (v: number) => (v >= 0 ? "+" : "") + v.toFixed(2) + "%";
@@ -57,13 +59,13 @@ function Curve({
   );
 }
 
-export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, onClose }: Props) {
+export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, onClose, stopLoss, onStopLossChange }: Props) {
   const [tab, setTab] = useState<"results" | "trades" | "combos">("results");
   const keys = useMemo(() => active.filter(isSignalKey), [active]);
-  const result = useMemo(() => runBacktest(candles, keys), [candles, keys]);
+  const result = useMemo(() => runBacktest(candles, keys, stopLoss), [candles, keys, stopLoss]);
   const combos = useMemo(
-    () => (tab === "combos" ? rankCombos(candles, keys) : []),
-    [tab, candles, keys],
+    () => (tab === "combos" ? rankCombos(candles, keys, stopLoss) : []),
+    [tab, candles, keys, stopLoss],
   );
   const ignored = active.filter((k) => !isSignalKey(k));
   const s = result.stats;
@@ -76,6 +78,9 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
     ["Max drawdown", "-" + s.maxDrawdown.toFixed(2) + "%", "text-down"],
     ["Avg trade", pctText(s.avgTrade), tone(s.avgTrade)],
     ["Time in market", s.exposure.toFixed(0) + "%", ""],
+    ...(stopLoss
+      ? ([["Stopped out", `${s.stopped} / ${s.trades}`, s.stopped ? "text-down" : ""]] as [string, string, string][])
+      : []),
   ];
 
   return (
@@ -94,6 +99,21 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
           </button>
         ))}
         <div className="flex-1" />
+        <div className="flex items-center rounded-lg border border-border p-0.5 text-[12px] font-semibold" role="group" aria-label="Stop loss">
+          <span className="px-2 text-muted-foreground">Stop</span>
+          {[false, true].map((on) => (
+            <button
+              key={String(on)}
+              onClick={() => onStopLossChange(on)}
+              aria-pressed={stopLoss === on}
+              className={`rounded-md px-2.5 py-1 transition-colors ${
+                stopLoss === on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {on ? "1x ATR" : "Off"}
+            </button>
+          ))}
+        </div>
         <button
           onClick={onClose}
           aria-label="Close backtest"
@@ -115,6 +135,9 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
               <p className="text-xs text-muted-foreground">
                 Long while {keys.map((k) => SIGNAL_RULES[k]).join(" and ")}. Entries and exits at the
                 next candle open.
+                {stopLoss
+                  ? " Stop loss: fixed at entry minus 1x ATR(14); if hit, it exits before the indicator does, then waits for a fresh signal."
+                  : ""}
                 {ignored.length
                   ? ` ${ignored.map((k) => labels[k] ?? k).join(", ")} ${ignored.length > 1 ? "are" : "is"} a drawing aid and not used here.`
                   : ""}
@@ -147,7 +170,8 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
                     <th className="py-1.5 pr-3 font-semibold">Exit</th>
                     <th className="py-1.5 pr-3 font-semibold">In</th>
                     <th className="py-1.5 pr-3 font-semibold">Out</th>
-                    <th className="py-1.5 font-semibold">Result</th>
+                    <th className="py-1.5 pr-3 font-semibold">Result</th>
+                    <th className="py-1.5 font-semibold">Exit by</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -160,6 +184,9 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
                       <td className="py-1.5 pr-3 font-mono text-xs">{fmtRatio(t.entry)}</td>
                       <td className="py-1.5 pr-3 font-mono text-xs">{t.exit ? fmtRatio(t.exit) : "—"}</td>
                       <td className={`py-1.5 font-semibold ${tone(t.pct)}`}>{pctText(t.pct)}</td>
+                      <td className={`py-1.5 text-xs font-semibold ${t.stopped ? "text-down" : "text-muted-foreground"}`}>
+                        {t.stopped ? "Stop loss" : t.exitTime ? "Signal" : "—"}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

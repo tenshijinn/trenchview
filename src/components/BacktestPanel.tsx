@@ -99,8 +99,13 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
           </button>
         ))}
         <div className="flex-1" />
-        <div className="flex items-center rounded-lg border border-border p-0.5 text-[12px] font-semibold" role="group" aria-label="Stop loss">
-          <span className="px-2 text-muted-foreground">Stop</span>
+        <div
+          className="flex items-center rounded-lg border border-border p-0.5 text-[12px] font-semibold"
+          role="group"
+          aria-label="Stop loss"
+          title="Adds a safety exit. If the trade drops further than it normally moves (1 ATR, the Average True Range) from where you entered, it closes there instead of waiting for the indicators to turn."
+        >
+          <span className="px-2 text-muted-foreground">Stop Loss</span>
           {[false, true].map((on) => (
             <button
               key={String(on)}
@@ -110,7 +115,7 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
                 stopLoss === on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {on ? "1x ATR" : "Off"}
+              {on ? "On" : "Off"}
             </button>
           ))}
         </div>
@@ -136,7 +141,7 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
                 Long while {keys.map((k) => SIGNAL_RULES[k]).join(" and ")}. Entries and exits at the
                 next candle open.
                 {stopLoss
-                  ? " Stop loss: fixed at entry minus 1x ATR(14); if hit, it exits before the indicator does, then waits for a fresh signal."
+                  ? " Stop loss is on: if a trade drops further than it normally moves (1 ATR) from entry, it closes there before the indicators turn, then waits for a fresh signal."
                   : ""}
                 {ignored.length
                   ? ` ${ignored.map((k) => labels[k] ?? k).join(", ")} ${ignored.length > 1 ? "are" : "is"} a drawing aid and not used here.`

@@ -118,6 +118,7 @@ export function McpConnectButton({ member }: { member: boolean }) {
 
 function McpSetupDialog({ member }: { member: boolean }) {
   const mcpUrl = useMcpUrl();
+  const infoUrl = mcpUrl.replace(/\/mcp$/, "/mcp-info");
   const claudeDeepLink = `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent(CONNECTOR_NAME)}&connectorUrl=${encodeURIComponent(mcpUrl)}`;
 
   return (
@@ -209,7 +210,10 @@ function McpSetupDialog({ member }: { member: boolean }) {
     url: ${mcpUrl}
     auth: oauth`}</pre>
                   <p className="mt-2 text-muted-foreground">
-                    Transport: Streamable HTTP. Auth: OAuth 2.1 with your TrenchView account.
+                    Transport: Streamable HTTP. Auth: OAuth 2.1 with your TrenchView account. A machine-readable
+                    overview of the server (tools and connection steps) is at{" "}
+                    <code className="text-foreground">{infoUrl}</code> — share that with an
+                    agent instead of the bare connection address.
                   </p>
                 </div>
               </TabsContent>

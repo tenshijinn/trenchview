@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as McpRouteImport } from './routes/mcp'
+import { Route as McpInfoRouteImport } from './routes/mcp-info'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
@@ -39,6 +40,11 @@ const AppRoute = AppRouteImport.update({
 const McpRoute = McpRouteImport.update({
   id: '/mcp',
   path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpInfoRoute = McpInfoRouteImport.update({
+  id: '/mcp-info',
+  path: '/mcp-info',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PricingRoute = PricingRouteImport.update({
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRoute
   '/mcp': typeof McpRoute
+  '/mcp-info': typeof McpInfoRoute
   '/pricing': typeof PricingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/app': typeof AppRoute
   '/mcp': typeof McpRoute
+  '/mcp-info': typeof McpInfoRoute
   '/pricing': typeof PricingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -117,6 +125,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/app': typeof AppRoute
   '/mcp': typeof McpRoute
+  '/mcp-info': typeof McpInfoRoute
   '/pricing': typeof PricingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -132,6 +141,7 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/mcp'
+    | '/mcp-info'
     | '/pricing'
     | '/sitemap.xml'
     | '/.well-known/oauth-protected-resource'
@@ -145,6 +155,7 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/mcp'
+    | '/mcp-info'
     | '/pricing'
     | '/sitemap.xml'
     | '/.well-known/oauth-protected-resource'
@@ -159,6 +170,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/app'
     | '/mcp'
+    | '/mcp-info'
     | '/pricing'
     | '/sitemap.xml'
     | '/.well-known/oauth-protected-resource'
@@ -174,6 +186,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AppRoute: typeof AppRoute
   McpRoute: typeof McpRoute
+  McpInfoRoute: typeof McpInfoRoute
   PricingRoute: typeof PricingRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -211,6 +224,13 @@ declare module '@tanstack/react-router' {
       path: '/mcp'
       fullPath: '/mcp'
       preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp-info': {
+      id: '/mcp-info'
+      path: '/mcp-info'
+      fullPath: '/mcp-info'
+      preLoaderRoute: typeof McpInfoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pricing': {
@@ -288,6 +308,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AppRoute: AppRoute,
   McpRoute: McpRoute,
+  McpInfoRoute: McpInfoRoute,
   PricingRoute: PricingRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:

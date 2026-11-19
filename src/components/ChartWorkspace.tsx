@@ -889,7 +889,7 @@ export function ChartWorkspace({
         </div>
 
         <div className="flex min-h-0 flex-1">
-          <div className="flex w-[52px] flex-col items-center gap-1 border-r border-border bg-panel py-2.5">
+          <div className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-r border-border bg-panel py-2.5">
             {TOOLS.map(({ k, label, Icon }) => (
               <button
                 key={k}
@@ -932,7 +932,7 @@ export function ChartWorkspace({
             </button>
           </div>
 
-          <div className="relative flex min-h-0 flex-1 flex-col">
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="pointer-events-none absolute inset-0 z-[1] flex min-h-0 items-center justify-center overflow-hidden" aria-hidden="true">
               <img
                 src={dark ? darkWatermarkAsset.url : lightWatermarkAsset.url}

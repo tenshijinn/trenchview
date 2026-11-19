@@ -25,9 +25,9 @@ export function WatchlistDock({
     `${w.symbol_a}/${w.symbol_b}`.toLowerCase().includes(q.trim().toLowerCase()),
   );
   return (
-    <div className="flex border-l border-border bg-panel">
+    <div className="flex shrink-0 border-l border-border bg-panel">
       {open ? (
-        <div className="flex w-[260px] flex-col">
+        <div className="flex w-[180px] shrink-0 flex-col sm:w-[260px]">
           <div className="flex items-center justify-between border-b border-border px-3 py-2.5">
             <span className="flex items-center gap-1.5 text-sm font-semibold">
               <Star className="h-4 w-4 fill-primary text-primary" /> Watchlist
@@ -88,7 +88,7 @@ export function WatchlistDock({
           )}
         </div>
       ) : (
-        <button onClick={onToggle} title="Watchlist" aria-label="Open watchlist" className="flex w-10 flex-col items-center gap-2 py-3 text-muted-foreground hover:text-foreground">
+        <button onClick={onToggle} title="Watchlist" aria-label="Open watchlist" className="flex w-10 shrink-0 flex-col items-center gap-2 py-3 text-muted-foreground hover:text-foreground">
           <Star className="h-[18px] w-[18px]" />
           <span className="text-[10px] font-semibold [writing-mode:vertical-rl]">Watchlist</span>
         </button>

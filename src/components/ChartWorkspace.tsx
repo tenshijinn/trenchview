@@ -978,27 +978,6 @@ export function ChartWorkspace({
         </div>
       </div>
 
-      {backtestOpen ? (
-        <div ref={backtestRef} className="scroll-mt-4">
-        <BacktestPanel
-                stopLoss={stopLoss}
-                onStopLossChange={setStopLoss}
-                takeProfit={takeProfit}
-                onTakeProfitChange={setTakeProfit}
-          candles={candles}
-          active={active}
-          labels={Object.fromEntries(INDICATORS.map((i) => [i.k, i.label]))}
-          colors={paletteFor(palette)}
-          onApplyCombo={(keys) =>
-            setActive((a) => [...keys, ...a.filter((k) => !isSignalKey(k))])
-          }
-          onClose={() => setBacktestOpen(false)}
-        />
-        </div>
-      ) : null}
-
-
-
       <div className="flex flex-wrap items-center gap-2.5 px-2 pb-2">
         <TokenPicker
           label="Token A"
@@ -1170,6 +1149,25 @@ export function ChartWorkspace({
           </Popover>
         </div>
       </div>
+
+      {backtestOpen ? (
+        <div ref={backtestRef} className="scroll-mt-4">
+        <BacktestPanel
+                stopLoss={stopLoss}
+                onStopLossChange={setStopLoss}
+                takeProfit={takeProfit}
+                onTakeProfitChange={setTakeProfit}
+          candles={candles}
+          active={active}
+          labels={Object.fromEntries(INDICATORS.map((i) => [i.k, i.label]))}
+          colors={paletteFor(palette)}
+          onApplyCombo={(keys) =>
+            setActive((a) => [...keys, ...a.filter((k) => !isSignalKey(k))])
+          }
+          onClose={() => setBacktestOpen(false)}
+        />
+        </div>
+      ) : null}
     </div>
   );
 }

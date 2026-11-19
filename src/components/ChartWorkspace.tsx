@@ -19,6 +19,7 @@ import {
   FlaskConical,
   RotateCcw,
   Star,
+  ArrowDown,
 } from "lucide-react";
 import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
@@ -875,17 +876,6 @@ export function ChartWorkspace({
               <Star className={`h-[18px] w-[18px] ${saved ? "fill-primary text-primary" : ""}`} />
             </button>
           </div>
-          {backtestOpen && backtest ? (
-            <button
-              onClick={() =>
-                backtestRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-              }
-              className="see-backtest flex shrink-0 items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-semibold shadow-panel"
-            >
-              <FlaskConical className="h-3.5 w-3.5" />
-              See Backtest
-            </button>
-          ) : null}
         </div>
 
         <div className="flex min-h-0 flex-1">
@@ -1105,6 +1095,18 @@ export function ChartWorkspace({
             Backtest
           </button>
         </div>
+
+        {backtestOpen ? (
+          <button
+            onClick={() =>
+              backtestRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+            }
+            className="see-backtest flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold"
+          >
+            See Backtest
+            <ArrowDown className="h-4 w-4" />
+          </button>
+        ) : null}
 
         <div className="relative">
           <button

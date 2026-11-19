@@ -10,7 +10,7 @@ export const SIGNAL_RULES: Record<string, string> = {
   sma: "Price above SMA 200",
   bb: "Reclaimed lower band, out above upper band",
   supertrend: "Supertrend pointing up",
-  vwap: "Price above VWAP",
+  vwap: "Reclaimed lower VWAP band, out at VWAP centre",
   rsi: "RSI 14 above 50",
   macd: "MACD histogram positive",
   adx: "+DI above -DI and ADX above 20",
@@ -51,8 +51,13 @@ export function signalFor(key: string, candles: Candle[]): boolean[] {
     const { dir } = supertrend(highs, lows, closes, 10, 3);
     for (let i = 0; i < n; i++) out[i] = dir[i] === 1;
   } else if (key === "vwap") {
-    const { v } = vwapBands(highs, lows, closes, vols, 2);
-    for (let i = 0; i < n; i++) out[i] = v[i] != null && closes[i] > v[i];
+    const { v, dn } = vwapBands(highs, lows, closes, vols, 2);
+    let long = false;
+    for (let i = 1; i < n; i++) {
+      if (long && closes[i] >= v[i]) long = false;
+      else if (!long && closes[i] > dn[i] && closes[i - 1] <= dn[i - 1] && closes[i] < v[i]) long = true;
+      out[i] = long;
+    }
   } else if (key === "rsi") {
     const r = rsi(closes, 14);
     for (let i = 0; i < n; i++) out[i] = r[i] != null && r[i] > 50;

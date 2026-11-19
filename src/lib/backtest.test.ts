@@ -20,3 +20,13 @@ test("ATR take profit exits at entry + 1 ATR", () => {
   expect(r.trades[0]!.pct).toBeGreaterThan(0);
   expect(r.trades[0]!.pct).toBeLessThan(10);
 });
+
+import { signalFor } from "./backtest";
+test("VWAP buys lower-band reclaim, closes at centre", () => {
+  const closes = [100,100,100,100,100,100,100,100,80,95,99,105,106];
+  const c = closes.map((x,i)=>({time:i,open:x,high:x,low:x,close:x,volume:1}));
+  const s = signalFor("vwap", c as any);
+  expect(s.slice(0,9).some(Boolean)).toBe(false);
+  expect(s[9]).toBe(true);
+  expect(s[11]).toBe(false);
+});

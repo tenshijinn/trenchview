@@ -54,7 +54,7 @@ function Landing() {
           <img src={homeLogoAsset.url} alt="TrenchView" width={300} height={60} className="h-[48px] w-auto max-w-[60vw] object-contain object-left" />
         </a>
         <nav className="tv-nav" aria-label="Main">
-          <a href="#">DOCS</a>
+          <a href="/docs">DOCS</a>
           <a className="tv-cta" href={appHref}>LAUNCH CHARTS</a>
         </nav>
       </header>
@@ -73,7 +73,7 @@ function Landing() {
         </p>
         <div className="tv-actions">
           <a className="tv-btn" href={appHref}>Discover Trenches</a>
-          <a className="tv-link" href="#">Read the docs ↗</a>
+          <a className="tv-link" href="/docs">Read the docs ↗</a>
         </div>
       </section>
 

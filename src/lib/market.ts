@@ -137,7 +137,12 @@ export function cachedMarket(): MarketCache {
   try {
     const raw = localStorage.getItem(UNIVERSE_KEY);
     if (!raw) return { gainers: [], rest: [] };
-    const c = JSON.parse(raw) as { gainers?: Token[]; rest?: Token[] };
+    const c = JSON.parse(raw) as { ts?: number; gainers?: Token[]; rest?: Token[] };
+    // Stale lists show yesterday's gainers as defaults, so drop them after 15 minutes.
+    if (!c.ts || Date.now() - c.ts > 15 * 60 * 1000) {
+      localStorage.removeItem(UNIVERSE_KEY);
+      return { gainers: [], rest: [] };
+    }
     return { gainers: c.gainers ?? [], rest: c.rest ?? [] };
   } catch {
     return { gainers: [], rest: [] };

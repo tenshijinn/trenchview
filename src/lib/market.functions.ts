@@ -321,12 +321,17 @@ export const getMarketTokens = createServerFn({ method: "GET" }).handler(
   async (): Promise<MarketTokens> => {
     const db = await readDb();
     const read = async () => {
-      const { data } = await db
-        .from("market_tokens")
-        .select("id,symbol,name,image,chg_24h,total_volume,market_cap,rank,updated_at")
-        .order("market_cap", { ascending: false, nullsFirst: false })
-        .limit(600);
-      return (data ?? []) as (TokenRow & { updated_at: string })[];
+      const cols = "id,symbol,name,image,chg_24h,total_volume,market_cap,rank,updated_at";
+      // Ranked gainers are read separately so low-cap runners aren't cut by the market-cap limit.
+      const [ranked, top] = await Promise.all([
+        db.from("market_tokens").select(cols).not("rank", "is", null).order("rank").limit(300),
+        db.from("market_tokens").select(cols)
+          .order("market_cap", { ascending: false, nullsFirst: false }).limit(600),
+      ]);
+      const seen = new Set<string>();
+      return [...(ranked.data ?? []), ...(top.data ?? [])].filter((r) =>
+        seen.has(r.id) ? false : (seen.add(r.id), true),
+      ) as (TokenRow & { updated_at: string })[];
     };
 
     let rows = await read();

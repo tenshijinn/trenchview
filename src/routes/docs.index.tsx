@@ -14,5 +14,5 @@ export const Route = createFileRoute("/docs/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: () => <DocsArticle doc={DOCS[0]} />,
+  component: () => <DocsArticle doc={DOCS[0]!} />,
 });

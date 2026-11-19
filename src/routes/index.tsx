@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import videoAsset from "@/assets/tokens-bg-video-web.webm.asset.json";
-import homeLogoAsset from "@/assets/trenchorsview-home-logo.png.asset.json";
+import homeLogoAsset from "@/assets/trenchview-home-logo-transparent.png.asset.json";
 import { getTopGainerPair, type TrendingPair } from "@/lib/market.functions";
 
 export const Route = createFileRoute("/")({
@@ -54,7 +54,7 @@ function Landing() {
           <img src={homeLogoAsset.url} alt="TrenchView" width={300} height={60} className="h-[48px] w-auto max-w-[60vw] object-contain object-left" />
         </a>
         <nav className="tv-nav" aria-label="Main">
-          <a href="/mcp-info">DOCS</a>
+          <a href="#">DOCS</a>
           <a className="tv-cta" href={appHref}>LAUNCH CHARTS</a>
         </nav>
       </header>
@@ -73,7 +73,7 @@ function Landing() {
         </p>
         <div className="tv-actions">
           <a className="tv-btn" href={appHref}>Discover Trenches</a>
-          <a className="tv-link" href="/mcp-info">Read the docs ↗</a>
+          <a className="tv-link" href="#">Read the docs ↗</a>
         </div>
       </section>
 

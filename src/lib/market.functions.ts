@@ -307,6 +307,8 @@ async function refreshTokens(): Promise<void> {
       })),
       { onConflict: "id" },
     );
+    // Rows missing from this fetch keep old ranks otherwise and stay "trending" forever.
+    await db.from("market_tokens").update({ rank: null }).lt("updated_at", now).not("rank", "is", null);
   })()
     .catch((e) => console.error("token refresh failed", e))
     .finally(() => {

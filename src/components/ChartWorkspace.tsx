@@ -18,12 +18,17 @@ import {
   Undo2,
   FlaskConical,
   RotateCcw,
+  Star,
 } from "lucide-react";
 import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
 import { AccountButton } from "./AccountButton";
 import { McpConnectButton } from "./McpSetupDialog";
 import { BacktestPanel } from "./BacktestPanel";
+import { WatchlistDock } from "./WatchlistDock";
+import { listWatchlist, addWatch, removeWatch, type WatchItem } from "@/lib/watchlist.functions";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
 import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
 import { cachedMarket, storeMarket, TF_WORDS, TIMEFRAMES, type Token } from "@/lib/market";
 import { getMarketTokens, getRatioCandles } from "@/lib/market.functions";
@@ -115,6 +120,18 @@ export function ChartWorkspace({
   const [hideBridged, setHideBridged] = useState(true);
   const [tokenA, setTokenA] = useState<Token | null>(null);
   const [tokenB, setTokenB] = useState<Token | null>(null);
+  const { user } = useAuth();
+  const [watch, setWatch] = useState<WatchItem[]>([]);
+  const [dockOpen, setDockOpen] = useState(false);
+  const loadWatch = useCallback(() => {
+    if (!user) return setWatch([]);
+    listWatchlist().then((r) => setWatch(r.items)).catch(() => {});
+  }, [user]);
+  useEffect(() => { loadWatch(); }, [loadWatch, member]);
+  useEffect(() => {
+    const t = setTimeout(() => window.dispatchEvent(new Event("resize")), 50);
+    return () => clearTimeout(t);
+  }, [dockOpen]);
   const [tf, setTf] = useState("1d");
   const [candles, setCandles] = useState<Candle[]>([]);
   const [status, setStatus] = useState<"idle" | "loading" | "error" | "empty">("idle");
@@ -776,6 +793,35 @@ export function ChartWorkspace({
   const prev = candles.length >= 2 ? candles[candles.length - 2] : candles[0];
   const pct = last && prev ? ((last.close - prev.close) / prev.close) * 100 : null;
 
+  const saved = tokenA && tokenB
+    ? watch.find((w) => w.token_a === tokenA.id && w.token_b === tokenB.id)
+    : undefined;
+  const toggleStar = async () => {
+    if (!tokenA || !tokenB) return;
+    if (!member) { setDockOpen(true); return; }
+    try {
+      if (saved) {
+        await removeWatch({ data: { id: saved.id } });
+      } else {
+        if (watch.length >= 50) {
+          toast.error("Watchlist limit reached (50 pairs). Remove a pair to add a new one.");
+          return;
+        }
+        await addWatch({ data: { token_a: tokenA.id, token_b: tokenB.id, symbol_a: tokenA.symbol, symbol_b: tokenB.symbol } });
+        toast.success(`${tokenA.symbol} / ${tokenB.symbol} saved to your watchlist`);
+      }
+      loadWatch();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't update watchlist");
+    }
+  };
+  const pickWatch = (w: WatchItem) => {
+    const find = (id: string, sym: string) =>
+      universe.find((t) => t.id === id) ?? ({ id, symbol: sym, name: sym, image: "", chg: null, remote: true } as Token);
+    setTokenA(find(w.token_a, w.symbol_a));
+    setTokenB(find(w.token_b, w.symbol_b));
+  };
+
   return (
     <div className="flex min-h-screen flex-col gap-3 p-3 sm:p-4">
       <header className="flex flex-wrap items-center justify-between gap-3 px-2">
@@ -815,9 +861,19 @@ export function ChartWorkspace({
 
       <div className="panel-frame relative flex min-h-[62vh] flex-1 flex-col overflow-hidden">
         <div className="flex items-center justify-between gap-3 px-5 pb-1.5 pt-3.5">
-          <div className="text-lg font-bold">
-            {tokenA?.symbol ?? "Token A"} <span className="text-muted-foreground">:</span>{" "}
-            {tokenB?.symbol ?? "Token B"}
+          <div className="flex items-center gap-2 text-lg font-bold">
+            <span>
+              {tokenA?.symbol ?? "Token A"} <span className="text-muted-foreground">:</span>{" "}
+              {tokenB?.symbol ?? "Token B"}
+            </span>
+            <button
+              onClick={toggleStar}
+              title={saved ? "Remove from watchlist" : "Save to watchlist"}
+              aria-label={saved ? "Remove from watchlist" : "Save to watchlist"}
+              className="text-muted-foreground transition-colors hover:text-primary"
+            >
+              <Star className={`h-[18px] w-[18px] ${saved ? "fill-primary text-primary" : ""}`} />
+            </button>
           </div>
           {backtestOpen && backtest ? (
             <button
@@ -910,6 +966,15 @@ export function ChartWorkspace({
               </div>
             ) : null}
           </div>
+          <WatchlistDock
+            open={dockOpen}
+            onToggle={() => setDockOpen((o) => !o)}
+            member={member}
+            signedIn={!!user}
+            items={watch}
+            onPick={pickWatch}
+            onRemove={async (id) => { await removeWatch({ data: { id } }).catch(() => {}); loadWatch(); }}
+          />
         </div>
       </div>
 

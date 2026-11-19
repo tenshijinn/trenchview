@@ -286,6 +286,36 @@ export type Database = {
         }
         Relationships: []
       }
+      watchlist: {
+        Row: {
+          created_at: string
+          id: string
+          symbol_a: string
+          symbol_b: string
+          token_a: string
+          token_b: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          symbol_a?: string
+          symbol_b?: string
+          token_a: string
+          token_b: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          symbol_a?: string
+          symbol_b?: string
+          token_a?: string
+          token_b?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

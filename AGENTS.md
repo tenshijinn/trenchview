@@ -14,3 +14,5 @@
 - Persist verified X publication timestamps and preceding five-minute price samples; never invent an entry quote when fine-grained history is missing.
 - Chart sharing captures the rendered chart and expanded call overlays in the browser, because native server image tools are unavailable.
 - Load the global Community feed separately from pair-specific overlays; its visibility switch controls chart overlays only, and call PnL always uses the recorded A/B ratio.
+
+- Keep chart posting and existing-post import in the tabbed share dialog; the Community dock is a feed and overlay visibility control, so posting forms do not consume its height.

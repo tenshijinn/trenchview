@@ -1046,12 +1046,11 @@ export function ChartWorkspace({
             onRemove={async (id) => { await removeWatch({ data: { id } }).catch(() => {}); loadWatch(); }}
             tab={dockTab}
             onTabChange={setDockTab}
-            community={<CommunityPanel a={tokenA?.id ?? ""} b={tokenB?.id ?? ""} symbolA={tokenA?.symbol ?? ""} symbolB={tokenB?.symbol ?? ""} member={member} userId={user?.id}
+            community={<CommunityPanel a={tokenA?.id ?? ""} b={tokenB?.id ?? ""} userId={user?.id}
               calls={community.feedEntries} followed={community.followed} showCommunity={showCommunity} onShowCommunity={value => { setShowCommunity(value); setFocusedCall(null); setSelectedCall(null); }}
-              account={community.account.data} accountError={community.account.data?.error ?? ""} accountLoading={community.account.isLoading}
               current={status === "idle" ? last?.close : undefined} loading={community.feed.isLoading} error={community.feed.isError}
               more={community.feed.hasNextPage} loadingMore={community.feed.isFetchingNextPage} onMore={() => { void community.feed.fetchNextPage(); }}
-              onRefresh={community.refresh} onAccountRefresh={() => community.account.refetch()} onShare={shareCall} onFocus={locateCall} />}
+              onRefresh={community.refresh} onFocus={locateCall} />}
           />
         </div>
       </div>
@@ -1259,8 +1258,10 @@ export function ChartWorkspace({
         </div>
       ) : null}
       <ShareCallDialog open={shareOpen} onClose={() => setShareOpen(false)} a={tokenA?.id ?? ""} b={tokenB?.id ?? ""} symbolA={tokenA?.symbol ?? ""} symbolB={tokenB?.symbol ?? ""}
-        image={snapshot} capturing={capturing} onCapture={() => { void refreshSnapshot(); }} connected={community.account.data?.connected ?? false} member={member}
-        onPublished={() => { community.refresh(); setDockTab("community"); setDockOpen(true); }} />
+        image={snapshot} capturing={capturing} onCapture={() => { void refreshSnapshot(); }} member={member}
+        account={community.account.data} accountError={community.account.data?.error ?? ""} accountLoading={community.account.isLoading}
+        onAccountRefresh={() => community.account.refetch()}
+        onImported={call => { community.refresh(); setDockTab("community"); setDockOpen(true); locateCall(call); }} />
     </div>
   );
 }

@@ -1,0 +1,1 @@
+ALTER TABLE public.chart_calls ADD COLUMN backing_b boolean NOT NULL DEFAULT false;

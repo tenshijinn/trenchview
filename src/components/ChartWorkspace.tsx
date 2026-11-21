@@ -20,6 +20,7 @@ import {
   RotateCcw,
   Star,
   ArrowDown,
+  Image,
 } from "lucide-react";
 import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
@@ -27,6 +28,13 @@ import { AccountButton } from "./AccountButton";
 import { McpConnectButton } from "./McpSetupDialog";
 import { BacktestPanel } from "./BacktestPanel";
 import { WatchlistDock } from "./WatchlistDock";
+import { CommunityPanel } from "./CommunityPanel";
+import { ChartCallPins } from "./ChartCallPins";
+import { ShareCallDialog } from "./ShareCallDialog";
+import { Button } from "@/components/ui/button";
+import { useChartCalls } from "@/hooks/useChartCalls";
+import { captureChart } from "@/lib/chart-snapshot";
+import { candleTimeForPost, type ChartCall } from "@/lib/community";
 import { listWatchlist, addWatch, removeWatch, type WatchItem } from "@/lib/watchlist.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -124,6 +132,16 @@ export function ChartWorkspace({
   const { user } = useAuth();
   const [watch, setWatch] = useState<WatchItem[]>([]);
   const [dockOpen, setDockOpen] = useState(false);
+  const [dockTab, setDockTab] = useState<"watchlist" | "community">("watchlist");
+  const [showCommunity, setShowCommunity] = useState(false);
+  const [focusedCall, setFocusedCall] = useState<string | null>(null);
+  const [expandCalls, setExpandCalls] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [snapshot, setSnapshot] = useState<string | null>(null);
+  const [capturing, setCapturing] = useState(false);
+  const snapshotRef = useRef<HTMLDivElement>(null);
+  const community = useChartCalls(user?.id, tokenA?.id, tokenB?.id);
+  const visibleCalls = useMemo(() => community.entries.filter(call => showCommunity || call.user_id === user?.id), [community.entries, showCommunity, user?.id]);
   const loadWatch = useCallback(() => {
     if (!user) return setWatch([]);
     listWatchlist().then((r) => setWatch(r.items)).catch(() => {});
@@ -823,6 +841,29 @@ export function ChartWorkspace({
     setTokenB(find(w.token_b, w.symbol_b));
   };
 
+  const refreshSnapshot = async () => {
+    if (!snapshotRef.current || !candles.length || status !== "idle") { toast.error("Wait for the chart to finish loading."); return; }
+    const wasOpen = dockOpen;
+    setCapturing(true);
+    setExpandCalls(true);
+    setDockOpen(false);
+    try {
+      await new Promise(resolve => setTimeout(resolve, 300));
+      window.dispatchEvent(new Event("resize"));
+      await new Promise(resolve => setTimeout(resolve, 200));
+      setSnapshot(await captureChart(snapshotRef.current));
+    } catch { toast.error("Couldn't capture the chart image. Try refreshing the image."); }
+    finally { setExpandCalls(false); setDockOpen(wasOpen); setCapturing(false); }
+  };
+  const shareCall = () => { setShareOpen(true); setSnapshot(null); void refreshSnapshot(); };
+  const locateCall = (call: ChartCall) => {
+    const bucket = TIMEFRAMES.find(t => t.k === tf)?.bucket ?? 86400;
+    const time = candleTimeForPost(Date.parse(call.posted_at) / 1000, bucket);
+    if (!candles.some(c => c.time === time)) { toast.info("This post is outside the loaded history. Choose a longer timeframe to see it."); return; }
+    chartRef.current?.timeScale().setVisibleRange({ from: time - bucket * 12, to: time + bucket * 12 });
+    setFocusedCall(call.id);
+  };
+
   return (
     <div className="flex min-h-screen flex-col gap-3 p-3 sm:p-4">
       <header className="flex flex-wrap items-center justify-between gap-3 px-2">
@@ -860,12 +901,12 @@ export function ChartWorkspace({
         </div>
       </header>
 
-      <div className="panel-frame relative flex min-h-[62vh] flex-1 flex-col overflow-hidden">
+      <div ref={snapshotRef} className="panel-frame relative flex min-h-[62vh] flex-1 flex-col overflow-hidden">
         <div className="flex items-center justify-between gap-3 px-5 pb-1.5 pt-3.5">
           <div className="flex items-center gap-2 text-lg font-bold">
             <span>
-              {tokenA?.symbol ?? "Token A"} <span className="text-muted-foreground">:</span>{" "}
-              {tokenB?.symbol ?? "Token B"}
+              ${tokenA?.symbol ?? "Token A"} <span className="text-muted-foreground">/</span>{" "}
+              ${tokenB?.symbol ?? "Token B"}
             </span>
             <button
               onClick={toggleStar}
@@ -876,10 +917,11 @@ export function ChartWorkspace({
               <Star className={`h-[18px] w-[18px] ${saved ? "fill-primary text-primary" : ""}`} />
             </button>
           </div>
+          <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground"><span>{last ? `${last.close.toPrecision(5)} · ` : ""}TrenchView · {TIMEFRAMES.find(t => t.k === tf)?.label}</span><Button variant="outline" size="sm" data-snapshot-exclude="true" onClick={shareCall} disabled={status !== "idle" || !candles.length}><Image /> Share</Button></div>
         </div>
 
-        <div className="flex min-h-0 flex-1">
-          <div className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-r border-border bg-panel py-2.5">
+        <div className="flex min-h-0 flex-1 max-sm:flex-wrap">
+          <div data-snapshot-exclude="true" className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-r border-border bg-panel py-2.5">
             {TOOLS.map(({ k, label, Icon }) => (
               <button
                 key={k}
@@ -922,7 +964,7 @@ export function ChartWorkspace({
             </button>
           </div>
 
-          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col max-sm:min-h-[400px]">
             <div className="pointer-events-none absolute inset-0 z-[1] flex min-h-0 items-center justify-center overflow-hidden" aria-hidden="true">
               <img
                 src={dark ? darkWatermarkAsset.url : lightWatermarkAsset.url}
@@ -931,6 +973,7 @@ export function ChartWorkspace({
               />
             </div>
             <div ref={mainRef} className="relative z-[2] min-h-0 flex-1" />
+            {ready && status === "idle" ? <ChartCallPins chart={chartRef.current} series={seriesRef.current} candles={candles} calls={visibleCalls} bucket={TIMEFRAMES.find(t => t.k === tf)?.bucket ?? 86400} expandAll={expandCalls} focused={focusedCall} onFocus={setFocusedCall} /> : null}
             <canvas
               ref={canvasRef}
               onClick={onCanvasClick}
@@ -964,6 +1007,14 @@ export function ChartWorkspace({
             items={watch}
             onPick={pickWatch}
             onRemove={async (id) => { await removeWatch({ data: { id } }).catch(() => {}); loadWatch(); }}
+            tab={dockTab}
+            onTabChange={setDockTab}
+            community={<CommunityPanel a={tokenA?.id ?? ""} b={tokenB?.id ?? ""} symbolA={tokenA?.symbol ?? ""} symbolB={tokenB?.symbol ?? ""} member={member} userId={user?.id}
+              calls={community.entries} followed={community.followed} showCommunity={showCommunity} onShowCommunity={setShowCommunity}
+              account={community.account.data} accountError={community.account.data?.error ?? ""} accountLoading={community.account.isLoading}
+              current={last?.close} loading={community.calls.isLoading} error={community.calls.isError}
+              more={community.calls.hasNextPage} loadingMore={community.calls.isFetchingNextPage} onMore={() => { void community.calls.fetchNextPage(); }}
+              onRefresh={() => { void community.calls.refetch(); }} onAccountRefresh={() => community.account.refetch()} onShare={shareCall} onFocus={locateCall} />}
           />
         </div>
       </div>
@@ -1170,6 +1221,9 @@ export function ChartWorkspace({
         />
         </div>
       ) : null}
+      <ShareCallDialog open={shareOpen} onClose={() => setShareOpen(false)} a={tokenA?.id ?? ""} b={tokenB?.id ?? ""} symbolA={tokenA?.symbol ?? ""} symbolB={tokenB?.symbol ?? ""}
+        image={snapshot} capturing={capturing} onCapture={() => { void refreshSnapshot(); }} connected={community.account.data?.connected ?? false} member={member}
+        onPublished={() => { void community.calls.refetch(); setDockTab("community"); setDockOpen(true); }} />
     </div>
   );
 }

@@ -25,6 +25,7 @@ import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.
 import { Route as ApiPublicCronRunAlertsRouteImport } from './routes/api/public/cron/run-alerts'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
+import { Route as ApiPublicOauthXReturnRouteImport } from './routes/api/public/oauth/x/return'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -108,6 +109,11 @@ const ApiPublicTelegramWebhookRoute =
     path: '/api/public/telegram/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicOauthXReturnRoute = ApiPublicOauthXReturnRouteImport.update({
+  id: '/api/public/oauth/x/return',
+  path: '/api/public/oauth/x/return',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/api/public/cron/run-alerts': typeof ApiPublicCronRunAlertsRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
+  '/api/public/oauth/x/return': typeof ApiPublicOauthXReturnRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -141,6 +148,7 @@ export interface FileRoutesByTo {
   '/api/public/cron/run-alerts': typeof ApiPublicCronRunAlertsRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
+  '/api/public/oauth/x/return': typeof ApiPublicOauthXReturnRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -160,6 +168,7 @@ export interface FileRoutesById {
   '/api/public/cron/run-alerts': typeof ApiPublicCronRunAlertsRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
+  '/api/public/oauth/x/return': typeof ApiPublicOauthXReturnRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -179,6 +188,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/run-alerts'
     | '/api/public/payments/webhook'
     | '/api/public/telegram/webhook'
+    | '/api/public/oauth/x/return'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/run-alerts'
     | '/api/public/payments/webhook'
     | '/api/public/telegram/webhook'
+    | '/api/public/oauth/x/return'
   id:
     | '__root__'
     | '/'
@@ -213,6 +224,7 @@ export interface FileRouteTypes {
     | '/api/public/cron/run-alerts'
     | '/api/public/payments/webhook'
     | '/api/public/telegram/webhook'
+    | '/api/public/oauth/x/return'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -229,6 +241,7 @@ export interface RootRouteChildren {
   ApiPublicCronRunAlertsRoute: typeof ApiPublicCronRunAlertsRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
+  ApiPublicOauthXReturnRoute: typeof ApiPublicOauthXReturnRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -345,6 +358,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTelegramWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/oauth/x/return': {
+      id: '/api/public/oauth/x/return'
+      path: '/api/public/oauth/x/return'
+      fullPath: '/api/public/oauth/x/return'
+      preLoaderRoute: typeof ApiPublicOauthXReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -386,6 +406,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCronRunAlertsRoute: ApiPublicCronRunAlertsRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
+  ApiPublicOauthXReturnRoute: ApiPublicOauthXReturnRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

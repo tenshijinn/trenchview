@@ -124,9 +124,9 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet />
-      <Toaster /> breaks all child routes. */}
+      {/* Required: nested routes render here; global feedback stays mounted once. */}
       <Outlet />
+      <Toaster />
     </QueryClientProvider>
   );
 }

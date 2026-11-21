@@ -29,6 +29,20 @@
       "when": 1795098591216,
       "tag": "0003_create_watchlist",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795298622128,
+      "tag": "0004_community_chart_calls",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795298700262,
+      "tag": "0005_community_call_direction",
+      "breakpoints": true
     }
   ]
 }

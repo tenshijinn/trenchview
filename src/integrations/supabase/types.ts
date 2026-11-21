@@ -112,6 +112,108 @@ export type Database = {
         }
         Relationships: []
       }
+      app_user_connections: {
+        Row: {
+          connection_key_ciphertext: string
+          connector_id: string
+          created_at: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          connection_key_ciphertext: string
+          connector_id: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          connection_key_ciphertext?: string
+          connector_id?: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      call_follows: {
+        Row: {
+          author_id: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          author_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          author_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      chart_calls: {
+        Row: {
+          author_handle: string
+          author_id: string
+          backing_b: boolean
+          created_at: string
+          id: string
+          posted_at: string
+          price_sample_at: string | null
+          ratio_at_call: number | null
+          symbol_a: string
+          symbol_b: string
+          text: string
+          token_a: string
+          token_b: string
+          tweet_id: string
+          tweet_url: string
+          user_id: string
+        }
+        Insert: {
+          author_handle: string
+          author_id: string
+          backing_b?: boolean
+          created_at?: string
+          id?: string
+          posted_at: string
+          price_sample_at?: string | null
+          ratio_at_call?: number | null
+          symbol_a: string
+          symbol_b: string
+          text: string
+          token_a: string
+          token_b: string
+          tweet_id: string
+          tweet_url: string
+          user_id: string
+        }
+        Update: {
+          author_handle?: string
+          author_id?: string
+          backing_b?: boolean
+          created_at?: string
+          id?: string
+          posted_at?: string
+          price_sample_at?: string | null
+          ratio_at_call?: number | null
+          symbol_a?: string
+          symbol_b?: string
+          text?: string
+          token_a?: string
+          token_b?: string
+          tweet_id?: string
+          tweet_url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       job_runs: {
         Row: {
           checked: number
@@ -312,6 +414,24 @@ export type Database = {
           symbol_b?: string
           token_a?: string
           token_b?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      x_oauth_requests: {
+        Row: {
+          expires_at: string
+          state: string
+          user_id: string
+        }
+        Insert: {
+          expires_at?: string
+          state?: string
+          user_id: string
+        }
+        Update: {
+          expires_at?: string
+          state?: string
           user_id?: string
         }
         Relationships: []

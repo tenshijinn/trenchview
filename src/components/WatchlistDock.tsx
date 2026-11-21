@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Star, X, ChevronRight } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Star, X, ChevronRight, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { WatchItem } from "@/lib/watchlist.functions";
 import { WATCHLIST_LIMIT } from "@/lib/watchlist.functions";
 
@@ -11,6 +12,9 @@ export function WatchlistDock({
   items,
   onPick,
   onRemove,
+  tab,
+  onTabChange,
+  community,
 }: {
   open: boolean;
   onToggle: () => void;
@@ -19,29 +23,26 @@ export function WatchlistDock({
   items: WatchItem[];
   onPick: (w: WatchItem) => void;
   onRemove: (id: string) => void;
+  tab: "watchlist" | "community";
+  onTabChange: (tab: "watchlist" | "community") => void;
+  community: ReactNode;
 }) {
   const [q, setQ] = useState("");
   const shown = items.filter((w) =>
     `${w.symbol_a}/${w.symbol_b}`.toLowerCase().includes(q.trim().toLowerCase()),
   );
   return (
-    <div className="flex shrink-0 border-l border-border bg-panel">
+    <div data-snapshot-exclude="true" className={`relative flex shrink-0 border-l border-border bg-panel max-sm:w-full max-sm:border-l-0 max-sm:border-t ${open ? "w-[300px] sm:w-[340px] max-sm:h-[480px]" : "w-10 max-sm:h-10"}`}>
       {open ? (
-        <div className="flex w-[180px] shrink-0 flex-col sm:w-[260px]">
-          <div className="flex items-center justify-between border-b border-border px-3 py-2.5">
-            <span className="flex items-center gap-1.5 text-sm font-semibold">
-              <Star className="h-4 w-4 fill-primary text-primary" /> Watchlist
-              {member ? (
-                <span className="text-xs font-normal text-muted-foreground">
-                  ({items.length}/{WATCHLIST_LIMIT})
-                </span>
-              ) : null}
-            </span>
-            <button onClick={onToggle} aria-label="Close watchlist" className="text-muted-foreground hover:text-foreground">
-              <ChevronRight className="h-4 w-4" />
-            </button>
+        <div className="absolute inset-0 flex min-h-0 shrink-0 flex-col">
+          <div className="flex items-center justify-between gap-1 border-b border-border p-2">
+            <div className="flex min-w-0 gap-1" role="tablist" aria-label="Chart side panel">
+              <Button role="tab" aria-selected={tab === "watchlist"} variant={tab === "watchlist" ? "secondary" : "ghost"} size="sm" onClick={() => onTabChange("watchlist")}><Star /> Watchlist</Button>
+              <Button role="tab" aria-selected={tab === "community"} variant={tab === "community" ? "secondary" : "ghost"} size="sm" onClick={() => onTabChange("community")}><Users /> Community</Button>
+            </div>
+            <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={onToggle} aria-label="Close side panel"><ChevronRight /></Button>
           </div>
-          {!member ? (
+          {tab === "community" ? community : !member ? (
             <div className="m-3 rounded-xl border border-border bg-card p-4 text-sm">
               <p className="font-semibold">Save your favourite rotation pairs</p>
               <p className="mt-1 text-muted-foreground">
@@ -59,6 +60,7 @@ export function WatchlistDock({
                 placeholder="Filter pairs…"
                 className="m-2 rounded-lg border border-border bg-card px-2.5 py-1.5 text-sm outline-none focus:border-primary"
               />
+              <p className="px-3 pb-1 text-[10px] text-muted-foreground">{items.length}/{WATCHLIST_LIMIT} saved pairs</p>
               <div className="min-h-0 flex-1 overflow-y-auto">
                 {shown.length === 0 ? (
                   <p className="px-3 py-4 text-xs text-muted-foreground">
@@ -88,10 +90,10 @@ export function WatchlistDock({
           )}
         </div>
       ) : (
-        <button onClick={onToggle} title="Watchlist" aria-label="Open watchlist" className="flex w-10 shrink-0 flex-col items-center gap-2 py-3 text-muted-foreground hover:text-foreground">
-          <Star className="h-[18px] w-[18px]" />
-          <span className="text-[10px] font-semibold [writing-mode:vertical-rl]">Watchlist</span>
-        </button>
+        <div className="flex w-10 flex-col gap-2 py-2 max-sm:w-full max-sm:flex-row max-sm:py-0">
+          <Button onClick={() => { onTabChange("watchlist"); onToggle(); }} title="Watchlist" aria-label="Open watchlist" variant="ghost" size="icon"><Star /></Button>
+          <Button onClick={() => { onTabChange("community"); onToggle(); }} title="Community" aria-label="Open community" variant="ghost" size="icon"><Users /></Button>
+        </div>
       )}
     </div>
   );

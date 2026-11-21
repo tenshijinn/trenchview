@@ -8,3 +8,8 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Community calls preserve exact token IDs and cashtags; never normalize wrapped/synthetic tickers, because their price feeds are independent.
+- X actions use per-user App User Connector credentials, encrypted in server-only storage, because posting must use the caller's own X account.
+- Persist verified X publication timestamps and preceding five-minute price samples; never invent an entry quote when fine-grained history is missing.
+- Chart sharing captures the rendered chart and expanded call overlays in the browser, because native server image tools are unavailable.

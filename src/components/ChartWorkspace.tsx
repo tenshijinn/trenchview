@@ -140,7 +140,7 @@ export function ChartWorkspace({
   const [snapshot, setSnapshot] = useState<string | null>(null);
   const [capturing, setCapturing] = useState(false);
   const snapshotRef = useRef<HTMLDivElement>(null);
-  const community = useChartCalls(user?.id, tokenA?.id, tokenB?.id);
+  const community = useChartCalls(user?.id, tokenA?.id, tokenB?.id, showCommunity);
   const visibleCalls = useMemo(() => community.entries.filter(call => showCommunity || call.user_id === user?.id), [community.entries, showCommunity, user?.id]);
   const loadWatch = useCallback(() => {
     if (!user) return setWatch([]);

@@ -6,9 +6,10 @@ import { containsPair, tweetIdFromUrl, type ChartCall } from "./community";
 const pairInput = z.object({ a: z.string().min(1).max(200), b: z.string().min(1).max(200), backingB: z.boolean().default(false) });
 
 export const listChartCalls = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ a: z.string().max(200), b: z.string().max(200), before: z.string().datetime().optional() }))
+  .inputValidator(z.object({ a: z.string().max(200), b: z.string().max(200), community: z.boolean().default(false), before: z.string().datetime().optional() }))
   .handler(async ({ data, context }): Promise<{ calls: ChartCall[]; followed: string[]; next: string | null }> => {
     let query = context.supabase.from("chart_calls").select("*").eq("token_a", data.a).eq("token_b", data.b).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(51);
+    if (!data.community) query = query.eq("user_id", context.userId);
     if (data.before) query = query.lt("created_at", data.before);
     const [rows, follows] = await Promise.all([query, context.supabase.from("call_follows").select("author_id")]);
     if (rows.error || follows.error) throw new Error("Couldn't load community posts.");
@@ -57,6 +58,8 @@ export const removeChartCall = createServerFn({ method: "POST" }).middleware([re
   return { ok: true };
 });
 export const followCallAuthor = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ authorId: z.string().regex(/^\d+$/).max(40), follow: z.boolean() })).handler(async ({ data, context }) => {
+  const { requireCallMember } = await import("./x.server");
+  await requireCallMember(context.userId);
   const result = data.follow ? await context.supabase.from("call_follows").upsert({ user_id: context.userId, author_id: data.authorId }) : await context.supabase.from("call_follows").delete().eq("user_id", context.userId).eq("author_id", data.authorId);
   if (result.error) throw new Error("Couldn't update followed calls.");
   return { ok: true };

@@ -40,8 +40,8 @@ export function ChartCallPins({ chart, series, candles, calls, bucket, expandAll
   }, [chart, series, calls, candles, bucket]);
   const placed: { x: number; y: number }[] = [];
   return <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden" aria-label="Pinned X posts">
-    {positions.map(({ call, x, y, width, height }, index) => {
-      const expanded = focused === call.id || (expandAll && index < 6);
+    {positions.map(({ call, x, y, width, height }) => {
+      const expanded = focused === call.id || expandAll;
       const cardWidth = Math.min(240, width - 8);
       const left = Math.max(4, Math.min(width - cardWidth - 4, x - cardWidth / 2));
       let top = Math.max(4, y - 195);

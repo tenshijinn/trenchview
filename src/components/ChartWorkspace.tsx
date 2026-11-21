@@ -954,7 +954,7 @@ export function ChartWorkspace({
               <Star className={`h-[18px] w-[18px] ${saved ? "fill-primary text-primary" : ""}`} />
             </button>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground"><span>{last ? `${last.close.toPrecision(5)} · ` : ""}TrenchView · {TIMEFRAMES.find(t => t.k === tf)?.label}</span><Button variant="outline" size="sm" data-snapshot-exclude="true" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon /> Post Your Call</Button></div>
+          <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground"><span>{last ? `${last.close.toPrecision(5)} · ` : ""}TrenchView · {TIMEFRAMES.find(t => t.k === tf)?.label}</span><Button variant="outline" size="sm" data-snapshot-exclude="true" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon className="h-4 w-4 shrink-0" /> Post Your Call</Button></div>
         </div>
 
         <div className="flex min-h-0 flex-1 max-sm:flex-wrap">

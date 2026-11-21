@@ -61,14 +61,14 @@ export function CommunityPanel({ a, b, symbolA, symbolB, member, userId, calls, 
   return <div className="flex min-h-0 flex-1 flex-col overflow-y-auto text-sm">
     <div className="space-y-3 border-b border-border p-3">
       <div className="flex items-center justify-between gap-2"><label htmlFor="community-visible" className="flex items-center gap-2 text-xs font-semibold"><Users className="h-4 w-4" /> Show community</label><Switch id="community-visible" checked={showCommunity} onCheckedChange={onShowCommunity} disabled={!userId} /></div>
-      <Button className="w-full" onClick={onShare}><XIcon /> Post Your Call</Button>
+      <Button className="w-full" onClick={onShare}><XIcon className="h-4 w-4 shrink-0" /> Post Your Call</Button>
       {!member ? <p className="text-xs text-muted-foreground"><a href="/pricing" className="text-primary">Sign in with membership</a> to pin posts and follow calls.</p> : <>
         {account?.connected ? <div className="flex items-center justify-between gap-2 text-xs"><span className="min-w-0 truncate text-primary">𝕏 @{account.handle}</span><Button variant="ghost" size="sm" disabled={busy} onClick={() => void run(async () => { await disconnect(); await onAccountRefresh(); toast.success("Disconnected X."); })}>Disconnect</Button></div> : <Button variant="outline" className="w-full" disabled={busy || accountLoading} onClick={connect}>{busy ? "Connecting…" : accountError ? "Reconnect X" : "Connect your X account"}</Button>}
         {accountError ? <p role="alert" className="text-xs text-down">{accountError}</p> : null}
         <form className="space-y-2 border-t border-border pt-3" onSubmit={e => { e.preventDefault(); void run(async () => { const call = await importPost({ data: { a, b, url } }); setUrl(""); onRefresh(); onFocus(call); toast.success("X post verified and pinned."); }); }}>
           <label htmlFor="existing-post" className="text-xs font-semibold">Add an existing post</label>
           <Input id="existing-post" type="url" required value={url} onChange={e => setUrl(e.target.value)} placeholder="https://x.com/…/status/…" className="text-xs" />
-          <Button type="submit" size="sm" variant="outline" className="w-full" disabled={busy || !account?.connected || !url}><XIcon /> Add Post to Chart</Button>
+          <Button type="submit" size="sm" variant="outline" className="w-full" disabled={busy || !account?.connected || !url}><XIcon className="h-4 w-4 shrink-0" /> Add Post to Chart</Button>
         </form>
       </>}
     </div>

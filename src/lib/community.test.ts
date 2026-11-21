@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { containsPair, tweetIdFromUrl, candleTimeForPost, callReturn, priorPrice } from "./community";
+import { containsPair, tweetIdFromUrl, candleTimeForPost, callReturn, priorPrice, callsForChart, type ChartCall } from "./community";
 
 test("both exact cashtags are mandatory", () => {
   expect(containsPair("omg $AMD is going crazy but $TSLA wins this season", "AMD", "TSLA")).toBe(true);
@@ -15,10 +15,16 @@ test("12:24 on 18 Dec 2025 maps to 12:20 on the shortest 5m candle", () => {
   expect(candleTimeForPost(time, 300)).toBe(Date.parse("2025-12-18T12:20:00Z") / 1000);
   expect(candleTimeForPost(time, 86400)).toBe(Date.parse("2025-12-18T00:00:00Z") / 1000);
 });
-test("relative call returns support either backed asset", () => {
+test("PnL always tracks the recorded A/B ratio: up is positive, down is negative", () => {
   expect(callReturn(2, 3)).toBe(50);
-  expect(callReturn(2, 1, true)).toBe(100);
+  expect(callReturn(2, 1)).toBe(-50);
   expect(callReturn(null, 3)).toBeNull();
+});
+test("community overlays only show the exact loaded pair, with own posts when hidden", () => {
+  const base: ChartCall = { id: "1", user_id: "me", tweet_id: "1", tweet_url: "https://x.com/me/status/1", author_id: "1", author_handle: "me", text: "$xTSLA $AMD", posted_at: "2026-11-21T12:24:00Z", token_a: "xtsla", token_b: "amd", symbol_a: "xTSLA", symbol_b: "AMD", ratio_at_call: 2, price_sample_at: null, backing_b: true };
+  const calls = [base, { ...base, id: "2", user_id: "other" }, { ...base, id: "3", token_a: "tsla" }, { ...base, id: "4", token_a: "amd", token_b: "xtsla" }];
+  expect(callsForChart(calls, "xtsla", "amd", "me", false).map(c => c.id)).toEqual(["1"]);
+  expect(callsForChart(calls, "xtsla", "amd", "me", true).map(c => c.id)).toEqual(["1", "2"]);
 });
 test("entry quotes never use future or coarse historical samples", () => {
   expect(priorPrice([[1_000, 2], [400_000, 3]], 200_000)).toEqual([1_000, 2]);

@@ -30,7 +30,7 @@ async function historicalPrice(id: string, atMs: number): Promise<[number, numbe
   return priorPrice(points, atMs);
 }
 
-export async function saveVerifiedCall(userId: string, tweetId: string, pair: Awaited<ReturnType<typeof resolveCallPair>>, backingB: boolean): Promise<ChartCall> {
+export async function saveVerifiedCall(userId: string, tweetId: string, pair: Awaited<ReturnType<typeof resolveCallPair>>): Promise<ChartCall> {
   const result = await xRequest(userId, `/tweets/${encodeURIComponent(tweetId)}?tweet.fields=created_at,author_id&expansions=author_id&user.fields=username`) as { data?: { id: string; text: string; created_at: string; author_id: string }; includes?: { users?: { id: string; username: string }[] } };
   const tweet = result.data;
   const author = result.includes?.users?.find(u => u.id === tweet?.author_id);
@@ -44,7 +44,7 @@ export async function saveVerifiedCall(userId: string, tweetId: string, pair: Aw
   const { data: existing, error: readError } = await supabaseAdmin.from("chart_calls").select("*").eq("user_id", userId).eq("tweet_id", tweet.id).eq("token_a", pair.a.id).eq("token_b", pair.b.id).maybeSingle();
   if (readError) throw readError;
   if (existing) return existing;
-  const { data, error } = await supabaseAdmin.from("chart_calls").insert({ user_id: userId, tweet_id: tweet.id, tweet_url: `https://x.com/${author.username}/status/${tweet.id}`, author_id: author.id, author_handle: author.username, text: tweet.text, posted_at: tweet.created_at, token_a: pair.a.id, token_b: pair.b.id, symbol_a: pair.a.symbol, symbol_b: pair.b.symbol, backing_b: backingB, ratio_at_call: ratio, price_sample_at: pa && pb ? new Date(Math.min(pa[0], pb[0])).toISOString() : null }).select("*").single();
+  const { data, error } = await supabaseAdmin.from("chart_calls").insert({ user_id: userId, tweet_id: tweet.id, tweet_url: `https://x.com/${author.username}/status/${tweet.id}`, author_id: author.id, author_handle: author.username, text: tweet.text, posted_at: tweet.created_at, token_a: pair.a.id, token_b: pair.b.id, symbol_a: pair.a.symbol, symbol_b: pair.b.symbol, backing_b: false, ratio_at_call: ratio, price_sample_at: pa && pb ? new Date(Math.min(pa[0], pb[0])).toISOString() : null }).select("*").single();
   if (error || !data) throw new Error("Couldn't save the pin. Your X post is unchanged.");
   return data;
 }

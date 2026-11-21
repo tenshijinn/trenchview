@@ -1,4 +1,7 @@
 # Community chart calls
+- [x] Simplify X posting labels and remove direction controls; always track the displayed A/B ratio.
+- [x] Show posts across all pairs in Community, with chart navigation and focused candle overlays; remove header filters.
+- [x] Verify community updates with signed-in saved test posts, cross-pair navigation, expanded overlays and image download; remove test posts and pass 12 regression tests.
 - [x] Add verified X account connection, direct posting and existing-post import.
 - [x] Persist exact asset-pair calls, timestamps and follow preferences securely.
 - [x] Add Community beside Watchlist, own/all visibility and candle overlays.

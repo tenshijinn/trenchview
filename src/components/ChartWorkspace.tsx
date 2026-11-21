@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import {
   Check,
   ChevronDown,
@@ -20,7 +21,6 @@ import {
   RotateCcw,
   Star,
   ArrowDown,
-  Image,
 } from "lucide-react";
 import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
@@ -31,10 +31,11 @@ import { WatchlistDock } from "./WatchlistDock";
 import { CommunityPanel } from "./CommunityPanel";
 import { ChartCallPins } from "./ChartCallPins";
 import { ShareCallDialog } from "./ShareCallDialog";
+import { XIcon } from "./XIcon";
 import { Button } from "@/components/ui/button";
 import { useChartCalls } from "@/hooks/useChartCalls";
 import { captureChart } from "@/lib/chart-snapshot";
-import { candleTimeForPost, type ChartCall } from "@/lib/community";
+import { candleTimeForPost, callsForChart, type ChartCall } from "@/lib/community";
 import { listWatchlist, addWatch, removeWatch, type WatchItem } from "@/lib/watchlist.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -135,13 +136,20 @@ export function ChartWorkspace({
   const [dockTab, setDockTab] = useState<"watchlist" | "community">("watchlist");
   const [showCommunity, setShowCommunity] = useState(false);
   const [focusedCall, setFocusedCall] = useState<string | null>(null);
+  const [selectedCall, setSelectedCall] = useState<ChartCall | null>(null);
+  const [pendingCall, setPendingCall] = useState<ChartCall | null>(null);
+  const navigate = useNavigate();
   const [expandCalls, setExpandCalls] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [snapshot, setSnapshot] = useState<string | null>(null);
   const [capturing, setCapturing] = useState(false);
   const snapshotRef = useRef<HTMLDivElement>(null);
   const community = useChartCalls(user?.id, tokenA?.id, tokenB?.id, showCommunity);
-  const visibleCalls = useMemo(() => community.entries.filter(call => showCommunity || call.user_id === user?.id), [community.entries, showCommunity, user?.id]);
+  const visibleCalls = useMemo(() => {
+    const calls = callsForChart(community.entries, tokenA?.id, tokenB?.id, user?.id, showCommunity);
+    if (selectedCall && focusedCall === selectedCall.id && selectedCall.token_a === tokenA?.id && selectedCall.token_b === tokenB?.id && !calls.some(c => c.id === selectedCall.id)) calls.push(selectedCall);
+    return calls;
+  }, [community.entries, tokenA?.id, tokenB?.id, showCommunity, user?.id, selectedCall, focusedCall]);
   const loadWatch = useCallback(() => {
     if (!user) return setWatch([]);
     listWatchlist().then((r) => setWatch(r.items)).catch(() => {});
@@ -153,6 +161,7 @@ export function ChartWorkspace({
   }, [dockOpen]);
   const [tf, setTf] = useState("1d");
   const [candles, setCandles] = useState<Candle[]>([]);
+  const [loadedChart, setLoadedChart] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "error" | "empty">("idle");
   const [active, setActive] = useState<string[]>([]);
   const [tool, setTool] = useState<string>("cursor");
@@ -288,6 +297,7 @@ export function ChartWorkspace({
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     setStatus("loading");
+    setCandles([]);
 
     const load = (attempt: number) => {
       getRatioCandles({ data: { a: tokenA.id, b: tokenB.id, tf } })
@@ -295,6 +305,7 @@ export function ChartWorkspace({
           if (cancelled) return;
           if (c.length) {
             setCandles(c);
+            setLoadedChart(JSON.stringify([tokenA.id, tokenB.id, tf]));
             setStatus("idle");
           } else if (attempt < 1) {
             timer = setTimeout(() => load(attempt + 1), 4000);
@@ -857,12 +868,38 @@ export function ChartWorkspace({
   };
   const shareCall = () => { setShareOpen(true); setSnapshot(null); void refreshSnapshot(); };
   const locateCall = (call: ChartCall) => {
-    const bucket = TIMEFRAMES.find(t => t.k === tf)?.bucket ?? 86400;
-    const time = candleTimeForPost(Date.parse(call.posted_at) / 1000, bucket);
-    if (!candles.some(c => c.time === time)) { toast.info("This post is outside the loaded history. Choose a longer timeframe to see it."); return; }
-    chartRef.current?.timeScale().setVisibleRange({ from: time - bucket * 12, to: time + bucket * 12 });
+    if (!member && ![call.token_a, call.token_b].every(id => gainers.slice(0, 3).some(t => t.id === id))) {
+      toast.info("Membership is required to open this pair."); return;
+    }
+    setSelectedCall(call);
     setFocusedCall(call.id);
+    setPendingCall(call);
+    const ageDays = (Date.now() - Date.parse(call.posted_at)) / 86400000;
+    const currentFrame = TIMEFRAMES.find(t => t.k === tf);
+    if (currentFrame && typeof currentFrame.days === "number" && ageDays >= currentFrame.days) {
+      const wider = TIMEFRAMES.find(t => typeof t.days === "number" && t.days > ageDays);
+      if (wider) setTf(wider.k);
+    }
+    if (call.token_a !== tokenA?.id || call.token_b !== tokenB?.id) {
+      void navigate({ to: "/app", search: { a: call.token_a, b: call.token_b } });
+    }
+    snapshotRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  useEffect(() => {
+    if (!pendingCall || !ready || status !== "idle" || loadedChart !== JSON.stringify([pendingCall.token_a, pendingCall.token_b, tf]) || tokenA?.id !== pendingCall.token_a || tokenB?.id !== pendingCall.token_b || !candles.length) return undefined;
+    const bucket = TIMEFRAMES.find(t => t.k === tf)?.bucket ?? 86400;
+    const time = candleTimeForPost(Date.parse(pendingCall.posted_at) / 1000, bucket);
+    if (candles.some(c => c.time === time)) {
+      const frame = requestAnimationFrame(() => {
+        chartRef.current?.timeScale().setVisibleRange({ from: time - bucket * 12, to: time + bucket * 12 });
+        setPendingCall(null);
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+    toast.info("This post is outside the available price history.");
+    setPendingCall(null);
+    return undefined;
+  }, [pendingCall, ready, status, loadedChart, tokenA?.id, tokenB?.id, candles, tf]);
 
   return (
     <div className="flex min-h-screen flex-col gap-3 p-3 sm:p-4">
@@ -917,7 +954,7 @@ export function ChartWorkspace({
               <Star className={`h-[18px] w-[18px] ${saved ? "fill-primary text-primary" : ""}`} />
             </button>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground"><span>{last ? `${last.close.toPrecision(5)} · ` : ""}TrenchView · {TIMEFRAMES.find(t => t.k === tf)?.label}</span><Button variant="outline" size="sm" data-snapshot-exclude="true" onClick={shareCall} disabled={status !== "idle" || !candles.length}><Image /> Share</Button></div>
+          <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground"><span>{last ? `${last.close.toPrecision(5)} · ` : ""}TrenchView · {TIMEFRAMES.find(t => t.k === tf)?.label}</span><Button variant="outline" size="sm" data-snapshot-exclude="true" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon /> Post Your Call</Button></div>
         </div>
 
         <div className="flex min-h-0 flex-1 max-sm:flex-wrap">
@@ -1010,11 +1047,11 @@ export function ChartWorkspace({
             tab={dockTab}
             onTabChange={setDockTab}
             community={<CommunityPanel a={tokenA?.id ?? ""} b={tokenB?.id ?? ""} symbolA={tokenA?.symbol ?? ""} symbolB={tokenB?.symbol ?? ""} member={member} userId={user?.id}
-              calls={community.entries} followed={community.followed} showCommunity={showCommunity} onShowCommunity={setShowCommunity}
+              calls={community.feedEntries} followed={community.followed} showCommunity={showCommunity} onShowCommunity={value => { setShowCommunity(value); setFocusedCall(null); setSelectedCall(null); }}
               account={community.account.data} accountError={community.account.data?.error ?? ""} accountLoading={community.account.isLoading}
-              current={last?.close} loading={community.calls.isLoading} error={community.calls.isError}
-              more={community.calls.hasNextPage} loadingMore={community.calls.isFetchingNextPage} onMore={() => { void community.calls.fetchNextPage(); }}
-              onRefresh={() => { void community.calls.refetch(); }} onAccountRefresh={() => community.account.refetch()} onShare={shareCall} onFocus={locateCall} />}
+              current={status === "idle" ? last?.close : undefined} loading={community.feed.isLoading} error={community.feed.isError}
+              more={community.feed.hasNextPage} loadingMore={community.feed.isFetchingNextPage} onMore={() => { void community.feed.fetchNextPage(); }}
+              onRefresh={community.refresh} onAccountRefresh={() => community.account.refetch()} onShare={shareCall} onFocus={locateCall} />}
           />
         </div>
       </div>
@@ -1223,7 +1260,7 @@ export function ChartWorkspace({
       ) : null}
       <ShareCallDialog open={shareOpen} onClose={() => setShareOpen(false)} a={tokenA?.id ?? ""} b={tokenB?.id ?? ""} symbolA={tokenA?.symbol ?? ""} symbolB={tokenB?.symbol ?? ""}
         image={snapshot} capturing={capturing} onCapture={() => { void refreshSnapshot(); }} connected={community.account.data?.connected ?? false} member={member}
-        onPublished={() => { void community.calls.refetch(); setDockTab("community"); setDockOpen(true); }} />
+        onPublished={() => { community.refresh(); setDockTab("community"); setDockOpen(true); }} />
     </div>
   );
 }

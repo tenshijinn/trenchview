@@ -16,10 +16,21 @@ export function candleTimeForPost(seconds: number, bucket: number): number {
   return Math.floor(seconds / bucket) * bucket;
 }
 
-/** Return is A relative to B, or the inverse when the caller backs B. */
-export function callReturn(entry: number | null, current: number | undefined, backingB = false): number | null {
+/** Calls always track the recorded chart's A/B ratio. */
+export function callReturn(entry: number | null, current: number | undefined): number | null {
   if (entry == null || !current || entry <= 0 || current <= 0) return null;
-  return ((backingB ? entry / current : current / entry) - 1) * 100;
+  return (current / entry - 1) * 100;
+}
+
+export function callsForChart(calls: ChartCall[], a: string | undefined, b: string | undefined, userId: string | undefined, community: boolean): ChartCall[] {
+  return calls.filter(call => call.token_a === a && call.token_b === b && (community || call.user_id === userId));
+}
+
+export function callQueryFilters(scope: "all" | "pair", a: string, b: string, userId: string, community: boolean): ["token_a" | "token_b" | "user_id", string][] {
+  if (scope === "all") return [];
+  const filters: ["token_a" | "token_b" | "user_id", string][] = [["token_a", a], ["token_b", b]];
+  if (!community) filters.push(["user_id", userId]);
+  return filters;
 }
 
 export function priorPrice(points: [number, number][], atMs: number): [number, number] | null {

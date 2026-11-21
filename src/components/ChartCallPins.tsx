@@ -49,7 +49,7 @@ export function ChartCallPins({ chart, series, candles, calls, bucket, expandAll
         while (placed.some(p => Math.abs(p.x - left) < cardWidth + 4 && Math.abs(p.y - top) < 170) && top + 340 < height) top += 174;
         placed.push({ x: left, y: top });
       }
-      const pnl = callReturn(call.ratio_at_call, candles.at(-1)?.close, call.backing_b);
+      const pnl = callReturn(call.ratio_at_call, candles.at(-1)?.close);
       return <div key={call.tweet_id}>
         <Button size="sm" variant="outline" title={`@${call.author_handle} · ${new Date(call.posted_at).toUTCString()}`} aria-label={`Expand post by ${call.author_handle}`}
           onClick={() => onFocus(focused === call.id ? null : call.id)}

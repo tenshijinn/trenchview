@@ -13,3 +13,4 @@
 - X actions use per-user App User Connector credentials, encrypted in server-only storage, because posting must use the caller's own X account.
 - Persist verified X publication timestamps and preceding five-minute price samples; never invent an entry quote when fine-grained history is missing.
 - Chart sharing captures the rendered chart and expanded call overlays in the browser, because native server image tools are unavailable.
+- Load the global Community feed separately from pair-specific overlays; its visibility switch controls chart overlays only, and call PnL always uses the recorded A/B ratio.

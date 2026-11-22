@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { buildRatio, TIMEFRAMES, type Series, type Token } from "./market";
 import type { Candle } from "./indicators";
+import { fetchExactCmcHistory } from "./cmc-history.server";
 
 const CG_FREE = "https://api.coingecko.com/api/v3";
 const CG_PRO = "https://pro-api.coingecko.com/api/v3";
@@ -410,32 +411,8 @@ async function refreshSeries(id: string, days: string): Promise<void> {
         `/coins/${encodeURIComponent(id)}/market_chart?vs_currency=usd&days=${days}`,
         seriesTtl(days),
       );
-    } catch (coinGeckoError) {
-      const mapped = await cmcFetch<{ data?: { id: number; slug: string }[] }>(
-        `/v1/cryptocurrency/map?slug=${encodeURIComponent(id)}&limit=1`,
-      );
-      const cmcId = mapped.data?.[0]?.id;
-      if (!cmcId) throw coinGeckoError;
-      const dayCount = Math.min(365, days === "max" ? 365 : Math.max(1, Number(days)));
-      const end = new Date();
-      const start = new Date(end.getTime() - dayCount * 86_400_000);
-      const interval = dayCount <= 1 ? "5m" : dayCount <= 90 ? "1h" : "daily";
-      const history = await cmcFetch<{
-        data?: { quotes?: { timestamp: string; quote?: { USD?: { price?: number; volume_24h?: number } } }[] };
-      }>(
-        `/v2/cryptocurrency/quotes/historical?id=${cmcId}&convert=USD&time_start=${encodeURIComponent(start.toISOString())}&time_end=${encodeURIComponent(end.toISOString())}&interval=${interval}`,
-      );
-      const quotes = history.data?.quotes ?? [];
-      raw = {
-        prices: quotes.flatMap((point) => {
-          const price = point.quote?.USD?.price;
-          return typeof price === "number" ? [[Date.parse(point.timestamp), price] as [number, number]] : [];
-        }),
-        volumes: quotes.flatMap((point) => {
-          const volume = point.quote?.USD?.volume_24h;
-          return typeof volume === "number" ? [[Date.parse(point.timestamp), volume] as [number, number]] : [];
-        }),
-      };
+    } catch {
+      raw = await fetchExactCmcHistory(id, days, cmcFetch);
     }
     const db = await writeDb();
     await db.from("market_series").upsert(

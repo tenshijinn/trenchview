@@ -1,4 +1,6 @@
 # Community chart calls
+- [x] Reject mismatched backup price feeds, remove corrupted AMD 730-day history, and verify weekly chart call returns; refreshed AMD price ~439.74 and chart ratio ~3.3585, call return +0.06% (badge +0.1%), with 20 regression tests passing.
+- [x] Add a Pin to Chart shortcut beside Post Your Call, opening Add an existing post directly; verified signed-in at desktop and 936×657, with import enabled for a valid URL and Post Now unchanged.
 - [x] Simplify X posting labels and remove direction controls; always track the displayed A/B ratio.
 - [x] Show posts across all pairs in Community, with chart navigation and focused candle overlays; remove header filters.
 - [x] Verify community updates with signed-in saved test posts, cross-pair navigation, expanded overlays and image download; remove test posts and pass 12 regression tests.

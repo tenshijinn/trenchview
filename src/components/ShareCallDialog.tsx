@@ -11,8 +11,9 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { copyChartImage, downloadChartImage } from "@/lib/chart-snapshot";
 import { XIcon } from "./XIcon";
 
-export function ShareCallDialog({ open, onClose, a, b, symbolA, symbolB, image, capturing, onCapture, member, onImported }: {
+export function ShareCallDialog({ open, initialTab, onClose, a, b, symbolA, symbolB, image, capturing, onCapture, member, onImported }: {
   open: boolean; onClose: () => void; a: string; b: string; symbolA: string; symbolB: string;
+  initialTab: "post" | "existing";
   image: string | null; capturing: boolean; onCapture: () => void; member: boolean;
   account: { connected: boolean; handle: string } | undefined; accountLoading: boolean; accountError: string;
   onAccountRefresh: () => Promise<unknown>; onImported: (call: ChartCall) => void;
@@ -28,7 +29,7 @@ export function ShareCallDialog({ open, onClose, a, b, symbolA, symbolB, image, 
   };
   const [text, setText] = useState("");
   const [attach, setAttach] = useState(true);
-  useEffect(() => { if (open) { setTab("post"); setUrl(""); setText(`Watching $${symbolA} vs $${symbolB} on TrenchView.\n\nhttps://trenchview.app/app?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`); setAttach(true); } }, [open, a, b, symbolA, symbolB]);
+  useEffect(() => { if (open) { setTab(initialTab); setUrl(""); setText(`Watching $${symbolA} vs $${symbolB} on TrenchView.\n\nhttps://trenchview.app/app?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`); setAttach(true); } }, [open, initialTab, a, b, symbolA, symbolB]);
   const pct = Math.min(1, text.length / 280);
   const over = text.length > 260;
   const copy = async () => { if (!image) return; try { await copyChartImage(image); toast.success("Chart copied to clipboard."); } catch { toast.error("Couldn't copy the image — use download instead."); } };

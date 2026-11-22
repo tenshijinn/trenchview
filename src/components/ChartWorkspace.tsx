@@ -141,6 +141,7 @@ export function ChartWorkspace({
   const navigate = useNavigate();
   const [expandCalls, setExpandCalls] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [shareTab, setShareTab] = useState<"post" | "existing">("post");
   const [snapshot, setSnapshot] = useState<string | null>(null);
   const [capturing, setCapturing] = useState(false);
   const snapshotRef = useRef<HTMLDivElement>(null);
@@ -866,7 +867,7 @@ export function ChartWorkspace({
     } catch { toast.error("Couldn't capture the chart image. Try refreshing the image."); }
     finally { setExpandCalls(false); setDockOpen(wasOpen); setCapturing(false); }
   };
-  const shareCall = () => { setShareOpen(true); setSnapshot(null); void refreshSnapshot(); };
+  const shareCall = () => { setShareTab("post"); setShareOpen(true); setSnapshot(null); void refreshSnapshot(); };
   const locateCall = (call: ChartCall) => {
     if (!member && ![call.token_a, call.token_b].every(id => gainers.slice(0, 3).some(t => t.id === id))) {
       toast.info("Membership is required to open this pair."); return;
@@ -954,7 +955,7 @@ export function ChartWorkspace({
               <Star className={`h-[18px] w-[18px] ${saved ? "fill-primary text-primary" : ""}`} />
             </button>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground"><span>{last ? `${last.close.toPrecision(5)} · ` : ""}TrenchView · {TIMEFRAMES.find(t => t.k === tf)?.label}</span><Button variant="outline" size="sm" data-snapshot-exclude="true" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon className="h-4 w-4 shrink-0" /> Post Your Call</Button></div>
+          <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground"><span>{last ? `${last.close.toPrecision(5)} · ` : ""}TrenchView · {TIMEFRAMES.find(t => t.k === tf)?.label}</span><Button variant="outline" size="sm" data-snapshot-exclude="true" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon className="h-4 w-4 shrink-0" /> Post Your Call</Button><Button variant="outline" size="sm" data-snapshot-exclude="true" title="Add an existing post" onClick={() => { setShareTab("existing"); setShareOpen(true); }} disabled={!tokenA || !tokenB}><XIcon className="h-4 w-4 shrink-0" /> Pin to Chart</Button></div>
         </div>
 
         <div className="flex min-h-0 flex-1 max-sm:flex-wrap">
@@ -1257,7 +1258,7 @@ export function ChartWorkspace({
         />
         </div>
       ) : null}
-      <ShareCallDialog open={shareOpen} onClose={() => setShareOpen(false)} a={tokenA?.id ?? ""} b={tokenB?.id ?? ""} symbolA={tokenA?.symbol ?? ""} symbolB={tokenB?.symbol ?? ""}
+      <ShareCallDialog open={shareOpen} initialTab={shareTab} onClose={() => setShareOpen(false)} a={tokenA?.id ?? ""} b={tokenB?.id ?? ""} symbolA={tokenA?.symbol ?? ""} symbolB={tokenB?.symbol ?? ""}
         image={snapshot} capturing={capturing} onCapture={() => { void refreshSnapshot(); }} member={member}
         account={community.account.data} accountError={community.account.data?.error ?? ""} accountLoading={community.account.isLoading}
         onAccountRefresh={() => community.account.refetch()}

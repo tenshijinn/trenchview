@@ -19,3 +19,4 @@
 - Verify imported posts through public X oEmbed and Snowflake timestamps, without paid API reads; use a namespaced lowercase handle when no previously known numeric author ID exists, since embeds omit account IDs.
 - Resolve missing call assets by exact CoinGecko ID and cache them unranked without overwriting existing ranks, so searched pairs can be pinned without merging synthetic assets.
 - Validate the exact requested slug in backup history mapping and the numeric asset ID in historical responses before caching, so provider defaults cannot contaminate another asset's chart or call returns.
+- Position chart call cards opposite their candle's vertical half and connect to the actual candle wick; use shared pane-coordinate geometry so panning, resizing and chart capture keep the call anchored.

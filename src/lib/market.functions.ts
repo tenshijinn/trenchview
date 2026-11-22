@@ -345,7 +345,8 @@ export const getMarketTokens = createServerFn({ method: "GET" }).handler(
         await refreshTokens();
         rows = await read();
       } else {
-        void refreshTokens();
+        await Promise.race([refreshTokens(), new Promise((r) => setTimeout(r, 8000))]);
+        rows = await read();
       }
     }
 
@@ -453,8 +454,10 @@ async function loadSeries(
     row = await read();
     if (!row) return null;
   } else if (Date.now() - Date.parse(row.updated_at) > seriesTtl(days)) {
-    // Serve the stored copy now; update in the background for the next load.
-    void refreshSeries(id, days);
+    // Workers cancel un-awaited work after responding, so refresh inline
+    // (bounded) and fall back to the stored copy if the provider is slow.
+    await Promise.race([refreshSeries(id, days), new Promise((r) => setTimeout(r, 8000))]);
+    row = (await read()) ?? row;
   }
   return { prices: row.points ?? [], volumes: row.volumes ?? [] };
 }

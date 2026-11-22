@@ -186,7 +186,7 @@ export const DOCS: DocPage[] = [
       <H id="existing">Add an existing post</H>
       <P>Already posted? Switch to the <B>Add an existing post</B> tab, paste the link to the published post and press <B>Add Post to Chart</B>. TrenchView checks the post and pins it to the candle for the moment it went live.</P>
       <Shot src={addExistingPost.url} alt="Add an existing post" caption="Paste the post URL and press Add Post to Chart." />
-      <P>Adding posts needs a membership, and your X account connected — the window offers <B>Connect your X account</B> if it isn't.</P>
+      <P>Sign in with a membership to add a public post. You don't need to connect your X account or buy X API credits: TrenchView verifies the public embed and reads the publication time from the post ID. Private, deleted or non-embeddable posts can't be verified.</P>
       <H id="pins">Pins on the chart</H>
       <P>Every post gets a small 𝕏 badge on the candle it was posted at, showing the % move since the call. Click the badge to open the post: who said it, the exact time, the words used and the move since.</P>
       <Shot src={chartCallPin.url} alt="Pinned post on the chart" caption="An expanded call: the post text and +4.99% since it was made." />
@@ -318,7 +318,7 @@ export const DOCS: DocPage[] = [
       <P><B>A weekly chart says "Not enough price history".</B> The token is too new for that timeframe — try a shorter one.</P>
       <P><B>I'm lost after zooming.</B> Press Reset zoom in the toolbar.</P>
       <P><B>I didn't get an alert.</B> Use Send test on the Alerts page and check your spam folder or Telegram link.</P>
-      <P><B>My post wasn't added to the chart.</B> The post has to contain both tickers for that chart as cashtags (e.g. <C>$IRYS</C> and <C>$ICNT</C>), and you need a membership with your X account connected. See <a className="text-primary underline" href="/docs/community-calls">Community calls</a>.</P>
+      <P><B>My post wasn't added to the chart.</B> The post must be public and available for embedding, contain both exact chart cashtags (e.g. <C>$IRYS</C> and <C>$ICNT</C>), and you need to sign in with membership. No X account connection or developer credits are needed. See <a className="text-primary underline" href="/docs/community-calls">Community calls</a>.</P>
       <P><B>Can free users see community calls?</B> They can browse the chart, but adding posts and the community feed need a membership.</P>
       <P><B>Is this financial advice?</B> No. TrenchView is a research tool.</P>
       <H id="contact">Contact</H>

@@ -1,13 +1,22 @@
 import { containsPair, priorPrice, type ChartCall } from "./community";
-import { xRequest } from "./x.server";
+import { fetchPublicPost } from "./public-x";
+import { fetchCallToken } from "./call-token.server";
 
 export async function resolveCallPair(a: string, b: string) {
   if (a === b) throw new Error("Choose two different assets.");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin.from("market_tokens").select("id,symbol").in("id", [a, b]);
   if (error) throw error;
-  const first = data?.find(t => t.id === a), second = data?.find(t => t.id === b);
-  if (!first || !second) throw new Error("These exact assets need to be available in the market list before pinning a post.");
+  const resolve = async (id: string) => {
+    const existing = data?.find(t => t.id === id);
+    if (existing) return existing;
+    const token = await fetchCallToken(id);
+    // Ignore duplicates without overwriting an independently refreshed gainer rank.
+    const saved = await supabaseAdmin.from("market_tokens").upsert(token, { onConflict: "id", ignoreDuplicates: true });
+    if (saved.error) throw new Error("Couldn't cache the chart asset. Please retry.");
+    return { id: token.id, symbol: token.symbol };
+  };
+  const [first, second] = await Promise.all([resolve(a), resolve(b)]);
   return { a: first, b: second };
 }
 
@@ -30,11 +39,8 @@ async function historicalPrice(id: string, atMs: number): Promise<[number, numbe
   return priorPrice(points, atMs);
 }
 
-export async function saveVerifiedCall(userId: string, tweetId: string, pair: Awaited<ReturnType<typeof resolveCallPair>>): Promise<ChartCall> {
-  const result = await xRequest(userId, `/tweets/${encodeURIComponent(tweetId)}?tweet.fields=created_at,author_id&expansions=author_id&user.fields=username`) as { data?: { id: string; text: string; created_at: string; author_id: string }; includes?: { users?: { id: string; username: string }[] } };
-  const tweet = result.data;
-  const author = result.includes?.users?.find(u => u.id === tweet?.author_id);
-  if (!tweet || !author || !tweet.created_at) throw new Error("Couldn't verify that public X post.");
+export async function saveVerifiedCall(userId: string, tweetId: string, pair: Awaited<ReturnType<typeof resolveCallPair>>, postUrl: string): Promise<ChartCall> {
+  const tweet = await fetchPublicPost(tweetId, postUrl);
   if (!containsPair(tweet.text, pair.a.symbol, pair.b.symbol)) throw new Error(`Post rejected: it must contain both $${pair.a.symbol} and $${pair.b.symbol}, exactly.`);
   const at = Date.parse(tweet.created_at);
   if (!Number.isFinite(at) || at > Date.now() + 60000) throw new Error("The post has an invalid publication time.");
@@ -44,7 +50,11 @@ export async function saveVerifiedCall(userId: string, tweetId: string, pair: Aw
   const { data: existing, error: readError } = await supabaseAdmin.from("chart_calls").select("*").eq("user_id", userId).eq("tweet_id", tweet.id).eq("token_a", pair.a.id).eq("token_b", pair.b.id).maybeSingle();
   if (readError) throw readError;
   if (existing) return existing;
-  const { data, error } = await supabaseAdmin.from("chart_calls").insert({ user_id: userId, tweet_id: tweet.id, tweet_url: `https://x.com/${author.username}/status/${tweet.id}`, author_id: author.id, author_handle: author.username, text: tweet.text, posted_at: tweet.created_at, token_a: pair.a.id, token_b: pair.b.id, symbol_a: pair.a.symbol, symbol_b: pair.b.symbol, backing_b: false, ratio_at_call: ratio, price_sample_at: pa && pb ? new Date(Math.min(pa[0], pb[0])).toISOString() : null }).select("*").single();
+  // Public embeds provide a handle, not a numeric account ID. Reuse a known ID when available.
+  const knownAuthor = await supabaseAdmin.from("chart_calls").select("author_id").ilike("author_handle", tweet.handle.replace(/_/g, "\\_")).limit(1).maybeSingle();
+  if (knownAuthor.error) throw new Error("Couldn't resolve the post author. Please retry.");
+  const authorId = knownAuthor.data?.author_id ?? `x:${tweet.handle.toLowerCase()}`;
+  const { data, error } = await supabaseAdmin.from("chart_calls").insert({ user_id: userId, tweet_id: tweet.id, tweet_url: `https://x.com/${tweet.handle}/status/${tweet.id}`, author_id: authorId, author_handle: tweet.handle, text: tweet.text, posted_at: tweet.created_at, token_a: pair.a.id, token_b: pair.b.id, symbol_a: pair.a.symbol, symbol_b: pair.b.symbol, backing_b: false, ratio_at_call: ratio, price_sample_at: pa && pb ? new Date(Math.min(pa[0], pb[0])).toISOString() : null }).select("*").single();
   if (error || !data) throw new Error("Couldn't save the pin. Your X post is unchanged.");
   return data;
 }

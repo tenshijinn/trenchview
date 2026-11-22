@@ -26,7 +26,7 @@ export const importChartCall = createServerFn({ method: "POST" }).middleware([re
     const tweetId = tweetIdFromUrl(data.url);
     const { resolveCallPair, saveVerifiedCall } = await import("./community.server");
     const pair = await resolveCallPair(data.a, data.b);
-    return saveVerifiedCall(context.userId, tweetId, pair);
+    return saveVerifiedCall(context.userId, tweetId, pair, data.url);
   });
 
 export const publishChartCall = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
@@ -48,7 +48,7 @@ export const publishChartCall = createServerFn({ method: "POST" }).middleware([r
     const post = await xRequest(context.userId, "/tweets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: data.text, ...(mediaId ? { media: { media_ids: [mediaId] } } : {}) }) }) as { data?: { id: string } };
     if (!post.data?.id) throw new Error("X did not confirm the post.");
     const url = `https://x.com/${profile.username}/status/${post.data.id}`;
-    try { return { call: await saveVerifiedCall(context.userId, post.data.id, pair), url, warning: "" }; }
+    try { return { call: await saveVerifiedCall(context.userId, post.data.id, pair, url), url, warning: "" }; }
     catch { return { call: null, url, warning: "Posted on X, but the pin couldn't be saved. Import this link to retry without posting again." }; }
   });
 
@@ -57,7 +57,7 @@ export const removeChartCall = createServerFn({ method: "POST" }).middleware([re
   if (error) throw new Error("Couldn't remove this pin.");
   return { ok: true };
 });
-export const followCallAuthor = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ authorId: z.string().regex(/^\d+$/).max(40), follow: z.boolean() })).handler(async ({ data, context }) => {
+export const followCallAuthor = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ authorId: z.string().regex(/^(?:\d+|x:[a-z0-9_]{1,15})$/).max(40), follow: z.boolean() })).handler(async ({ data, context }) => {
   const { requireCallMember } = await import("./x.server");
   await requireCallMember(context.userId);
   const result = data.follow ? await context.supabase.from("call_follows").upsert({ user_id: context.userId, author_id: data.authorId }) : await context.supabase.from("call_follows").delete().eq("user_id", context.userId).eq("author_id", data.authorId);

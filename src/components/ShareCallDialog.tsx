@@ -5,30 +5,13 @@ import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { startXConnect, completeXConnect } from "@/lib/x.functions";
 import { importChartCall } from "@/lib/community.functions";
 import type { ChartCall } from "@/lib/community";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { copyChartImage, downloadChartImage } from "@/lib/chart-snapshot";
 import { XIcon } from "./XIcon";
 
-function waitForX(popup: Window): Promise<{ code: string; state: string }> {
-  return new Promise((resolve, reject) => {
-    let poll = 0;
-    const cleanup = () => { window.removeEventListener("message", onMessage); window.clearInterval(poll); };
-    const onMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin || event.source !== popup || event.data?.connectorId !== "x") return;
-      if (!["xOAuthComplete", "xOAuthFailed"].includes(event.data?.type)) return;
-      cleanup();
-      if (event.data.type === "xOAuthComplete" && typeof event.data.code === "string" && typeof event.data.state === "string") resolve({ code: event.data.code, state: event.data.state });
-      else reject(new Error("X connection wasn't completed. Please try again."));
-    };
-    window.addEventListener("message", onMessage);
-    poll = window.setInterval(() => { if (popup.closed) { cleanup(); reject(new Error("X connection window closed.")); } }, 500);
-  });
-}
-
-export function ShareCallDialog({ open, onClose, a, b, symbolA, symbolB, image, capturing, onCapture, member, account, accountLoading, accountError, onAccountRefresh, onImported }: {
+export function ShareCallDialog({ open, onClose, a, b, symbolA, symbolB, image, capturing, onCapture, member, onImported }: {
   open: boolean; onClose: () => void; a: string; b: string; symbolA: string; symbolB: string;
   image: string | null; capturing: boolean; onCapture: () => void; member: boolean;
   account: { connected: boolean; handle: string } | undefined; accountLoading: boolean; accountError: string;
@@ -37,26 +20,11 @@ export function ShareCallDialog({ open, onClose, a, b, symbolA, symbolB, image, 
   const [tab, setTab] = useState("post");
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
-  const start = useServerFn(startXConnect), complete = useServerFn(completeXConnect);
   const importPost = useServerFn(importChartCall);
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     try { await fn(); } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't finish this action."); }
     finally { setBusy(false); }
-  };
-  const connect = () => {
-    const popup = window.open("", "trenchview-x-connect", "width=600,height=720");
-    if (!popup) { toast.error("Allow popups to connect your X account."); return; }
-    void run(async () => {
-      try {
-        const result = await start();
-        const waiting = waitForX(popup);
-        popup.location.href = result.authorizationUrl;
-        await complete({ data: await waiting });
-        await onAccountRefresh();
-        toast.success("Connected to X.");
-      } finally { popup.close(); }
-    });
   };
   const [text, setText] = useState("");
   const [attach, setAttach] = useState(true);
@@ -124,9 +92,8 @@ export function ShareCallDialog({ open, onClose, a, b, symbolA, symbolB, image, 
         }}>
           <label htmlFor="existing-post" className="block text-base font-semibold">Add an existing post</label>
           <Input id="existing-post" type="url" required value={url} onChange={e => setUrl(e.target.value)} placeholder="https://x.com/…/status/…" className="h-12 rounded-2xl bg-transparent px-4 text-base" />
-          <Button type="submit" variant="outline" className="h-11 w-full rounded-2xl text-sm font-semibold" disabled={busy || !member || !account?.connected || !url.trim()}><XIcon />{busy ? "Adding post…" : "Add Post to Chart"}</Button>
-          {!member ? <p className="text-xs text-muted-foreground"><a href="/pricing" className="text-primary">Sign in with membership</a> to add posts to your chart.</p> : !account?.connected ? <Button type="button" variant="ghost" className="w-full text-primary" disabled={busy || accountLoading} onClick={connect}>{busy ? "Connecting…" : accountError ? "Reconnect X" : "Connect your X account"}</Button> : null}
-          {member && accountError ? <p role="alert" className="text-xs text-down">{accountError}</p> : null}
+          <Button type="submit" variant="outline" className="h-11 w-full rounded-2xl text-sm font-semibold" disabled={busy || !member || !url.trim()}><XIcon />{busy ? "Adding post…" : "Add Post to Chart"}</Button>
+          {!member ? <p className="text-xs text-muted-foreground"><a href="/pricing" className="text-primary">Sign in with membership</a> to add posts to your chart.</p> : null}
         </form>
       </TabsContent>
       </Tabs>

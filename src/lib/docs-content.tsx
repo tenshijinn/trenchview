@@ -12,6 +12,10 @@ import cropTimeframes from "@/assets/docs/crop-timeframes.png.asset.json";
 import cropConnect from "@/assets/docs/crop-connectai.png.asset.json";
 import cropBacktest from "@/assets/docs/crop-backtest.png.asset.json";
 import cropSltp from "@/assets/docs/crop-sltp.png.asset.json";
+import shareCallPopup from "@/assets/docs/share-call-popup.png.asset.json";
+import addExistingPost from "@/assets/docs/add-existing-post.png.asset.json";
+import communityPanel from "@/assets/docs/community-panel.png.asset.json";
+import chartCallPin from "@/assets/docs/chart-call-pin.png.asset.json";
 
 export type DocPage = {
   slug: string;
@@ -161,8 +165,49 @@ export const DOCS: DocPage[] = [
       <H id="save">Saving pairs</H>
       <P>Click the ☆ star next to the pair name to save it. Members can save up to <B>50 pairs</B>.</P>
       <H id="dock">The watchlist panel</H>
-      <P>Open the Watchlist tab on the right edge of the chart. Each row shows the pair and its 24h change; click a row to load it, or remove it with the delete button.</P>
+      <P>Open the Watchlist tab on the right edge of the chart. Each row shows the pair and its 24h change; click a row to load it, or remove it with the delete button. The same panel has a <B>Community</B> tab — see <a className="text-primary underline" href="/docs/community-calls">Community calls</a>.</P>
       <Hint>The watchlist is a member feature.</Hint>
+    </>,
+  },
+  {
+    slug: "community-calls", section: "Community", title: "Community calls",
+    description: "Post a call on X, pin it to the exact candle and watch how it played out.",
+    headings: [{ id: "post", text: "Post your call" }, { id: "existing", text: "Add an existing post" }, { id: "pins", text: "Pins on the chart" }, { id: "feed", text: "The Community panel" }, { id: "rules", text: "How posts are matched" }],
+    body: <>
+      <H id="post">Post your call</H>
+      <P>Press <B>𝕏 Post Your Call</B> at the top right of the chart. The window opens like X's own composer with your text already written — <C>Watching $IRYS vs $ICNT on TrenchView.</C> — plus the chart link and a snapshot of the chart itself.</P>
+      <Shot src={shareCallPopup.url} alt="Post Your Call window" caption="The Post Now tab: your text, the chart image and the Post Your Call button." />
+      <UL items={[
+        "Edit the text if you like — the small circle shows how close you are to 280 characters.",
+        "The icons under the chart attach, copy, download or refresh the chart image.",
+        <>Press <B>Post Your Call</B>: X opens with your text filled in and the chart image copied, so you paste it in (Cmd/Ctrl+V) and post.</>,
+      ]} />
+      <Hint>Nothing is posted for you — you finish the post on X, so it always comes from your own account.</Hint>
+      <H id="existing">Add an existing post</H>
+      <P>Already posted? Switch to the <B>Add an existing post</B> tab, paste the link to the published post and press <B>Add Post to Chart</B>. TrenchView checks the post and pins it to the candle for the moment it went live.</P>
+      <Shot src={addExistingPost.url} alt="Add an existing post" caption="Paste the post URL and press Add Post to Chart." />
+      <P>Adding posts needs a membership, and your X account connected — the window offers <B>Connect your X account</B> if it isn't.</P>
+      <H id="pins">Pins on the chart</H>
+      <P>Every post gets a small 𝕏 badge on the candle it was posted at, showing the % move since the call. Click the badge to open the post: who said it, the exact time, the words used and the move since.</P>
+      <Shot src={chartCallPin.url} alt="Pinned post on the chart" caption="An expanded call: the post text and +4.99% since it was made." />
+      <P>The number tracks the pair on screen — Token A against Token B. Up is green, down is red. It's a record of the call, not a realised trade.</P>
+      <H id="feed">The Community panel</H>
+      <P>Open the <B>Community</B> tab on the right edge of the chart, next to Watchlist. It lists every call members have added, across all pairs, newest first. Click any post to load that chart with the call in place.</P>
+      <Shot narrow src={communityPanel.url} alt="Community panel" caption="The Community tab: every call, its pair and the move since." />
+      <UL items={[
+        "<B>Show community</B> — on: everyone's pins appear on your chart; off: only your own.",
+        "<B>Follow calls</B> — keep a note of authors whose calls you want to track.",
+        "The open icon jumps to that chart; the bin removes a post you added.",
+        "<B>Load older posts</B> brings in more history.",
+      ]} />
+      <H id="rules">How posts are matched</H>
+      <UL items={[
+        "The post must contain <B>both</B> tickers for that chart, written as cashtags — <C>$IRYS</C> and <C>$ICNT</C>. Missing one and it's rejected.",
+        "Matching is exact, so wrapped or synthetic versions stay separate: <C>$rTSLA</C> doesn't count as <C>$TSLA</C>.",
+        "The pin lands on the candle covering the post's publish time on your current timeframe.",
+        "Only the person who added a post can remove it.",
+      ]} />
+      <Hint tone="warn">Community calls are a member feature. Free users can browse the chart but can't add posts.</Hint>
     </>,
   },
   {
@@ -252,7 +297,7 @@ export const DOCS: DocPage[] = [
       <H id="compare">Plans</H>
       <Table head={["", "Free", "Member — $15/month"]} rows={[
         ["Tokens", "Top 3 gainers for A and B", "Every token"], ["Indicators, drawing, colours", "Yes", "Yes"],
-        ["Backtesting", "Yes", "Yes"], ["Watchlist", "—", "Up to 50 pairs"], ["Email & Telegram alerts", "—", "Yes"], ["AI assistant connections", "—", "Yes"],
+        ["Backtesting", "Yes", "Yes"], ["Watchlist", "—", "Up to 50 pairs"], ["Community calls & chart pins", "—", "Yes"], ["Email & Telegram alerts", "—", "Yes"], ["AI assistant connections", "—", "Yes"],
       ]} />
       <Shot src={pricingShot.url} alt="Pricing page" />
       <H id="pay">Paying</H>
@@ -273,6 +318,8 @@ export const DOCS: DocPage[] = [
       <P><B>A weekly chart says "Not enough price history".</B> The token is too new for that timeframe — try a shorter one.</P>
       <P><B>I'm lost after zooming.</B> Press Reset zoom in the toolbar.</P>
       <P><B>I didn't get an alert.</B> Use Send test on the Alerts page and check your spam folder or Telegram link.</P>
+      <P><B>My post wasn't added to the chart.</B> The post has to contain both tickers for that chart as cashtags (e.g. <C>$IRYS</C> and <C>$ICNT</C>), and you need a membership with your X account connected. See <a className="text-primary underline" href="/docs/community-calls">Community calls</a>.</P>
+      <P><B>Can free users see community calls?</B> They can browse the chart, but adding posts and the community feed need a membership.</P>
       <P><B>Is this financial advice?</B> No. TrenchView is a research tool.</P>
       <H id="contact">Contact</H>
       <P>Reach us on X: <a className="text-primary underline" href="https://x.com/arubaito_app" target="_blank" rel="noreferrer">@arubaito_app</a> or <a className="text-primary underline" href="https://x.com/askrei_" target="_blank" rel="noreferrer">@askrei_</a>.</P>

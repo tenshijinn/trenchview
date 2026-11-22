@@ -9,3 +9,4 @@
 - [x] Test matching, candle timing, returns, membership permissions and signed-in image sharing; verify overlays with temporary browser fixtures.
 - [ ] Verify a real X post through publication/import and saved chart read-back. Blocked: X returned 402 “credits depleted”; requires provider credit top-up and app-user X consent. No public test post was published.
 - [x] Move posting/import into popup tabs and keep the Community dock dedicated to posts; verified signed-in desktop and mobile layouts, with all 12 community regression tests passing.
+- [x] Document community calls in /docs: new Community section page with popup, import, pin and panel screenshots; membership table, watchlist and FAQ updated.

@@ -84,8 +84,8 @@ function Landing() {
           <img
             src="https://www.shipnlaunch.com/badges/featured-dark.svg"
             alt="Featured on ShipNLaunch"
-            width={240}
-            height={56}
+            width={150}
+            height={35}
           />
         </a>
       </section>

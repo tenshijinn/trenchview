@@ -23,6 +23,9 @@ import {
   ChevronLeft,
   ChevronRight,
   SlidersHorizontal,
+  Pencil,
+  Copy,
+  Trash2,
 } from "lucide-react";
 import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
@@ -44,10 +47,12 @@ import { toast } from "sonner";
 import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
 import { cachedMarket, storeMarket, TF_WORDS, TIMEFRAMES, type Token } from "@/lib/market";
 import { getMarketTokens, getRatioCandles } from "@/lib/market.functions";
-import darkLogoAsset from "@/assets/trenchorsview-dark-logo.png.asset.json";
-import lightLogoAsset from "@/assets/trenchorsview-light-logo.png.asset.json";
-import darkWatermarkAsset from "@/assets/chart-watermark-dark.png.asset.json";
-import lightWatermarkAsset from "@/assets/chart-watermark-light.png.asset.json";
+import darkLogoAsset from "@/assets/tv-logo-dark.png.asset.json";
+import lightLogoAsset from "@/assets/tv-logo-light.png.asset.json";
+import darkIconAsset from "@/assets/tv-icon-dark.png.asset.json";
+import lightIconAsset from "@/assets/tv-icon-light.png.asset.json";
+import darkWatermarkAsset from "@/assets/tv-logo-dark.png.asset.json";
+import lightWatermarkAsset from "@/assets/tv-logo-light.png.asset.json";
 
 import { isSignalKey, runBacktest } from "@/lib/backtest";
 import type { Candle } from "@/lib/indicators";
@@ -66,9 +71,19 @@ import {
 
 type Point = { time: number; price: number };
 type Drawing =
-  | { type: "trend" | "ruler" | "rect"; p1: Point; p2: Point }
-  | { type: "hline"; p1: Point; p2?: undefined }
-  | { type: "text" | "emoji"; p1: Point; p2?: undefined; content: string };
+  | { id: string; type: "trend" | "ruler" | "rect"; p1: Point; p2: Point }
+  | { id: string; type: "hline"; p1: Point; p2?: undefined }
+  | { id: string; type: "text" | "emoji"; p1: Point; p2?: undefined; content: string };
+
+const TEXT_FONT = "600 13px 'IBM Plex Sans', sans-serif";
+const newId = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : Math.random().toString(36).slice(2);
+function distToSeg(x: number, y: number, a: { x: number; y: number }, b: { x: number; y: number }) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len = dx * dx + dy * dy;
+  const t = len ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / len)) : 0;
+  return Math.hypot(x - (a.x + t * dx), y - (a.y + t * dy));
+}
 
 const INDICATORS = [
   { k: "ema", label: "EMA (21 / 55)", pane: "main" },
@@ -187,6 +202,12 @@ export function ChartWorkspace({
   const hoverRef = useRef<{ x: number; y: number } | null>(null);
   const drawingsRef = useRef<Drawing[]>([]);
   drawingsRef.current = drawings;
+  const draftRef = useRef<Drawing | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedRef = useRef<string | null>(null);
+  selectedRef.current = selectedId;
+  const blockMouseRef = useRef(false);
+  const [editing, setEditing] = useState<null | { id: string; type: "text" | "emoji"; p1: Point; value: string; x: number; y: number; isNew: boolean }>(null);
 
   /* ---------- theme ---------- */
   useEffect(() => {
@@ -605,19 +626,30 @@ export function ChartWorkspace({
 
 
   /* ---------- drawing overlay ---------- */
-  const redraw = useCallback(() => {
+  const sizeRef = useRef({ w: 0, h: 0, dpr: 0 });
+  const rafRef = useRef(0);
+  const redrawNow = useCallback(() => {
+    rafRef.current = 0;
     const canvas = canvasRef.current;
     const host = mainRef.current;
     const chart = chartRef.current;
     const series = seriesRef.current;
     if (!canvas || !host || !chart || !series) return;
 
-    const rect = host.getBoundingClientRect();
+    // Only touch the canvas buffer when the pane actually changes size —
+    // resetting width/height every frame wipes the GPU buffer and stutters.
     const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.max(1, rect.width * dpr);
-    canvas.height = Math.max(1, rect.height * dpr);
-    canvas.style.width = rect.width + "px";
-    canvas.style.height = rect.height + "px";
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    const sz = sizeRef.current;
+    if (sz.w !== w || sz.h !== h || sz.dpr !== dpr) {
+      canvas.width = Math.max(1, w * dpr);
+      canvas.height = Math.max(1, h * dpr);
+      canvas.style.width = w + "px";
+      canvas.style.height = h + "px";
+      sizeRef.current = { w, h, dpr };
+    }
+    const rect = { width: w, height: h };
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -666,35 +698,45 @@ export function ChartWorkspace({
     }
 
     const p = paletteFor(palette);
-    const coord = (pt: Point) => {
-      const x = chart.timeScale().timeToCoordinate(pt.time as any);
-      const y = series.priceToCoordinate(pt.price);
-      return x == null || y == null ? null : { x, y };
-    };
+    const coord = (pt: Point) => toPx(pt);
     const dot = (c: { x: number; y: number }, color: string) => {
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(c.x, c.y, 3.5, 0, 7);
       ctx.fill();
     };
+    const handle = (c: { x: number; y: number }) => {
+      ctx.fillStyle = themeColors(dark).card;
+      ctx.strokeStyle = p.line;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 5.5, 0, 7);
+      ctx.fill();
+      ctx.stroke();
+    };
 
-    for (const d of drawingsRef.current) {
+    const list = draftRef.current ? [...drawingsRef.current, draftRef.current] : drawingsRef.current;
+    for (const d of list) {
+      if (editing && d.id === editing.id) continue;
       const a = coord(d.p1);
       if (!a) continue;
       const b = d.p2 ? coord(d.p2) : null;
+      const sel = d.id === selectedRef.current;
 
       if (d.type === "trend" && b) {
         ctx.strokeStyle = p.line;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = sel ? 3 : 2;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
         ctx.stroke();
-        dot(a, p.line);
-        dot(b, p.line);
+        if (!sel) {
+          dot(a, p.line);
+          dot(b, p.line);
+        }
       } else if (d.type === "hline") {
         ctx.strokeStyle = p.line2;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = sel ? 2.5 : 1.5;
         ctx.setLineDash([6, 4]);
         ctx.beginPath();
         ctx.moveTo(0, a.y);
@@ -704,7 +746,7 @@ export function ChartWorkspace({
       } else if (d.type === "rect" && b) {
         ctx.strokeStyle = p.line;
         ctx.fillStyle = p.line + "22";
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = sel ? 2.5 : 1.5;
         ctx.beginPath();
         ctx.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
         ctx.fill();
@@ -714,45 +756,59 @@ export function ChartWorkspace({
         const col = pct >= 0 ? p.up : p.down;
         ctx.fillStyle = col + "22";
         ctx.strokeStyle = col;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = sel ? 2.5 : 1.5;
         ctx.beginPath();
         ctx.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
         ctx.fill();
         ctx.stroke();
-        const mins = Math.round((d.p2!.time - d.p1.time) / 60);
+        const mins = Math.round(Math.abs(d.p2!.time - d.p1.time) / 60);
         const dur = mins < 60 ? mins + "m" : mins < 1440 ? (mins / 60).toFixed(1) + "h" : (mins / 1440).toFixed(1) + "d";
         const label = `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%  •  ${dur}`;
         ctx.font = "600 12px 'IBM Plex Mono', monospace";
-        const w = ctx.measureText(label).width + 14;
-        const bx = (a.x + b.x) / 2 - w / 2;
+        const lw = ctx.measureText(label).width + 14;
+        const bx = (a.x + b.x) / 2 - lw / 2;
         const by = Math.min(a.y, b.y) - 26;
         ctx.fillStyle = col;
         ctx.beginPath();
-        ctx.roundRect(bx, by, w, 20, 6);
+        ctx.roundRect(bx, by, lw, 20, 6);
         ctx.fill();
         ctx.fillStyle = "#fff";
         ctx.fillText(label, bx + 7, by + 14);
       } else if (d.type === "text") {
-        ctx.font = "600 13px 'IBM Plex Sans', sans-serif";
-        const w = ctx.measureText(d.content).width + 12;
+        ctx.font = TEXT_FONT;
+        const tw = ctx.measureText(d.content).width + 12;
         ctx.fillStyle = themeColors(dark).card;
         ctx.strokeStyle = p.line;
-        ctx.lineWidth = 1;
+        ctx.lineWidth = sel ? 2 : 1;
         ctx.beginPath();
-        ctx.roundRect(a.x - w / 2, a.y - 11, w, 22, 6);
+        ctx.roundRect(a.x - tw / 2, a.y - 11, tw, 22, 6);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = themeColors(dark).text;
-        ctx.fillText(d.content, a.x - w / 2 + 6, a.y + 4);
+        ctx.fillText(d.content, a.x - tw / 2 + 6, a.y + 4);
       } else if (d.type === "emoji") {
         ctx.font = "26px serif";
         ctx.fillText(d.content, a.x - 13, a.y + 9);
+        if (sel) {
+          ctx.strokeStyle = p.line;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([3, 3]);
+          ctx.strokeRect(a.x - 17, a.y - 19, 34, 34);
+          ctx.setLineDash([]);
+        }
+      }
+      if (sel) {
+        if (d.type === "hline") handle({ x: rect.width - 24, y: a.y });
+        else if (b) {
+          handle(a);
+          handle(b);
+        }
       }
     }
 
     const pending = pendingRef.current;
     const hover = hoverRef.current;
-    if (pending && hover) {
+    if (pending && hover && !draftRef.current) {
       const a = coord(pending);
       if (a) {
         ctx.strokeStyle = p.line;
@@ -765,17 +821,52 @@ export function ChartWorkspace({
         ctx.setLineDash([]);
       }
     }
-  }, [palette, dark]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [palette, dark, editing]);
+
+  /** Coalesce redraws into one per animation frame (60fps max). */
+  const redraw = useCallback(() => {
+    if (rafRef.current) return;
+    rafRef.current = requestAnimationFrame(() => redrawNow());
+  }, [redrawNow]);
 
   useEffect(() => {
     redraw();
-  }, [redraw, drawings, showSub]);
+  }, [redraw, drawings, showSub, selectedId]);
 
   useEffect(() => {
     const onResize = () => redraw();
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [redraw]);
+
+  /* ---------- drawing persistence (per pair, this browser) ---------- */
+  const pairKey = tokenA && tokenB ? `tv-drawings:${tokenA.id}:${tokenB.id}` : null;
+  const loadedKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    loadedKeyRef.current = null;
+    setSelectedId(null);
+    pendingRef.current = null;
+    if (!pairKey) return setDrawings([]);
+    let saved: Drawing[] = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem(pairKey) || "[]");
+      if (Array.isArray(raw)) saved = raw.filter((d) => d && d.p1).map((d) => ({ ...d, id: d.id || newId() }));
+    } catch {
+      /* ignore corrupt storage */
+    }
+    setDrawings(saved);
+    loadedKeyRef.current = pairKey;
+  }, [pairKey]);
+  useEffect(() => {
+    if (!pairKey || loadedKeyRef.current !== pairKey) return;
+    try {
+      if (drawings.length) localStorage.setItem(pairKey, JSON.stringify(drawings));
+      else localStorage.removeItem(pairKey);
+    } catch {
+      /* storage full */
+    }
+  }, [drawings, pairKey]);
 
   const dataAt = (x: number, y: number): Point | null => {
     const chart = chartRef.current;
@@ -786,41 +877,280 @@ export function ChartWorkspace({
     return time != null && price != null ? { time: Number(time), price: Number(price) } : null;
   };
 
-  const onCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (tool === "cursor") return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const pt = dataAt(e.clientX - rect.left, e.clientY - rect.top);
-    if (!pt) return;
+  function toPx(pt: Point) {
+    const chart = chartRef.current;
+    const series = seriesRef.current;
+    if (!chart || !series) return null;
+    const x = chart.timeScale().timeToCoordinate(pt.time as any);
+    const y = series.priceToCoordinate(pt.price);
+    return x == null || y == null ? null : { x, y };
+  }
 
+  /** Find the drawing (and which part of it) under a pixel, topmost first. */
+  const hitTest = (x: number, y: number): { id: string; part: "p1" | "p2" | "body" } | null => {
+    const near = (a: { x: number; y: number }, r = 8) => Math.hypot(a.x - x, a.y - y) <= r;
+    const list = drawingsRef.current;
+    const w = sizeRef.current.w;
+    // Handles of the selected drawing win.
+    const sel = list.find((d) => d.id === selectedRef.current);
+    if (sel) {
+      const a = toPx(sel.p1);
+      const b = sel.p2 ? toPx(sel.p2) : null;
+      if (sel.type === "hline" && a && near({ x: w - 24, y: a.y })) return { id: sel.id, part: "body" };
+      if (a && b && near(a)) return { id: sel.id, part: "p1" };
+      if (b && near(b)) return { id: sel.id, part: "p2" };
+    }
+    for (let i = list.length - 1; i >= 0; i--) {
+      const d = list[i]!;
+      const a = toPx(d.p1);
+      if (!a) continue;
+      const b = d.p2 ? toPx(d.p2) : null;
+      if (d.type === "hline") {
+        if (Math.abs(y - a.y) <= 6) return { id: d.id, part: "body" };
+      } else if (d.type === "trend" && b) {
+        if (distToSeg(x, y, a, b) <= 6) return { id: d.id, part: "body" };
+      } else if ((d.type === "rect" || d.type === "ruler") && b) {
+        const l = Math.min(a.x, b.x) - 5, r = Math.max(a.x, b.x) + 5;
+        const t = Math.min(a.y, b.y) - (d.type === "ruler" ? 28 : 5), btm = Math.max(a.y, b.y) + 5;
+        if (x >= l && x <= r && y >= t && y <= btm) return { id: d.id, part: "body" };
+      } else if (d.type === "text") {
+        const ctx = canvasRef.current?.getContext("2d");
+        let tw = d.content.length * 8 + 12;
+        if (ctx) {
+          ctx.font = TEXT_FONT;
+          tw = ctx.measureText(d.content).width + 12;
+        }
+        if (Math.abs(x - a.x) <= tw / 2 + 3 && Math.abs(y - a.y) <= 14) return { id: d.id, part: "body" };
+      } else if (d.type === "emoji") {
+        if (Math.abs(x - a.x) <= 18 && Math.abs(y - a.y + 2) <= 18) return { id: d.id, part: "body" };
+      }
+    }
+    return null;
+  };
+
+  const dragRef = useRef<
+    | null
+    | { kind: "create"; x0: number; y0: number; moved: boolean }
+    | { kind: "edit"; id: string; part: "p1" | "p2" | "body"; start: Point; orig: Drawing }
+  >(null);
+
+  const lockChart = (lock: boolean) => {
+    const o = { handleScroll: !lock, handleScale: !lock };
+    chartRef.current?.applyOptions(o);
+  };
+
+  const localXY = (e: { clientX: number; clientY: number }) => {
+    const r = mainRef.current!.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+
+  const openTextEditor = (d: { id: string; type: "text" | "emoji"; p1: Point; content: string }, isNew: boolean) => {
+    const px = toPx(d.p1);
+    if (!px) return;
+    setEditing({ id: d.id, type: d.type, p1: d.p1, value: d.content, x: px.x, y: px.y, isNew });
+  };
+
+  const commitEdit = () => {
+    const ed = editing;
+    if (!ed) return;
+    setEditing(null);
+    const value = ed.value.trim();
+    setDrawings((list) => {
+      if (!value) return list.filter((d) => d.id !== ed.id);
+      if (ed.isNew) return [...list, { id: ed.id, type: ed.type, p1: ed.p1, content: value }];
+      return list.map((d) => (d.id === ed.id && (d.type === "text" || d.type === "emoji") ? { ...d, content: value } : d));
+    });
+    setSelectedId(value ? ed.id : null);
+  };
+
+  const onAreaPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!mainRef.current || e.button !== 0 || editing) return;
+    const t = e.target as HTMLElement;
+    if (t.closest("[data-chart-ui]")) return;
+    const { x, y } = localXY(e);
+    if (x < 0 || y < 0 || x > sizeRef.current.w || y > sizeRef.current.h) return;
+
+    if (tool === "cursor") {
+      const hit = hitTest(x, y);
+      if (!hit) {
+        if (selectedRef.current) setSelectedId(null);
+        return;
+      }
+      const orig = drawingsRef.current.find((d) => d.id === hit.id);
+      const start = dataAt(x, y);
+      if (!orig || !start) return;
+      e.preventDefault();
+      e.stopPropagation();
+      blockMouseRef.current = true;
+      setSelectedId(hit.id);
+      selectedRef.current = hit.id;
+      dragRef.current = { kind: "edit", id: hit.id, part: hit.part, start, orig };
+      lockChart(true);
+      redraw();
+      return;
+    }
+
+    const pt = dataAt(x, y);
+    if (!pt) return;
+    e.preventDefault();
     if (tool === "hline") {
-      setDrawings((d) => [...d, { type: "hline", p1: pt }]);
-      setTool("cursor");
+      const id = newId();
+      setDrawings((d) => [...d, { id, type: "hline", p1: pt }]);
+      setSelectedId(id);
       return;
     }
     if (tool === "text" || tool === "emoji") {
-      const content =
-        tool === "text" ? window.prompt("Label text:") : window.prompt("Emoji / sticker:", "🚀");
-      if (content) setDrawings((d) => [...d, { type: tool, p1: pt, content }]);
-      setTool("cursor");
+      openTextEditor({ id: newId(), type: tool, p1: pt, content: tool === "emoji" ? "🚀" : "" }, true);
       return;
     }
-    if (!pendingRef.current) {
-      pendingRef.current = pt;
-    } else {
+    // Two-click mode already armed: this click finishes the shape.
+    if (pendingRef.current) {
       const p1 = pendingRef.current;
       pendingRef.current = null;
       hoverRef.current = null;
-      setDrawings((d) => [...d, { type: tool as "trend" | "ruler" | "rect", p1, p2: pt }]);
-      setTool("cursor");
+      const id = newId();
+      setDrawings((d) => [...d, { id, type: tool as "trend" | "ruler" | "rect", p1, p2: pt }]);
+      setSelectedId(id);
+      return;
     }
+    pendingRef.current = pt;
+    draftRef.current = { id: "draft", type: tool as "trend" | "ruler" | "rect", p1: pt, p2: pt };
+    dragRef.current = { kind: "create", x0: x, y0: y, moved: false };
   };
 
-  const onCanvasMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!pendingRef.current) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    hoverRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-    redraw();
+  // Global move/up so drags keep tracking outside the pane.
+  useEffect(() => {
+    const move = (e: PointerEvent) => {
+      const dr = dragRef.current;
+      if (!mainRef.current) return;
+      const { x, y } = localXY(e);
+      if (!dr) {
+        if (pendingRef.current) {
+          hoverRef.current = { x, y };
+          redraw();
+        }
+        return;
+      }
+      const pt = dataAt(x, y);
+      if (dr.kind === "create") {
+        if (Math.hypot(x - dr.x0, y - dr.y0) > 4) dr.moved = true;
+        if (pt && draftRef.current) draftRef.current = { ...draftRef.current, p2: pt } as Drawing;
+        redraw();
+        return;
+      }
+      if (!pt) return;
+      const o = dr.orig;
+      const dt = pt.time - dr.start.time;
+      const dp = pt.price - dr.start.price;
+      let next: Drawing;
+      if (dr.part === "p1") next = { ...o, p1: pt } as Drawing;
+      else if (dr.part === "p2") next = { ...o, p2: pt } as Drawing;
+      else
+        next = {
+          ...o,
+          p1: { time: o.p1.time + dt, price: o.p1.price + dp },
+          ...(o.p2 ? { p2: { time: o.p2.time + dt, price: o.p2.price + dp } } : {}),
+        } as Drawing;
+      // Mutate the ref for 60fps feedback; commit to state on release.
+      drawingsRef.current = drawingsRef.current.map((d) => (d.id === dr.id ? next : d));
+      redraw();
+    };
+    const up = () => {
+      const dr = dragRef.current;
+      if (!dr) return;
+      dragRef.current = null;
+      if (dr.kind === "create") {
+        const draft = draftRef.current;
+        draftRef.current = null;
+        if (dr.moved && draft && draft.p2) {
+          pendingRef.current = null;
+          hoverRef.current = null;
+          const id = newId();
+          setDrawings((d) => [...d, { ...draft, id } as Drawing]);
+          setSelectedId(id);
+        }
+        // Not moved: stay armed for a second click (two-click placement).
+        redraw();
+        return;
+      }
+      lockChart(false);
+      setTimeout(() => (blockMouseRef.current = false), 0);
+      setDrawings([...drawingsRef.current]);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [redraw]);
+
+  const onAreaHover = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (tool !== "cursor" || dragRef.current || !mainRef.current) return;
+    const { x, y } = localXY(e);
+    const hit = hitTest(x, y);
+    const c = hit ? (hit.part === "body" ? "move" : "grab") : "";
+    if (mainRef.current.style.cursor !== c) mainRef.current.style.cursor = c;
   };
+
+  const onAreaDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (tool !== "cursor" || !mainRef.current) return;
+    const { x, y } = localXY(e);
+    const hit = hitTest(x, y);
+    const d = hit && drawingsRef.current.find((q) => q.id === hit.id);
+    if (d && (d.type === "text" || d.type === "emoji")) openTextEditor(d, false);
+  };
+
+  const deleteSelected = useCallback(() => {
+    const id = selectedRef.current;
+    if (!id) return;
+    setDrawings((d) => d.filter((q) => q.id !== id));
+    setSelectedId(null);
+  }, []);
+
+  const duplicateSelected = () => {
+    const d = drawingsRef.current.find((q) => q.id === selectedRef.current);
+    if (!d) return;
+    const shift = (pt: Point) => ({ time: pt.time, price: pt.price * 1.02 });
+    const id = newId();
+    setDrawings((list) => [...list, { ...d, id, p1: shift(d.p1), ...(d.p2 ? { p2: shift(d.p2) } : {}) } as Drawing]);
+    setSelectedId(id);
+  };
+
+  // Keyboard: Delete/Backspace removes the selection, Escape exits tools.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      if ((e.key === "Delete" || e.key === "Backspace") && selectedRef.current) {
+        e.preventDefault();
+        deleteSelected();
+      } else if (e.key === "Escape") {
+        pendingRef.current = null;
+        draftRef.current = null;
+        hoverRef.current = null;
+        setTool("cursor");
+        setSelectedId(null);
+        redraw();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [deleteSelected, redraw]);
+
+  const selectedDrawing = drawings.find((d) => d.id === selectedId) ?? null;
+  const selectedPx = (() => {
+    if (!selectedDrawing || !ready) return null;
+    const a = toPx(selectedDrawing.p1);
+    if (!a) return null;
+    const b = selectedDrawing.p2 ? toPx(selectedDrawing.p2) : null;
+    const top = Math.min(a.y, b?.y ?? a.y);
+    const x = selectedDrawing.type === "hline" ? sizeRef.current.w / 2 : b ? (a.x + b.x) / 2 : a.x;
+    return { x, y: top };
+  })();
 
   /* ---------- header stats ---------- */
   const last = candles[candles.length - 1];
@@ -939,9 +1269,14 @@ export function ChartWorkspace({
       <header className="flex flex-wrap items-center justify-between gap-2 px-1 sm:gap-3 sm:px-2">
         <a href="/" className="shrink-0" aria-label="TrenchView home">
           <img
+            src={dark ? darkIconAsset.url : lightIconAsset.url}
+            alt="TrenchView"
+            className="h-7 w-auto object-contain sm:hidden"
+          />
+          <img
             src={dark ? darkLogoAsset.url : lightLogoAsset.url}
             alt="TrenchView"
-            className="h-8 w-auto max-w-[120px] object-contain sm:h-10 sm:max-w-[190px]"
+            className="h-7 w-auto max-w-[200px] object-contain max-sm:hidden"
           />
         </a>
         <p className="order-last basis-full text-sm font-semibold md:hidden">
@@ -1015,6 +1350,8 @@ export function ChartWorkspace({
                 title={label}
                 onClick={() => {
                   pendingRef.current = null;
+                  draftRef.current = null;
+                  setSelectedId(null);
                   setTool(k);
                   redraw();
                 }}
@@ -1030,14 +1367,14 @@ export function ChartWorkspace({
             <div className="my-1.5 h-px w-6 bg-border" />
             <button
               title="Undo last drawing"
-              onClick={() => setDrawings((d) => d.slice(0, -1))}
+              onClick={() => { setDrawings((d) => d.slice(0, -1)); setSelectedId(null); }}
               className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
             >
               <Undo2 className="h-[18px] w-[18px]" />
             </button>
             <button
               title="Clear drawings"
-              onClick={() => setDrawings([])}
+              onClick={() => { setDrawings([]); setSelectedId(null); }}
               className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
             >
               <Eraser className="h-[18px] w-[18px]" />
@@ -1051,7 +1388,7 @@ export function ChartWorkspace({
             </button>
           </div>
 
-          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col max-sm:min-h-[400px] max-sm:basis-full">
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col max-sm:min-h-[400px] max-sm:basis-full" onPointerDownCapture={onAreaPointerDown} onPointerMove={onAreaHover} onDoubleClick={onAreaDoubleClick} onMouseDownCapture={(e) => { if (blockMouseRef.current) e.stopPropagation(); }} onTouchStartCapture={(e) => { if (blockMouseRef.current) e.stopPropagation(); }}>
             <div className="pointer-events-none absolute inset-0 z-[1] flex min-h-0 items-center justify-center overflow-hidden" aria-hidden="true">
               <img
                 src={dark ? darkWatermarkAsset.url : lightWatermarkAsset.url}
@@ -1063,12 +1400,30 @@ export function ChartWorkspace({
             {ready && status === "idle" ? <ChartCallPins chart={chartRef.current} series={seriesRef.current} candles={candles} calls={visibleCalls} bucket={TIMEFRAMES.find(t => t.k === tf)?.bucket ?? 86400} expandAll={expandCalls} focused={focusedCall} onFocus={setFocusedCall} /> : null}
             <canvas
               ref={canvasRef}
-              onClick={onCanvasClick}
-              onMouseMove={onCanvasMove}
-              className={`absolute left-0 top-0 z-10 ${
+              className={`absolute left-0 top-0 z-10 touch-none ${
                 tool === "cursor" ? "pointer-events-none" : "cursor-crosshair"
               }`}
             />
+            {selectedDrawing && selectedPx && !editing && tool === "cursor" ? (
+              <div data-chart-ui data-snapshot-exclude="true"
+                className="absolute z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border border-border bg-panel p-0.5 shadow-lg"
+                style={{ left: Math.max(70, Math.min(selectedPx.x, sizeRef.current.w - 70)), top: Math.max(4, selectedPx.y - 44) }}>
+                {selectedDrawing.type === "text" || selectedDrawing.type === "emoji" ? (
+                  <button title="Edit" onClick={() => openTextEditor(selectedDrawing as any, false)} className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-card hover:text-foreground"><Pencil className="h-3.5 w-3.5" /></button>
+                ) : null}
+                <button title="Duplicate" onClick={duplicateSelected} className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-card hover:text-foreground"><Copy className="h-3.5 w-3.5" /></button>
+                <button title="Delete (Del)" onClick={deleteSelected} className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/15 hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
+              </div>
+            ) : null}
+            {editing ? (
+              <input data-chart-ui autoFocus value={editing.value}
+                placeholder={editing.type === "emoji" ? "🚀" : "Label text"}
+                onChange={(e) => setEditing({ ...editing, value: e.target.value })}
+                onBlur={commitEdit}
+                onKeyDown={(e) => { if (e.key === "Enter") commitEdit(); if (e.key === "Escape") { setEditing(null); } }}
+                className="absolute z-30 h-7 w-40 -translate-x-1/2 -translate-y-1/2 rounded-md border border-primary bg-card px-2 text-[13px] font-semibold text-foreground shadow-lg outline-none"
+                style={{ left: editing.x, top: editing.y }} />
+            ) : null}
             <div
               ref={subRef}
               className="border-t border-border transition-all"

@@ -19,6 +19,7 @@ import {
   Search,
   Star,
   ArrowDown,
+  Ellipsis,
 } from "lucide-react";
 import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
@@ -960,7 +961,7 @@ export function ChartWorkspace({
           )}
         </p>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground"><span>{last ? `${last.close.toPrecision(5)} · ` : ""}TrenchView · {TIMEFRAMES.find(t => t.k === tf)?.label}</span><Button variant="outline" size="sm" data-snapshot-exclude="true" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon className="h-4 w-4 shrink-0" /> Post Your Call</Button><Button variant="outline" size="sm" data-snapshot-exclude="true" title="Add an existing post" onClick={() => { setShareTab("existing"); setShareOpen(true); }} disabled={!tokenA || !tokenB}><XIcon className="h-4 w-4 shrink-0" /> Pin to Chart</Button></div>
+          <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground"><span>{last ? `${last.close.toPrecision(5)} · ` : ""}TrenchView · {TIMEFRAMES.find(t => t.k === tf)?.label}</span><Button variant="outline" size="sm" className="max-sm:hidden" data-snapshot-exclude="true" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon className="h-4 w-4 shrink-0" /> Post Your Call</Button><Button variant="outline" size="sm" className="max-sm:hidden" data-snapshot-exclude="true" title="Add an existing post" onClick={() => { setShareTab("existing"); setShareOpen(true); }} disabled={!tokenA || !tokenB}><XIcon className="h-4 w-4 shrink-0" /> Pin to Chart</Button></div>
         </div>
 
         <div className="flex min-h-0 flex-1 max-sm:flex-wrap">
@@ -1047,6 +1048,12 @@ export function ChartWorkspace({
             onToggle={() => setDockOpen((o) => !o)}
             member={member}
             signedIn={!!user}
+            actions={
+              <div className="flex gap-2 sm:hidden">
+                <Button variant="outline" size="sm" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon className="h-4 w-4 shrink-0" /> Post Your Call</Button>
+                <Button variant="outline" size="sm" title="Add an existing post" onClick={() => { setShareTab("existing"); setShareOpen(true); }} disabled={!tokenA || !tokenB}><XIcon className="h-4 w-4 shrink-0" /> Pin to Chart</Button>
+              </div>
+            }
             items={watch}
             onPick={pickWatch}
             onRemove={async (id) => { await removeWatch({ data: { id } }).catch(() => {}); loadWatch(); }}
@@ -1089,7 +1096,7 @@ export function ChartWorkspace({
             setTokenB(a);
           }}
           title="Invert the pair"
-          className="flex h-[42px] w-[42px] items-center justify-center rounded-xl border-2 border-border bg-card transition-colors hover:border-primary"
+          className="flex h-[42px] w-[42px] items-center justify-center rounded-xl border-2 border-border bg-card transition-colors hover:border-primary max-sm:hidden"
         >
           <MoveDiagonal className="h-4 w-4" />
         </button>
@@ -1122,10 +1129,58 @@ export function ChartWorkspace({
           </Popover>
         </div>
 
+        <div className="relative sm:hidden">
+          <button
+            onClick={() => setMenu((m) => (m === "more" ? null : "more"))}
+            title="More actions"
+            aria-label="More actions"
+            className="flex h-[42px] w-[42px] items-center justify-center rounded-xl border-2 border-border bg-card transition-colors hover:border-primary"
+          >
+            <Ellipsis className="h-4 w-4" />
+          </button>
+          <Popover open={menu === "more"} onClose={() => setMenu(null)} className="w-44">
+            <div className="p-1.5">
+              <button
+                onClick={() => {
+                  const a = tokenA;
+                  setTokenA(tokenB);
+                  setTokenB(a);
+                  setMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel"
+              >
+                <MoveDiagonal className="h-4 w-4" />
+                Invert pair
+              </button>
+              <button
+                onClick={() => {
+                  resetZoom();
+                  setMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel"
+              >
+                <Search className="h-4 w-4" />
+                Reset
+              </button>
+              <button
+                onClick={() => {
+                  setBacktestOpen((o) => !o);
+                  setMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel"
+              >
+                <FlaskConical className="h-4 w-4" />
+                Backtest
+                {backtestOpen ? <Check className="ml-auto h-4 w-4 text-primary" /> : null}
+              </button>
+            </div>
+          </Popover>
+        </div>
+
         <button
           onClick={resetZoom}
           title="Reset"
-          className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary"
+          className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary max-sm:hidden"
         >
           <Search className="h-4 w-4" />
           Reset
@@ -1133,7 +1188,7 @@ export function ChartWorkspace({
 
         <div className="flex-1" />
 
-        <div className="relative">
+        <div className="relative max-sm:hidden">
           <button
             onClick={() => setBacktestOpen((o) => !o)}
             className={`flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition-colors ${

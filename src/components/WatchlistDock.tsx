@@ -15,6 +15,7 @@ export function WatchlistDock({
   tab,
   onTabChange,
   community,
+  actions,
 }: {
   open: boolean;
   onToggle: () => void;
@@ -26,6 +27,7 @@ export function WatchlistDock({
   tab: "watchlist" | "community";
   onTabChange: (tab: "watchlist" | "community") => void;
   community: ReactNode;
+  actions?: ReactNode;
 }) {
   const [q, setQ] = useState("");
   const shown = items.filter((w) =>
@@ -90,7 +92,8 @@ export function WatchlistDock({
           )}
         </div>
       ) : (
-        <div className="flex w-10 flex-col gap-2 py-2 max-sm:w-full max-sm:flex-row max-sm:py-0">
+        <div className="flex w-10 flex-col gap-2 py-2 max-sm:w-full max-sm:flex-row max-sm:items-center max-sm:justify-end max-sm:py-0">
+          {actions}
           <Button onClick={() => { onTabChange("watchlist"); onToggle(); }} title="Watchlist" aria-label="Open watchlist" variant="ghost" size="icon"><Star /></Button>
           <Button onClick={() => { onTabChange("community"); onToggle(); }} title="Community" aria-label="Open community" variant="ghost" size="icon"><Users /></Button>
         </div>

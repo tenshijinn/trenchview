@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
-import appFull from "@/assets/docs/app-full.png.asset.json";
+import appFull from "@/assets/docs/app-full-v2.png.asset.json";
 import appLight from "@/assets/docs/app-light.png.asset.json";
 import appIndicators from "@/assets/docs/app-indicators.png.asset.json";
 import pricingShot from "@/assets/docs/pricing.png.asset.json";
-import toolbar from "@/assets/docs/toolbar.png.asset.json";
+import toolbar from "@/assets/docs/toolbar-v2.png.asset.json";
+import headerControls from "@/assets/docs/header-controls.png.asset.json";
+import mobileShot from "@/assets/docs/mobile.png.asset.json";
+import mobileMore from "@/assets/docs/mobile-more.png.asset.json";
 import drawtools from "@/assets/docs/drawtools.png.asset.json";
 import cropTokens from "@/assets/docs/crop-tokenpicker.png.asset.json";
 import cropIndicators from "@/assets/docs/crop-indicators.png.asset.json";
-import cropColours from "@/assets/docs/crop-colours.png.asset.json";
 import cropTimeframes from "@/assets/docs/crop-timeframes.png.asset.json";
 import cropConnect from "@/assets/docs/crop-connectai.png.asset.json";
 import cropBacktest from "@/assets/docs/crop-backtest.png.asset.json";
@@ -64,7 +66,7 @@ export const DOCS: DocPage[] = [
     body: <>
       <H id="what">What is TrenchView?</H>
       <P>TrenchView is a relative-strength charting platform for crypto. Instead of pricing a token in dollars, it charts <B>any token priced in any other token</B> — an A/B ratio — so you can see at a glance which of the two is stronger.</P>
-      <Shot src={appFull.url} alt="TrenchView chart page" caption="The chart page showing IRYS priced in ICNT." />
+      <Shot src={appFull.url} alt="TrenchView chart page" caption="The chart page: the pair, its daily move and Post Your Call / Pin to Chart sit along the top of the chart." />
       <H id="why">Why ratio charts?</H>
       <P>When everything pumps or dumps together, a USD chart tells you little. The question traders actually ask is <em>"should I hold A or rotate into B?"</em>. A rising A/B line means A is outperforming B; a falling line means B is winning.</P>
       <UL items={["Skip comparing against fiat, stablecoins, ETH or SOL.", "Spot rotations early — when a ratio breaks trend, money is moving.", "Backtest indicator strategies directly on the ratio."]} />
@@ -84,7 +86,7 @@ export const DOCS: DocPage[] = [
       <H id="gainers">24h top gainers</H>
       <P>The token lists are ranked by 24-hour % gain, after filtering out stablecoins, wrapped/bridged tokens and very low volume or market cap coins. When you open the chart, the #1 and #2 gainers load automatically so there's always something live to look at.</P>
       <H id="data">Market data</H>
-      <P>Prices come from CoinGecko (with CoinMarketCap as a backup) and are cached on TrenchView's own servers. Switching timeframes or reloading is fast and doesn't depend on outside services being up at that moment.</P>
+      <P>Prices are checked in this order: <B>Binance</B> first, then <B>CoinGecko</B>, then <B>CoinMarketCap</B>. Binance gives deeper short-timeframe history (around 3.5 days of 5-minute candles instead of 24 hours) for coins it lists. Because different coins can share a ticker, Binance is only used when its price matches that exact coin. Everything is cached on TrenchView's own servers, so switching timeframes is fast.</P>
       <UL items={["Rankings refresh every few minutes.", "Very new tokens may not have enough history for weekly or monthly views — you'll see a \"Not enough price history\" message."]} />
     </>,
   },
@@ -95,14 +97,16 @@ export const DOCS: DocPage[] = [
     body: <>
       <H id="steps">Steps</H>
       <UL items={[<>Go to <a className="text-primary underline" href="/app">Launch Charts</a>.</>, "The top two 24h gainers load as Token A and Token B.", "Pick a different Token A or B from the toolbar below the chart.", "Change the timeframe (1D by default).", "Add indicators or run a backtest."]} />
-      <Shot src={toolbar.url} alt="Chart toolbar" caption="The toolbar: Token A, Token B, swap, timeframe, reset zoom, colours, backtest and indicators." />
+      <P>Theme and chart colours live at the top right: the <B>moon</B> button switches dark/light and the <B>chart</B> button cycles candle colours. When signed in, both sit at the top of your account menu.</P>
+      <Shot narrow src={headerControls.url} alt="Top right controls" caption="Connect AI, the moon (theme) and chart (colours) buttons, and Sign in." />
+      <Shot src={toolbar.url} alt="Chart toolbar" caption="The toolbar: Token A, Token B, invert pair, timeframe, Reset, Backtest and Indicators." />
       <H id="reading">Reading the chart</H>
-      <P>The headline at the top tells you in plain words who's winning over the last day. Up = Token A is stronger. Down = Token B is stronger.</P>
+      <P>The line next to the pair name tells you in plain words who's winning over the last day (on phones it sits just above the chart). Up = Token A is stronger. Down = Token B is stronger.</P>
     </>,
   },
   {
     slug: "tokens-and-timeframes", section: "Using the chart", title: "Tokens & timeframes",
-    description: "Picking tokens, swapping the pair, timeframes and reset zoom.",
+    description: "Picking tokens, swapping the pair, timeframes and Reset.",
     headings: [{ id: "pick", text: "Picking tokens" }, { id: "swap", text: "Swapping the pair" }, { id: "tf", text: "Timeframes" }, { id: "zoom", text: "Zoom & reset" }],
     body: <>
       <H id="pick">Picking tokens</H>
@@ -114,7 +118,8 @@ export const DOCS: DocPage[] = [
       <P>Choose from 5m, 15m, 1H, 4H, 12H, 1D, 1W and 1M.</P>
       <Shot narrow src={cropTimeframes.url} alt="Timeframe menu" />
       <H id="zoom">Zoom & reset</H>
-      <P>Scroll to zoom and drag to move around. If you get lost, press <B>Reset zoom</B> to jump back to a normal view.</P>
+      <P>Scroll to zoom and drag to move around. If you get lost, press <B>Reset</B> (magnifying glass) to jump back to a normal view.</P>
+      <P>5-minute charts show about 3.5 days for coins on Binance, and 24 hours for coins that aren't.</P>
     </>,
   },
   {
@@ -150,10 +155,10 @@ export const DOCS: DocPage[] = [
       <P>The left rail holds trend lines, horizontal lines, boxes, a measuring ruler, text and emoji notes. Below them: undo, clear all drawings and fit chart.</P>
       <Shot narrow src={drawtools.url} alt="Drawing tools" />
       <H id="colours">Chart colours</H>
-      <P>Pick a candle palette under <B>Colours</B>: Classic, Trench, Ocean, Mono or Solar. Your choice is remembered.</P>
-      <Shot narrow src={cropColours.url} alt="Colour palettes" />
+      <P>Press the <B>chart</B> button at the top right (inside the account menu when signed in). Each press switches to the next palette: Classic, Trench, Ocean, Mono, Solar. Your choice is remembered.</P>
+      <Shot narrow src={headerControls.url} alt="Theme and colour buttons" caption="The moon and chart buttons." />
       <H id="theme">Dark & light mode</H>
-      <P>Use the moon/sun button at the top right to switch. The same setting applies across the chart page and these docs.</P>
+      <P>Use the <B>moon</B> button at the top right (inside the account menu when signed in) to switch. The same setting applies across the chart page and these docs.</P>
       <Shot src={appLight.url} alt="Light mode" caption="The chart page in light mode." />
     </>,
   },
@@ -165,7 +170,7 @@ export const DOCS: DocPage[] = [
       <H id="save">Saving pairs</H>
       <P>Click the ☆ star next to the pair name to save it. Members can save up to <B>50 pairs</B>.</P>
       <H id="dock">The watchlist panel</H>
-      <P>Open the Watchlist tab on the right edge of the chart. Each row shows the pair and its 24h change; click a row to load it, or remove it with the delete button. The same panel has a <B>Community</B> tab — see <a className="text-primary underline" href="/docs/community-calls">Community calls</a>.</P>
+      <P>Open the Watchlist tab on the right edge of the chart. The tab you're on shows in purple; close the panel with the <B>✕</B>. Each row shows the pair and its 24h change; click a row to load it, or remove it with the delete button. The same panel has a <B>Community</B> tab — see <a className="text-primary underline" href="/docs/community-calls">Community calls</a>.</P>
       <Hint>The watchlist is a member feature.</Hint>
     </>,
   },
@@ -175,7 +180,7 @@ export const DOCS: DocPage[] = [
     headings: [{ id: "post", text: "Post your call" }, { id: "existing", text: "Add an existing post" }, { id: "pins", text: "Pins on the chart" }, { id: "feed", text: "The Community panel" }, { id: "rules", text: "How posts are matched" }],
     body: <>
       <H id="post">Post your call</H>
-      <P>Press <B>𝕏 Post Your Call</B> at the top right of the chart. The window opens like X's own composer with your text already written — <C>Watching $IRYS vs $ICNT on TrenchView.</C> — plus the chart link and a snapshot of the chart itself.</P>
+      <P>Press <B>𝕏 Post Your Call</B> at the top right of the chart (below the chart on phones). The window opens like X's own composer with your text already written — <C>Watching $IRYS vs $ICNT on TrenchView.</C> — plus the chart link and a snapshot of the chart itself.</P>
       <Shot src={shareCallPopup.url} alt="Post Your Call window" caption="The Post Now tab: your text, the chart image and the Post Your Call button." />
       <UL items={[
         "Edit the text if you like — the small circle shows how close you are to 280 characters.",
@@ -184,7 +189,7 @@ export const DOCS: DocPage[] = [
       ]} />
       <Hint>Nothing is posted for you — you finish the post on X, so it always comes from your own account.</Hint>
       <H id="existing">Add an existing post</H>
-      <P>Already posted? Switch to the <B>Add an existing post</B> tab, paste the link to the published post and press <B>Add Post to Chart</B>. TrenchView checks the post and pins it to the candle for the moment it went live.</P>
+      <P>Already posted? Press <B>𝕏 Pin to Chart</B> beside Post Your Call (or switch to the <B>Add an existing post</B> tab), paste the link to the published post and press <B>Add Post to Chart</B>. TrenchView checks the post and pins it to the candle for the moment it went live.</P>
       <Shot src={addExistingPost.url} alt="Add an existing post" caption="Paste the post URL and press Add Post to Chart." />
       <P>Sign in with a membership to add a public post. You don't need to connect your X account or buy X API credits: TrenchView verifies the public embed and reads the publication time from the post ID. Private, deleted or non-embeddable posts can't be verified.</P>
       <H id="pins">Pins on the chart</H>
@@ -195,19 +200,38 @@ export const DOCS: DocPage[] = [
       <P>Open the <B>Community</B> tab on the right edge of the chart, next to Watchlist. It lists every call members have added, across all pairs, newest first. Click any post to load that chart with the call in place.</P>
       <Shot narrow src={communityPanel.url} alt="Community panel" caption="The Community tab: every call, its pair and the move since." />
       <UL items={[
-        "<B>Show community</B> — on: everyone's pins appear on your chart; off: only your own.",
-        "<B>Follow calls</B> — keep a note of authors whose calls you want to track.",
+        <><B>Show community</B> — on: everyone's pins appear on your chart; off: only your own.</>,
+        <><B>Follow calls</B> — keep a note of authors whose calls you want to track.</>,
         "The open icon jumps to that chart; the bin removes a post you added.",
-        "<B>Load older posts</B> brings in more history.",
+        <><B>Load older posts</B> brings in more history.</>,
       ]} />
       <H id="rules">How posts are matched</H>
       <UL items={[
         "Any public post can be pinned to the chart you have open — it is up to the author to mention the right tokens.",
-        "Matching is exact, so wrapped or synthetic versions stay separate: <C>$rTSLA</C> doesn't count as <C>$TSLA</C>.",
+        <>Tokens stay exact, so wrapped or synthetic versions are separate charts: <C>$rTSLA</C> is not <C>$TSLA</C>.</>,
         "The pin lands on the candle covering the post's publish time on your current timeframe.",
         "Only the person who added a post can remove it.",
       ]} />
       <Hint tone="warn">Community calls are a member feature. Free users can browse the chart but can't add posts.</Hint>
+    </>,
+  },
+  {
+    slug: "mobile", section: "Using the chart", title: "On your phone",
+    description: "Where everything lives on the phone layout.",
+    headings: [{ id: "layout", text: "Layout" }, { id: "more", text: "The ⋯ menu" }, { id: "tools", text: "Drawing tools" }],
+    body: <>
+      <H id="layout">Layout</H>
+      <P>The logo, Connect AI and your menu share the top line, with the "up/down" line just below. The pair name, price and timeframe sit on one line inside the chart.</P>
+      <Shot narrow src={mobileShot.url} alt="Phone layout" caption="The chart on a phone." />
+      <UL items={[
+        "Below the chart: Post Your Call and Pin to Chart on the left, the watchlist star and Community icon on the right.",
+        "Bottom row: Token A, Token B, timeframe and the ⋯ button, all on one line.",
+      ]} />
+      <H id="more">The ⋯ menu</H>
+      <P>Tap <B>⋯</B> for <B>Invert pair</B>, <B>Reset</B>, <B>Backtest</B> and <B>Indicators</B>.</P>
+      <Shot narrow src={mobileMore.url} alt="More menu" caption="The ⋯ menu open." />
+      <H id="tools">Drawing tools</H>
+      <P>Drawing tools are tucked away on phones. Tap the small <B>›</B> arrow on the left of the chart to open them, and the arrow again to hide them.</P>
     </>,
   },
   {
@@ -316,7 +340,7 @@ export const DOCS: DocPage[] = [
       <H id="faq">Questions</H>
       <P><B>Why can't I open some tokens?</B> Free users can chart the top 3 gainers. Become a member to unlock all tokens.</P>
       <P><B>A weekly chart says "Not enough price history".</B> The token is too new for that timeframe — try a shorter one.</P>
-      <P><B>I'm lost after zooming.</B> Press Reset zoom in the toolbar.</P>
+      <P><B>I'm lost after zooming.</B> Press Reset (magnifying glass) in the toolbar, or in the ⋯ menu on phones.</P>
       <P><B>I didn't get an alert.</B> Use Send test on the Alerts page and check your spam folder or Telegram link.</P>
       <P><B>My post wasn't added to the chart.</B> The post must be public and available for embedding and you need to sign in with membership. No X account connection or developer credits are needed. See <a className="text-primary underline" href="/docs/community-calls">Community calls</a>.</P>
       <P><B>Can free users see community calls?</B> They can browse the chart, but adding posts and the community feed need a membership.</P>

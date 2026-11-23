@@ -1,8 +1,17 @@
 import { useState, type ReactNode } from "react";
-import { Star, X, ChevronRight, Users } from "lucide-react";
+import { Star, X, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { WatchItem } from "@/lib/watchlist.functions";
 import { WATCHLIST_LIMIT } from "@/lib/watchlist.functions";
+
+const tabClass = (active: boolean) =>
+  cn(
+    "h-7 shrink-0 gap-1.5 rounded-lg px-2 text-xs font-semibold transition-all",
+    active
+      ? "ml-1.5 border-l-2 border-primary bg-primary/10 pl-2.5 text-primary"
+      : "text-muted-foreground hover:bg-card hover:text-foreground",
+  );
 
 export function WatchlistDock({
   open,
@@ -39,10 +48,10 @@ export function WatchlistDock({
         <div className="absolute inset-0 flex min-h-0 shrink-0 flex-col">
           <div className="flex items-center justify-between gap-1 border-b border-border p-2">
             <div className="flex min-w-0 gap-1" role="tablist" aria-label="Chart side panel">
-              <Button role="tab" aria-selected={tab === "watchlist"} variant={tab === "watchlist" ? "secondary" : "ghost"} size="sm" onClick={() => onTabChange("watchlist")}><Star /> Watchlist</Button>
-              <Button role="tab" aria-selected={tab === "community"} variant={tab === "community" ? "secondary" : "ghost"} size="sm" onClick={() => onTabChange("community")}><Users /> Community</Button>
+              <Button role="tab" aria-selected={tab === "watchlist"} variant="ghost" size="sm" className={tabClass(tab === "watchlist")} onClick={() => onTabChange("watchlist")}><Star /> Watchlist</Button>
+              <Button role="tab" aria-selected={tab === "community"} variant="ghost" size="sm" className={tabClass(tab === "community")} onClick={() => onTabChange("community")}><Users /> Community</Button>
             </div>
-            <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={onToggle} aria-label="Close side panel"><ChevronRight /></Button>
+            <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground" onClick={onToggle} aria-label="Close side panel"><X className="h-4 w-4" /></Button>
           </div>
           {tab === "community" ? community : !member ? (
             <div className="m-3 rounded-xl border border-border bg-card p-4 text-sm">
@@ -94,8 +103,8 @@ export function WatchlistDock({
       ) : (
         <div className="flex w-10 flex-col gap-2 py-2 max-sm:w-full max-sm:flex-row max-sm:items-center max-sm:justify-end max-sm:py-0">
           {actions}
-          <Button onClick={() => { onTabChange("watchlist"); onToggle(); }} title="Watchlist" aria-label="Open watchlist" variant="ghost" size="icon"><Star /></Button>
-          <Button onClick={() => { onTabChange("community"); onToggle(); }} title="Community" aria-label="Open community" variant="ghost" size="icon"><Users /></Button>
+          <Button onClick={() => { onTabChange("watchlist"); onToggle(); }} title="Watchlist" aria-label="Open watchlist" variant="ghost" size="icon" className={tab === "watchlist" ? "text-primary" : "text-muted-foreground"}><Star /></Button>
+          <Button onClick={() => { onTabChange("community"); onToggle(); }} title="Community" aria-label="Open community" variant="ghost" size="icon" className={tab === "community" ? "text-primary" : "text-muted-foreground"}><Users /></Button>
         </div>
       )}
     </div>

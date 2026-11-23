@@ -20,6 +20,9 @@ import {
   Star,
   ArrowDown,
   Ellipsis,
+  ChevronLeft,
+  ChevronRight,
+  SlidersHorizontal,
 } from "lucide-react";
 import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
@@ -121,6 +124,7 @@ export function ChartWorkspace({
 
   const [ready, setReady] = useState(false);
   const [dark, setDark] = useState(true);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [palette, setPalette] = useState("classic");
   const [universe, setUniverse] = useState<Token[]>([]);
   const [gainers, setGainers] = useState<Token[]>([]);
@@ -901,6 +905,35 @@ export function ChartWorkspace({
     return undefined;
   }, [pendingCall, ready, status, loadedChart, tokenA?.id, tokenB?.id, candles, tf]);
 
+  const indicatorList = (
+    <>
+            <div className="flex items-center justify-between border-b border-border px-3 py-2 text-xs text-muted-foreground">
+              Stack as many as you like
+              <button onClick={() => setActive([])} className="font-semibold hover:text-foreground">
+                Clear
+              </button>
+            </div>
+            <div className="overflow-y-auto p-1.5">
+              {INDICATORS.map((it) => (
+                <button
+                  key={it.k}
+                  onClick={() =>
+                    setActive((a) =>
+                      a.includes(it.k) ? a.filter((x) => x !== it.k) : [...a, it.k],
+                    )
+                  }
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel"
+                >
+                  {it.label}
+                  <span className="ml-auto text-[10px] uppercase text-muted-foreground">
+                    {it.pane === "sub" ? "pane" : "overlay"}
+                  </span>
+                  {active.includes(it.k) ? <Check className="h-4 w-4 text-primary" /> : null}
+                </button>
+              ))}
+            </div>
+          </>
+  );
   return (
     <div className="flex min-h-screen flex-col gap-3 p-3 sm:p-4">
       <header className="flex flex-wrap items-center justify-between gap-2 px-1 sm:gap-3 sm:px-2">
@@ -932,9 +965,9 @@ export function ChartWorkspace({
       </header>
 
       <div ref={snapshotRef} className="panel-frame relative flex min-h-[62vh] flex-1 flex-col overflow-hidden">
-        <div className="flex items-center justify-between gap-3 px-5 pb-1.5 pt-3.5">
-          <div className="flex items-center gap-2 text-lg font-bold">
-            <span>
+        <div className="flex items-center justify-between gap-3 px-5 pb-1.5 pt-3.5 max-sm:gap-2 max-sm:px-3 max-sm:pt-2.5">
+          <div className="flex min-w-0 items-center gap-2 text-lg font-bold max-sm:gap-1.5 max-sm:text-sm">
+            <span className="truncate">
               ${tokenA?.symbol ?? "Token A"} <span className="text-muted-foreground">/</span>{" "}
               ${tokenB?.symbol ?? "Token B"}
             </span>
@@ -942,9 +975,9 @@ export function ChartWorkspace({
               onClick={toggleStar}
               title={saved ? "Remove from watchlist" : "Save to watchlist"}
               aria-label={saved ? "Remove from watchlist" : "Save to watchlist"}
-              className="text-muted-foreground transition-colors hover:text-primary"
+              className="shrink-0 text-muted-foreground transition-colors hover:text-primary"
             >
-              <Star className={`h-[18px] w-[18px] ${saved ? "fill-primary text-primary" : ""}`} />
+              <Star className={`h-[18px] w-[18px] max-sm:h-4 max-sm:w-4 ${saved ? "fill-primary text-primary" : ""}`} />
             </button>
         <p className="ml-3 hidden text-sm font-semibold md:block">
           {tokenA && tokenB && pct != null ? (
@@ -961,11 +994,21 @@ export function ChartWorkspace({
           )}
         </p>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground"><span>{last ? `${last.close.toPrecision(5)} · ` : ""}TrenchView · {TIMEFRAMES.find(t => t.k === tf)?.label}</span><Button variant="outline" size="sm" className="max-sm:hidden" data-snapshot-exclude="true" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon className="h-4 w-4 shrink-0" /> Post Your Call</Button><Button variant="outline" size="sm" className="max-sm:hidden" data-snapshot-exclude="true" title="Add an existing post" onClick={() => { setShareTab("existing"); setShareOpen(true); }} disabled={!tokenA || !tokenB}><XIcon className="h-4 w-4 shrink-0" /> Pin to Chart</Button></div>
+          <div className="flex shrink-0 items-center justify-end gap-2 text-xs text-muted-foreground max-sm:text-[10px]"><span className="whitespace-nowrap">{last ? `${last.close.toPrecision(5)} · ` : ""}TrenchView · {TIMEFRAMES.find(t => t.k === tf)?.label}</span><Button variant="outline" size="sm" className="max-sm:hidden" data-snapshot-exclude="true" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon className="h-4 w-4 shrink-0" /> Post Your Call</Button><Button variant="outline" size="sm" className="max-sm:hidden" data-snapshot-exclude="true" title="Add an existing post" onClick={() => { setShareTab("existing"); setShareOpen(true); }} disabled={!tokenA || !tokenB}><XIcon className="h-4 w-4 shrink-0" /> Pin to Chart</Button></div>
         </div>
 
-        <div className="flex min-h-0 flex-1 max-sm:flex-wrap">
-          <div data-snapshot-exclude="true" className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-r border-border bg-panel py-2.5">
+        <div className="relative flex min-h-0 flex-1 max-sm:flex-wrap">
+          {!toolsOpen ? (
+            <button data-snapshot-exclude="true" onClick={() => setToolsOpen(true)} aria-label="Show drawing tools" title="Show drawing tools"
+              className="absolute left-0 top-3 z-30 flex h-9 w-5 items-center justify-center rounded-r-lg border border-l-0 border-border bg-panel text-muted-foreground shadow sm:hidden">
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          ) : null}
+          <div data-snapshot-exclude="true" className={`flex w-[52px] shrink-0 flex-col items-center gap-1 border-r border-border bg-panel py-2.5 max-sm:absolute max-sm:left-0 max-sm:top-0 max-sm:z-30 max-sm:rounded-br-xl max-sm:border-b max-sm:shadow-lg ${toolsOpen ? "" : "max-sm:hidden"}`}>
+            <button onClick={() => setToolsOpen(false)} aria-label="Hide drawing tools" title="Hide drawing tools"
+              className="flex h-7 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-card sm:hidden">
+              <ChevronLeft className="h-4 w-4" />
+            </button>
             {TOOLS.map(({ k, label, Icon }) => (
               <button
                 key={k}
@@ -1008,7 +1051,7 @@ export function ChartWorkspace({
             </button>
           </div>
 
-          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col max-sm:min-h-[400px]">
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col max-sm:min-h-[400px] max-sm:basis-full">
             <div className="pointer-events-none absolute inset-0 z-[1] flex min-h-0 items-center justify-center overflow-hidden" aria-hidden="true">
               <img
                 src={dark ? darkWatermarkAsset.url : lightWatermarkAsset.url}
@@ -1068,7 +1111,7 @@ export function ChartWorkspace({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5 px-2 pb-2">
+      <div className="flex flex-wrap items-center gap-2.5 px-2 pb-2 max-sm:gap-1.5 max-sm:px-0">
         <TokenPicker
           label="Token A"
           token={tokenA}
@@ -1105,7 +1148,7 @@ export function ChartWorkspace({
           <button
             onClick={() => setMenu((m) => (m === "tf" ? null : "tf"))}
             title="Timeframe"
-            className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary"
+            className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary max-sm:gap-1 max-sm:px-2"
           >
             {TIMEFRAMES.find((t) => t.k === tf)?.label ?? tf}
             <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
@@ -1134,11 +1177,11 @@ export function ChartWorkspace({
             onClick={() => setMenu((m) => (m === "more" ? null : "more"))}
             title="More actions"
             aria-label="More actions"
-            className="flex h-[42px] w-[42px] items-center justify-center rounded-xl border-2 border-border bg-card transition-colors hover:border-primary"
+            className="flex h-[42px] w-9 items-center justify-center rounded-xl border-2 border-border bg-card transition-colors hover:border-primary"
           >
             <Ellipsis className="h-4 w-4" />
           </button>
-          <Popover open={menu === "more"} onClose={() => setMenu(null)} className="w-44">
+          <Popover open={menu === "more"} onClose={() => setMenu(null)} align="right" className="w-44">
             <div className="p-1.5">
               <button
                 onClick={() => {
@@ -1173,7 +1216,18 @@ export function ChartWorkspace({
                 Backtest
                 {backtestOpen ? <Check className="ml-auto h-4 w-4 text-primary" /> : null}
               </button>
+              <button
+                onClick={() => setMenu("ind-m")}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel"
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                Indicators
+                {active.length ? <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">{active.length}</span> : null}
+              </button>
             </div>
+          </Popover>
+          <Popover open={menu === "ind-m"} onClose={() => setMenu(null)} align="right" className="w-72">
+            {indicatorList}
           </Popover>
         </div>
 
@@ -1214,7 +1268,7 @@ export function ChartWorkspace({
           </button>
         ) : null}
 
-        <div className="relative">
+        <div className="relative max-sm:hidden">
           <button
             onClick={() => setMenu((m) => (m === "ind" ? null : "ind"))}
             className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary"
@@ -1229,31 +1283,7 @@ export function ChartWorkspace({
             <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
           </button>
           <Popover open={menu === "ind"} onClose={() => setMenu(null)} align="right" className="w-72">
-            <div className="flex items-center justify-between border-b border-border px-3 py-2 text-xs text-muted-foreground">
-              Stack as many as you like
-              <button onClick={() => setActive([])} className="font-semibold hover:text-foreground">
-                Clear
-              </button>
-            </div>
-            <div className="overflow-y-auto p-1.5">
-              {INDICATORS.map((it) => (
-                <button
-                  key={it.k}
-                  onClick={() =>
-                    setActive((a) =>
-                      a.includes(it.k) ? a.filter((x) => x !== it.k) : [...a, it.k],
-                    )
-                  }
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel"
-                >
-                  {it.label}
-                  <span className="ml-auto text-[10px] uppercase text-muted-foreground">
-                    {it.pane === "sub" ? "pane" : "overlay"}
-                  </span>
-                  {active.includes(it.k) ? <Check className="h-4 w-4 text-primary" /> : null}
-                </button>
-              ))}
-            </div>
+            {indicatorList}
           </Popover>
         </div>
       </div>

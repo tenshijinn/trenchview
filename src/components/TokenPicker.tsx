@@ -77,7 +77,7 @@ export function TokenPicker({
     <div className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex min-w-0 items-center justify-between gap-2 rounded-xl border-2 border-border bg-card px-3 py-2.5 text-sm font-semibold transition-colors hover:border-primary sm:min-w-[148px] sm:px-4"
+        className="flex min-w-0 items-center justify-between gap-2 rounded-xl border-2 border-border bg-card px-3 py-2.5 max-sm:gap-1 max-sm:px-2 text-sm font-semibold transition-colors hover:border-primary sm:min-w-[148px] sm:px-4"
       >
         <span className="flex items-center gap-2">
           {token?.image ? (

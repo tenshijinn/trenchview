@@ -75,6 +75,19 @@ function Landing() {
           <a className="tv-btn" href={appHref}>Discover Trenches</a>
           <a className="tv-link" href="/docs">Read the docs ↗</a>
         </div>
+        <a
+          className="tv-badge"
+          href="https://www.shipnlaunch.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <img
+            src="https://www.shipnlaunch.com/badges/featured-dark.svg"
+            alt="Featured on ShipNLaunch"
+            width={240}
+            height={56}
+          />
+        </a>
       </section>
 
       <div className="tv-foot">

@@ -12,13 +12,11 @@ import {
   Ruler,
   Smile,
   Square,
-  Sun,
-  Moon,
   TrendingUp,
   Type,
   Undo2,
   FlaskConical,
-  RotateCcw,
+  Search,
   Star,
   ArrowDown,
 } from "lucide-react";
@@ -904,15 +902,15 @@ export function ChartWorkspace({
 
   return (
     <div className="flex min-h-screen flex-col gap-3 p-3 sm:p-4">
-      <header className="flex flex-wrap items-center justify-between gap-3 px-2">
+      <header className="flex flex-wrap items-center justify-between gap-2 px-1 sm:gap-3 sm:px-2">
         <a href="/" className="shrink-0" aria-label="TrenchView home">
           <img
             src={dark ? darkLogoAsset.url : lightLogoAsset.url}
             alt="TrenchView"
-            className="h-10 w-auto max-w-[190px] object-contain"
+            className="h-8 w-auto max-w-[120px] object-contain sm:h-10 sm:max-w-[190px]"
           />
         </a>
-        <p className="text-sm font-semibold">
+        <p className="order-last basis-full text-sm font-semibold md:hidden">
           {tokenA && tokenB && pct != null ? (
             <>
               <span className="text-primary">${tokenA.symbol}</span> is{" "}
@@ -928,14 +926,7 @@ export function ChartWorkspace({
         </p>
         <div className="flex items-center gap-2">
           <McpConnectButton member={member} />
-          <button
-            onClick={() => setDark((d) => !d)}
-            aria-label="Toggle theme"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-border bg-card transition-colors hover:border-primary"
-          >
-            {dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-          </button>
-          <AccountButton member={member} />
+          <AccountButton member={member} dark={dark} onToggleDark={() => setDark((d) => !d)} onCyclePalette={() => setPalette((cur) => PALETTES[(PALETTES.findIndex((p) => p.k === cur) + 1) % PALETTES.length]!.k)} />
         </div>
       </header>
 
@@ -954,6 +945,20 @@ export function ChartWorkspace({
             >
               <Star className={`h-[18px] w-[18px] ${saved ? "fill-primary text-primary" : ""}`} />
             </button>
+        <p className="ml-3 hidden text-sm font-semibold md:block">
+          {tokenA && tokenB && pct != null ? (
+            <>
+              <span className="text-primary">${tokenA.symbol}</span> is{" "}
+              <span className={pct >= 0 ? "text-up" : "text-down"}>
+                {pct >= 0 ? "up" : "down"} {Math.abs(pct).toFixed(2)}%
+              </span>{" "}
+              against <span className="text-primary">${tokenB.symbol}</span> in the last{" "}
+              <span className="text-muted-foreground">{TF_WORDS[tf]}</span>
+            </>
+          ) : (
+            <span className="text-muted-foreground">Select two tokens to compare…</span>
+          )}
+        </p>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground"><span>{last ? `${last.close.toPrecision(5)} · ` : ""}TrenchView · {TIMEFRAMES.find(t => t.k === tf)?.label}</span><Button variant="outline" size="sm" data-snapshot-exclude="true" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon className="h-4 w-4 shrink-0" /> Post Your Call</Button><Button variant="outline" size="sm" data-snapshot-exclude="true" title="Add an existing post" onClick={() => { setShareTab("existing"); setShareOpen(true); }} disabled={!tokenA || !tokenB}><XIcon className="h-4 w-4 shrink-0" /> Pin to Chart</Button></div>
         </div>
@@ -1119,56 +1124,14 @@ export function ChartWorkspace({
 
         <button
           onClick={resetZoom}
-          title="Reset zoom"
+          title="Reset"
           className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary"
         >
-          <RotateCcw className="h-4 w-4" />
-          Reset zoom
+          <Search className="h-4 w-4" />
+          Reset
         </button>
 
         <div className="flex-1" />
-
-        <div className="relative">
-          <button
-            onClick={() => setMenu((m) => (m === "pal" ? null : "pal"))}
-            className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary"
-          >
-            <span className="flex gap-1">
-              <span
-                className="h-3.5 w-3.5 rounded-full"
-                style={{ background: paletteFor(palette).up }}
-              />
-              <span
-                className="h-3.5 w-3.5 rounded-full"
-                style={{ background: paletteFor(palette).down }}
-              />
-            </span>
-            Colours
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-          </button>
-          <Popover open={menu === "pal"} onClose={() => setMenu(null)} align="right" className="w-56">
-            <div className="p-1.5">
-              {PALETTES.map((p) => (
-                <button
-                  key={p.k}
-                  onClick={() => {
-                    setPalette(p.k);
-                    setMenu(null);
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel"
-                >
-                  <span className="flex gap-1">
-                    <span className="h-3.5 w-3.5 rounded-full" style={{ background: p.up }} />
-                    <span className="h-3.5 w-3.5 rounded-full" style={{ background: p.down }} />
-                    <span className="h-3.5 w-3.5 rounded-full" style={{ background: p.line }} />
-                  </span>
-                  {p.label}
-                  {palette === p.k ? <Check className="ml-auto h-4 w-4 text-primary" /> : null}
-                </button>
-              ))}
-            </div>
-          </Popover>
-        </div>
 
         <div className="relative">
           <button

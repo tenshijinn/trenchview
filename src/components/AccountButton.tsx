@@ -3,15 +3,33 @@ import { Link } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/useAuth";
 import { AuthDialog } from "./AuthDialog";
 import { Popover } from "./Popover";
+import { BarChart3, Moon, Sun } from "lucide-react";
 
-export function AccountButton({ member }: { member: boolean }) {
+type Props = { member: boolean; dark: boolean; onToggleDark: () => void; onCyclePalette: () => void };
+
+function QuickIcons({ dark, onToggleDark, onCyclePalette }: Omit<Props, "member">) {
+  const cls = "flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-primary hover:text-foreground";
+  return (
+    <div className="flex items-center gap-1">
+      <button onClick={onToggleDark} aria-label="Toggle theme" title="Light / dark" className={cls}>
+        {dark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+      </button>
+      <button onClick={onCyclePalette} aria-label="Change chart colours" title="Change chart colours" className={cls}>
+        <BarChart3 className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+export function AccountButton({ member, ...quick }: Props) {
   const { user, signOut } = useAuth();
   const [dialog, setDialog] = useState(false);
   const [menu, setMenu] = useState(false);
 
   if (!user) {
     return (
-      <>
+      <div className="flex items-center gap-2">
+        <div className="hidden sm:block"><QuickIcons {...quick} /></div>
         <button
           onClick={() => setDialog(true)}
           className="rounded-xl border-2 border-border bg-card px-3.5 py-2 text-sm font-semibold transition-colors hover:border-primary"
@@ -19,7 +37,7 @@ export function AccountButton({ member }: { member: boolean }) {
           Sign in
         </button>
         <AuthDialog open={dialog} onClose={() => setDialog(false)} />
-      </>
+      </div>
     );
   }
 
@@ -36,7 +54,10 @@ export function AccountButton({ member }: { member: boolean }) {
       </button>
       <Popover open={menu} onClose={() => setMenu(false)} align="right" placement="bottom">
         <div className="min-w-[210px] p-2 text-sm">
-          <div className="truncate px-2 py-1 text-xs text-muted-foreground">{user.email}</div>
+          <div className="flex items-center justify-between gap-2 px-2 py-1">
+            <div className="min-w-0 truncate text-xs text-muted-foreground">{user.email}</div>
+            <QuickIcons {...quick} />
+          </div>
           <div className="px-2 pb-2 text-xs font-semibold">
             {member ? (
               <span className="text-up">Member</span>

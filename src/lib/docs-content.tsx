@@ -202,7 +202,7 @@ export const DOCS: DocPage[] = [
       ]} />
       <H id="rules">How posts are matched</H>
       <UL items={[
-        "The post must contain <B>both</B> tickers for that chart, written as cashtags — <C>$IRYS</C> and <C>$ICNT</C>. Missing one and it's rejected.",
+        "Any public post can be pinned to the chart you have open — it is up to the author to mention the right tokens.",
         "Matching is exact, so wrapped or synthetic versions stay separate: <C>$rTSLA</C> doesn't count as <C>$TSLA</C>.",
         "The pin lands on the candle covering the post's publish time on your current timeframe.",
         "Only the person who added a post can remove it.",
@@ -318,7 +318,7 @@ export const DOCS: DocPage[] = [
       <P><B>A weekly chart says "Not enough price history".</B> The token is too new for that timeframe — try a shorter one.</P>
       <P><B>I'm lost after zooming.</B> Press Reset zoom in the toolbar.</P>
       <P><B>I didn't get an alert.</B> Use Send test on the Alerts page and check your spam folder or Telegram link.</P>
-      <P><B>My post wasn't added to the chart.</B> The post must be public and available for embedding, contain both exact chart cashtags (e.g. <C>$IRYS</C> and <C>$ICNT</C>), and you need to sign in with membership. No X account connection or developer credits are needed. See <a className="text-primary underline" href="/docs/community-calls">Community calls</a>.</P>
+      <P><B>My post wasn't added to the chart.</B> The post must be public and available for embedding and you need to sign in with membership. No X account connection or developer credits are needed. See <a className="text-primary underline" href="/docs/community-calls">Community calls</a>.</P>
       <P><B>Can free users see community calls?</B> They can browse the chart, but adding posts and the community feed need a membership.</P>
       <P><B>Is this financial advice?</B> No. TrenchView is a research tool.</P>
       <H id="contact">Contact</H>

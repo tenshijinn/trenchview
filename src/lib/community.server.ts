@@ -1,4 +1,4 @@
-import { containsPair, priorPrice, type ChartCall } from "./community";
+import { priorPrice, type ChartCall } from "./community";
 import { fetchPublicPost } from "./public-x";
 import { fetchCallToken } from "./call-token.server";
 
@@ -41,7 +41,6 @@ async function historicalPrice(id: string, atMs: number): Promise<[number, numbe
 
 export async function saveVerifiedCall(userId: string, tweetId: string, pair: Awaited<ReturnType<typeof resolveCallPair>>, postUrl: string): Promise<ChartCall> {
   const tweet = await fetchPublicPost(tweetId, postUrl);
-  if (!containsPair(tweet.text, pair.a.symbol, pair.b.symbol)) throw new Error(`Post rejected: it must contain both $${pair.a.symbol} and $${pair.b.symbol}, exactly.`);
   const at = Date.parse(tweet.created_at);
   if (!Number.isFinite(at) || at > Date.now() + 60000) throw new Error("The post has an invalid publication time.");
   const [pa, pb] = await Promise.all([historicalPrice(pair.a.id, at).catch(() => null), historicalPrice(pair.b.id, at).catch(() => null)]);

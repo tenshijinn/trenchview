@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { containsPair, tweetIdFromUrl, callQueryFilters, type ChartCall } from "./community";
+import { tweetIdFromUrl, callQueryFilters, type ChartCall } from "./community";
 
 const pairInput = z.object({ a: z.string().min(1).max(200), b: z.string().min(1).max(200) });
 
@@ -36,7 +36,6 @@ export const publishChartCall = createServerFn({ method: "POST" }).middleware([r
     await requireCallMember(context.userId);
     const { resolveCallPair, saveVerifiedCall } = await import("./community.server");
     const pair = await resolveCallPair(data.a, data.b);
-    if (!containsPair(data.text, pair.a.symbol, pair.b.symbol)) throw new Error(`Include both $${pair.a.symbol} and $${pair.b.symbol}.`);
     const profile = await xProfile(context.userId);
     let mediaId: string | undefined;
     if (data.image) {

@@ -20,3 +20,5 @@
 - Resolve missing call assets by exact CoinGecko ID and cache them unranked without overwriting existing ranks, so searched pairs can be pinned without merging synthetic assets.
 - Validate the exact requested slug in backup history mapping and the numeric asset ID in historical responses before caching, so provider defaults cannot contaminate another asset's chart or call returns.
 - Position chart call cards opposite their candle's vertical half and connect to the actual candle wick; use shared pane-coordinate geometry so panning, resizing and chart capture keep the call anchored.
+
+- Chart price history tries Binance (USDT pair, verified against an exact-asset reference price) first, then CoinGecko, then CoinMarketCap, because Binance gives deeper fine-grained candles and tickers collide across coins.

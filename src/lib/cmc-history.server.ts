@@ -4,9 +4,17 @@ type CmcFetch = <T>(path: string) => Promise<T>;
 type Quote = { timestamp: string; quote?: { USD?: { price?: number; volume_24h?: number } } };
 
 /** Never let CMC's default asset become another token's cached history. */
-export async function fetchExactCmcHistory(id: string, days: string, request: CmcFetch): Promise<Series> {
+export async function fetchExactCmcHistory(
+  id: string,
+  days: string,
+  request: CmcFetch,
+  symbol?: string,
+): Promise<Series> {
+  // CMC's map endpoint filters by symbol, not slug; verify the slug ourselves.
   const mapped = await request<{ data?: { id: number; slug: string }[] }>(
-    `/v1/cryptocurrency/map?slug=${encodeURIComponent(id)}&limit=1`,
+    symbol
+      ? `/v1/cryptocurrency/map?symbol=${encodeURIComponent(symbol.toUpperCase())}`
+      : `/v1/cryptocurrency/map?slug=${encodeURIComponent(id)}&limit=1`,
   );
   const coin = mapped.data?.find(candidate => candidate.slug === id);
   if (!coin || !Number.isSafeInteger(coin.id) || coin.id <= 0) {

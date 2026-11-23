@@ -3,6 +3,7 @@ import { z } from "zod";
 import { buildRatio, TIMEFRAMES, type Series, type Token } from "./market";
 import type { Candle } from "./indicators";
 import { fetchExactCmcHistory } from "./cmc-history.server";
+import { fetchBinanceHistory } from "./binance-history.server";
 
 const CG_FREE = "https://api.coingecko.com/api/v3";
 const CG_PRO = "https://pro-api.coingecko.com/api/v3";
@@ -399,6 +400,30 @@ export const getTopGainerPair = createServerFn({ method: "GET" }).handler(
 const seriesTtl = (days: string) =>
   days === "1" ? 2 * 60 * 1000 : days === "7" || days === "30" ? 10 * 60 * 1000 : 30 * 60 * 1000;
 
+/** Exact-asset USD price used to confirm a Binance ticker is the same coin. */
+async function referencePrice(id: string, symbol: string): Promise<number | null> {
+  try {
+    const r = await cgFetch<Record<string, { usd?: number }>>(
+      `/simple/price?ids=${encodeURIComponent(id)}&vs_currencies=usd`,
+      5 * 60 * 1000,
+    );
+    if (typeof r[id]?.usd === "number") return r[id]!.usd!;
+  } catch { /* try CMC */ }
+  try {
+    const m = await cmcFetch<{ data?: { id: number; slug: string }[] }>(
+      `/v1/cryptocurrency/map?symbol=${encodeURIComponent(symbol.toUpperCase())}`,
+    );
+    const coin = m.data?.find((c) => c.slug === id);
+    if (!coin) return null;
+    const q = await cmcFetch<{ data?: Record<string, { quote?: { USD?: { price?: number } } }> }>(
+      `/v2/cryptocurrency/quotes/latest?id=${coin.id}&convert=USD`,
+    );
+    return q.data?.[String(coin.id)]?.quote?.USD?.price ?? null;
+  } catch {
+    return null;
+  }
+}
+
 const seriesRefresh = new Map<string, Promise<void>>();
 
 async function refreshSeries(id: string, days: string): Promise<void> {
@@ -406,16 +431,24 @@ async function refreshSeries(id: string, days: string): Promise<void> {
   const running = seriesRefresh.get(key);
   if (running) return running;
   const task = (async () => {
-    let raw: Series;
-    try {
-      raw = await cgFetch<Series>(
-        `/coins/${encodeURIComponent(id)}/market_chart?vs_currency=usd&days=${days}`,
-        seriesTtl(days),
-      );
-    } catch {
-      raw = await fetchExactCmcHistory(id, days, cmcFetch);
-    }
     const db = await writeDb();
+    const { data: tok } = await db.from("market_tokens").select("symbol").eq("id", id).maybeSingle();
+    const symbol = (tok as { symbol?: string } | null)?.symbol;
+    // Order: Binance (deep fine-grained candles) → CoinGecko → CoinMarketCap.
+    let raw: Series | null = null;
+    if (symbol) {
+      raw = await fetchBinanceHistory(symbol, days, await referencePrice(id, symbol)).catch(() => null);
+    }
+    if (!raw) {
+      try {
+        raw = await cgFetch<Series>(
+          `/coins/${encodeURIComponent(id)}/market_chart?vs_currency=usd&days=${days}`,
+          seriesTtl(days),
+        );
+      } catch {
+        raw = await fetchExactCmcHistory(id, days, cmcFetch, symbol);
+      }
+    }
     await db.from("market_series").upsert(
       {
         token_id: id,

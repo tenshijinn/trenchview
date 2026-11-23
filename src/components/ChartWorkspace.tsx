@@ -170,7 +170,7 @@ export function ChartWorkspace({
   const [active, setActive] = useState<string[]>([]);
   const [tool, setTool] = useState<string>("cursor");
   const [drawings, setDrawings] = useState<Drawing[]>([]);
-  const [menu, setMenu] = useState<null | "ind" | "pal" | "tf" | "more">(null);
+  const [menu, setMenu] = useState<null | "ind" | "pal" | "tf" | "more" | "ind-m">(null);
   const [backtestOpen, setBacktestOpen] = useState(false);
   const [stopLoss, setStopLoss] = useState(false);
   const [takeProfit, setTakeProfit] = useState(false);

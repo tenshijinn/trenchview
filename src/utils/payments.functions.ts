@@ -45,12 +45,18 @@ async function resolveOrCreateCustomer(
 const REFERRAL_TRIAL_DAYS = 30;
 const REFERRAL_PERCENT_OFF = 10;
 
-function referralCodeValue(): string {
-  return process.env["REFERRAL_CODE"] || "CryptoCoinCollectors2026";
+const DEFAULT_REFERRAL_CODES = ["CryptoCoinCollectors2026", "BlackFriday2026"];
+
+function referralCodes(): string[] {
+  const extra = process.env["REFERRAL_CODE"];
+  return extra ? [...new Set([extra, ...DEFAULT_REFERRAL_CODES])] : DEFAULT_REFERRAL_CODES;
 }
 
-function isReferralCode(input: string | undefined): boolean {
-  return Boolean(input && input.trim().toLowerCase() === referralCodeValue().toLowerCase());
+/** Returns the canonical referral code matching the input, or null. */
+export function matchReferralCode(input: string | undefined, codes = referralCodes()): string | null {
+  const v = input?.trim().toLowerCase();
+  if (!v) return null;
+  return codes.find((c) => c.toLowerCase() === v) ?? null;
 }
 
 export const validateReferralCode = createServerFn({ method: "POST" })
@@ -59,7 +65,7 @@ export const validateReferralCode = createServerFn({ method: "POST" })
     async ({
       data,
     }): Promise<{ valid: boolean; trialDays: number; percentOff: number }> => ({
-      valid: isReferralCode(data.code),
+      valid: matchReferralCode(data.code) !== null,
       trialDays: REFERRAL_TRIAL_DAYS,
       percentOff: REFERRAL_PERCENT_OFF,
     }),
@@ -68,8 +74,8 @@ export const validateReferralCode = createServerFn({ method: "POST" })
 /** Finds (or creates once) the Stripe promotion code backing the referral code. */
 async function resolveReferralPromotionCode(
   stripe: ReturnType<typeof createStripeClient>,
+  code: string,
 ): Promise<string | null> {
-  const code = referralCodeValue();
   try {
     const existing = await stripe.promotionCodes.list({ code, active: true, limit: 1 });
     if (existing.data.length) return existing.data[0]!.id;
@@ -127,8 +133,9 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         userId,
       });
 
-      const referred = isReferralCode(data.referralCode);
-      const promotionCodeId = referred ? await resolveReferralPromotionCode(stripe) : null;
+      const matchedCode = matchReferralCode(data.referralCode);
+      const referred = matchedCode !== null;
+      const promotionCodeId = matchedCode ? await resolveReferralPromotionCode(stripe, matchedCode) : null;
 
       const payload: Record<string, unknown> = {
         line_items: [{ price: stripePrice.id, quantity: 1 }],
@@ -140,10 +147,10 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         metadata: {
           userId,
           managed_payments: "true",
-          ...(referred && { referral_code: referralCodeValue() }),
+          ...(referred && { referral_code: matchedCode }),
         },
         subscription_data: {
-          metadata: { userId, ...(referred && { referral_code: referralCodeValue() }) },
+          metadata: { userId, ...(referred && { referral_code: matchedCode }) },
           ...(referred && { trial_period_days: REFERRAL_TRIAL_DAYS }),
         },
         ...(promotionCodeId && { discounts: [{ promotion_code: promotionCodeId }] }),

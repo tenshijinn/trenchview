@@ -59,7 +59,7 @@ export const TF_WORDS: Record<string, string> = {
   "1M": "month",
 };
 
-/** Join B onto A's timestamps and resample the A/B ratio into OHLC candles. */
+/** Merge both time axes inside their overlap and resample the A/B ratio into OHLC candles. */
 export function buildRatio(
   a: { prices: [number, number][]; volumes: [number, number][] },
   b: { prices: [number, number][]; volumes: [number, number][] },
@@ -70,21 +70,21 @@ export function buildRatio(
   const aVol = a.volumes;
   if (!aPrices.length || !bPrices.length) return [];
 
-  const bT = bPrices.map((p) => p[0]);
-  const nearestB = (t: number) => {
-    let lo = 0;
-    let hi = bT.length - 1;
-    if (t <= bT[0]!) return bPrices[0]![1];
-    if (t >= bT[hi]!) return bPrices[hi]![1];
-    while (lo <= hi) {
-      const mid = (lo + hi) >> 1;
-      if (bT[mid]! < t) lo = mid + 1;
-      else hi = mid - 1;
-    }
-    const p1 = bPrices[Math.max(0, hi)]!;
-    const p2 = bPrices[Math.min(bT.length - 1, lo)]!;
-    return Math.abs(p1[0] - t) < Math.abs(p2[0] - t) ? p1[1] : p2[1];
-  };
+  // Ratio only exists while BOTH assets trade: clip to the overlapping window.
+  const sortedA = [...aPrices].filter((p) => p[1] > 0).sort((x, y) => x[0] - y[0]);
+  const sortedB = [...bPrices].filter((p) => p[1] > 0).sort((x, y) => x[0] - y[0]);
+  if (!sortedA.length || !sortedB.length) return [];
+  const start = Math.max(sortedA[0]![0], sortedB[0]![0]);
+  const end = Math.min(sortedA[sortedA.length - 1]![0], sortedB[sortedB.length - 1]![0]);
+  if (end < start) return [];
+  const volAt = new Map<number, number>();
+  for (const v of aVol) volAt.set(v[0], v[1]);
+
+  // Merge both time axes; each side uses its last known price at or before t
+  // (never a future price), so candles land on the real date/time of both quotes.
+  const times = [...new Set([...sortedA, ...sortedB].map((p) => p[0]))]
+    .filter((t) => t >= start && t <= end)
+    .sort((x, y) => x - y);
 
   const bucketMs = bucketSec * 1000;
   const buckets = new Map<
@@ -92,12 +92,16 @@ export function buildRatio(
     { time: number; first: number; hi: number; lo: number; close: number; volume: number }
   >();
 
-  for (let i = 0; i < aPrices.length; i++) {
-    const t = aPrices[i]![0];
-    const bp = nearestB(t);
-    if (!bp) continue;
-    const ratio = aPrices[i]![1] / bp;
-    const vol = aVol[i] ? aVol[i]![1] : 0;
+  let ia = 0;
+  let ib = 0;
+  for (const t of times) {
+    while (ia + 1 < sortedA.length && sortedA[ia + 1]![0] <= t) ia++;
+    while (ib + 1 < sortedB.length && sortedB[ib + 1]![0] <= t) ib++;
+    const ap = sortedA[ia]!;
+    const bp = sortedB[ib]!;
+    if (ap[0] > t || bp[0] > t) continue;
+    const ratio = ap[1] / bp[1];
+    const vol = ap[0] === t ? (volAt.get(t) ?? 0) : 0;
     const key = Math.floor(t / bucketMs) * bucketMs;
     let c = buckets.get(key);
     if (!c) {

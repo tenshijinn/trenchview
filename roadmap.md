@@ -1,4 +1,6 @@
 # Community chart calls
+- [x] Add USD Anchor from aligned A/B dollar quotes, combined 50/50 reference, candle states and status.
+- [x] Test USD Anchor calculations and verify chart toggling on desktop/mobile; 16 regression tests passed and no browser errors or mobile overflow.
 - [x] Replace CMC discovery/history with exact CoinGecko IDs and recover MMT charts; verified signed-in and free-user MMT/NES charts.
 - [x] Add distinct Hyperliquid spot, perpetual and HIP-3 instruments with cached history; verified native xyz:ANT/NES chart and picker search.
 - [x] Show accurate market-source icons in tickers and pickers; updated market-data docs, verified desktop/mobile layouts and passed 13 regression tests.

@@ -58,6 +58,7 @@ import lightWatermarkAsset from "@/assets/tv-logo-light.png.asset.json";
 
 import { isSignalKey, runBacktest } from "@/lib/backtest";
 import type { Candle } from "@/lib/indicators";
+import { usdAnchor } from "@/lib/usd-anchor";
 import {
   adx,
   autoFib,
@@ -92,6 +93,7 @@ const INDICATORS = [
   { k: "sma", label: "SMA (200)", pane: "main" },
   { k: "bb", label: "Bollinger Bands", pane: "main" },
   { k: "supertrend", label: "Supertrend", pane: "main" },
+  { k: "usd-anchor", label: "USD Anchor", pane: "main" },
   { k: "vwap", label: "VWAP Bands", pane: "main" },
   { k: "sr", label: "Support & Resistance", pane: "main" },
   { k: "fib", label: "Auto Fibonacci", pane: "main" },
@@ -186,6 +188,9 @@ export function ChartWorkspace({
   const [loadedChart, setLoadedChart] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "error" | "empty">("idle");
   const [active, setActive] = useState<string[]>([]);
+  const anchorPoints = useMemo(() => usdAnchor(candles), [candles]);
+  const anchorEnabled = active.includes("usd-anchor");
+  const anchorLast = anchorPoints.at(-1);
   const [tool, setTool] = useState<string>("cursor");
   const [drawings, setDrawings] = useState<Drawing[]>([]);
   const [menu, setMenu] = useState<null | "ind" | "pal" | "tf" | "more" | "ind-m">(null);
@@ -416,6 +421,20 @@ export function ChartWorkspace({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, candles]);
 
+  // Candle colour reflects USD purchasing power, not just relative strength.
+  // Do not refit the viewport when toggling this indicator or changing colours.
+  useEffect(() => {
+    if (!ready || !seriesRef.current) return;
+    const states = new Map(anchorPoints.map((p) => [p.time, p]));
+    const usdColors = paletteFor("classic");
+    seriesRef.current.setData(candles.map((c) => {
+      const state = anchorEnabled ? states.get(c.time) : undefined;
+      if (!state) return c;
+      const color = state.expansion ? usdColors.up : usdColors.down;
+      return { ...c, color, borderColor: color, wickColor: color };
+    }));
+  }, [ready, candles, anchorEnabled, anchorPoints, palette, dark]);
+
   /* ---------- indicators (stackable) ---------- */
   useEffect(() => {
     if (!ready || !candles.length) return;
@@ -466,13 +485,14 @@ export function ChartWorkspace({
         .map((v, i) => (v == null || isNaN(v) ? null : { time: T[i]!, value: v }))
         .filter(Boolean) as { time: number; value: number }[];
 
-    const line = (data: any[], color: string, width = 2, onSub = false) => {
+    const line = (data: any[], color: string, width = 2, onSub = false, title = "") => {
       const target = onSub ? sub : chart;
       const s = target.addLineSeries({
         color,
         lineWidth: width,
         priceLineVisible: false,
-        lastValueVisible: onSub,
+        lastValueVisible: onSub || Boolean(title),
+        title,
       });
       s.setData(data);
       (onSub ? extrasRef.current.sub : extrasRef.current.main).push(s);
@@ -483,6 +503,9 @@ export function ChartWorkspace({
       line(pack(ema(closes, 55)), p.line2, 2);
     }
     if (active.includes("sma")) line(pack(sma(closes, 200)), p.line2, 2);
+    if (anchorEnabled && anchorPoints.length) {
+      line(anchorPoints.map(({ time, value }) => ({ time, value })), p.line, 2, false, "USD Anchor");
+    }
     if (active.includes("bb")) {
       const { mid, up, dn } = bollinger(closes, 20, 2);
       line(pack(up), p.line2, 1);
@@ -587,7 +610,7 @@ export function ChartWorkspace({
       redraw();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, candles, active, palette, dark]);
+  }, [ready, candles, active, palette, dark, anchorEnabled, anchorPoints]);
 
   /* ---------- backtest ---------- */
   const signalKeys = useMemo(() => active.filter(isSignalKey), [active]);
@@ -1251,21 +1274,23 @@ export function ChartWorkspace({
             </div>
             <div className="overflow-y-auto p-1.5">
               {INDICATORS.map((it) => (
-                <button
+                <Button
                   key={it.k}
+                  variant="ghost"
+                  aria-pressed={active.includes(it.k)}
                   onClick={() =>
                     setActive((a) =>
                       a.includes(it.k) ? a.filter((x) => x !== it.k) : [...a, it.k],
                     )
                   }
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel"
+                  className="flex w-full justify-start gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel"
                 >
                   {it.label}
                   <span className="ml-auto text-[10px] uppercase text-muted-foreground">
                     {it.pane === "sub" ? "pane" : "overlay"}
                   </span>
                   {active.includes(it.k) ? <Check className="h-4 w-4 text-primary" /> : null}
-                </button>
+                </Button>
               ))}
             </div>
           </>
@@ -1338,6 +1363,18 @@ export function ChartWorkspace({
           <div className="flex shrink-0 items-center justify-end gap-2 text-xs text-muted-foreground max-sm:text-[10px]"><span className="whitespace-nowrap">{last ? `${last.close.toPrecision(5)} · ` : ""}TrenchView · {TIMEFRAMES.find(t => t.k === tf)?.label}</span><Button variant="outline" size="sm" className="max-sm:hidden" data-snapshot-exclude="true" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon className="h-4 w-4 shrink-0" /> Post Your Call</Button><Button variant="outline" size="sm" className="max-sm:hidden" data-snapshot-exclude="true" title="Add an existing post" onClick={() => { setShareTab("existing"); setShareOpen(true); }} disabled={!tokenA || !tokenB}><XIcon className="h-4 w-4 shrink-0" /> Pin to Chart</Button></div>
         </div>
 
+        {anchorEnabled && status === "idle" && candles.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-5 py-1.5 text-xs max-sm:px-3" aria-label="USD Anchor status"
+            title="50/50 USD basket, rebased to the first shared candle close. Green: ratio is higher and neither token has lost USD value since that close. Red: that condition is not met. Comparing the ratio with the basket line alone does not prove dollar profit. The baseline changes with the loaded timeframe, not zoom.">
+            <span className="font-semibold text-primary">USD Anchor</span>
+            {anchorLast ? <>
+              <span className={anchorLast.state === "Both gaining USD" ? "text-up" : anchorLast.state === "Both losing USD" ? "text-down" : "text-muted-foreground"}>{anchorLast.state}</span>
+              <span className="text-muted-foreground">50/50 USD <span className={anchorLast.basketReturn >= 0 ? "text-up" : "text-down"}>{anchorLast.basketReturn >= 0 ? "+" : ""}{anchorLast.basketReturn.toFixed(2)}%</span></span>
+              <span className="text-muted-foreground">${tokenA?.symbol} {anchorLast.aReturn >= 0 ? "+" : ""}{anchorLast.aReturn.toFixed(2)}% · ${tokenB?.symbol} {anchorLast.bReturn >= 0 ? "+" : ""}{anchorLast.bReturn.toFixed(2)}%</span>
+              <span className="text-muted-foreground">Since {new Date((candles[0]?.usdTime ?? candles[0]?.time ?? 0) * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC</span>
+            </> : <span className="text-muted-foreground">Aligned USD history unavailable</span>}
+          </div>
+        ) : null}
         <div className="relative flex min-h-0 flex-1 max-sm:flex-wrap">
           {!toolsOpen ? (
             <button data-snapshot-exclude="true" onClick={() => setToolsOpen(true)} aria-label="Show drawing tools" title="Show drawing tools"

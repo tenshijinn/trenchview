@@ -126,7 +126,7 @@ export const DOCS: DocPage[] = [
   {
     slug: "indicators", section: "Using the chart", title: "Indicators",
     description: "Stack overlays and panes on any ratio chart.",
-    headings: [{ id: "add", text: "Adding indicators" }, { id: "list", text: "Available indicators" }],
+    headings: [{ id: "add", text: "Adding indicators" }, { id: "list", text: "Available indicators" }, { id: "usd-anchor", text: "USD Anchor" }],
     body: <>
       <H id="add">Adding indicators</H>
       <P>Open <B>Indicators</B> and tick as many as you like. Overlays draw on top of the candles; panes appear underneath the chart.</P>
@@ -138,6 +138,7 @@ export const DOCS: DocPage[] = [
         ["SMA (200)", "Overlay", "Long-term trend baseline."],
         ["Bollinger Bands", "Overlay", "Volatility bands around a moving average."],
         ["Supertrend", "Overlay", "One line coloured by trend, with a faint background and Bullish/Bearish labels at each flip."],
+        ["USD Anchor", "Overlay", "Combined 50/50 dollar performance of both tokens, with USD-aware candle colours."],
         ["VWAP Bands", "Overlay", "Volume-weighted average price with upper and lower bands."],
         ["Support & Resistance", "Overlay", "Key price levels found automatically."],
         ["Auto Fibonacci", "Overlay", "Fibonacci levels from the latest swing."],
@@ -145,6 +146,11 @@ export const DOCS: DocPage[] = [
         ["MACD (12, 26, 9)", "Pane", "Momentum and trend crossovers."],
         ["ADX / DI (14)", "Pane", "Trend strength and direction."],
       ]} />
+      <H id="usd-anchor">USD Anchor</H>
+      <P>Enable <B>USD Anchor</B> in Indicators (on mobile, open ⋯ first). The line tracks a basket initially split equally between Token A and Token B in USD, using the same underlying quotes and dates as the ratio candles. It starts at the first shared candle close: anchor = starting ratio × ((A USD / starting A USD + B USD / starting B USD) / 2).</P>
+      <P><B>Green</B> means the ratio has risen since that starting close and neither token has lost dollar value. <B>Red</B> means that condition is not met; it does not necessarily mean both tokens are falling. These colours override the selected candle palette while USD Anchor is enabled. The status shows each token's USD return, the combined basket return and whether both are gaining, losing or mixed.</P>
+      <P>If BTC loses 5% and ETH loses 15%, BTC/ETH rises about 11.76% but the basket loses 10%: USD Anchor keeps the candles red. If BTC gains 15% and ETH gains 5%, the basket gains 10% and the ratio rises about 9.52%: the candles turn green, even if the ratio is below the anchor line. A ratio/anchor crossover alone cannot prove dollar profit.</P>
+      <P>The basket holds fixed starting quantities; it is not continuously rebalanced. Changing the timeframe or available history resets the starting point; zooming does not. Returns are historical comparisons, not your personal trade PnL, and exclude fees. USD Anchor is a visual indicator, not a backtest entry/exit rule.</P>
     </>,
   },
   {

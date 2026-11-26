@@ -6,6 +6,10 @@ export type Candle = {
   low: number;
   close: number;
   volume: number;
+  /** Underlying USD quotes at the final shared sample of this candle. */
+  usdA?: number;
+  usdB?: number;
+  usdTime?: number;
 };
 
 type N = number | null;

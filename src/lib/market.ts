@@ -91,7 +91,7 @@ export function buildRatio(
   const bucketMs = bucketSec * 1000;
   const buckets = new Map<
     number,
-    { time: number; first: number; hi: number; lo: number; close: number; volume: number }
+    { time: number; first: number; hi: number; lo: number; close: number; volume: number; usdA: number; usdB: number; usdTime: number }
   >();
 
   let ia = 0;
@@ -114,12 +114,18 @@ export function buildRatio(
         lo: ratio,
         close: ratio,
         volume: 0,
+        usdA: ap[1],
+        usdB: bp[1],
+        usdTime: Math.floor(t / 1000),
       };
       buckets.set(key, c);
     }
     c.hi = Math.max(c.hi, ratio);
     c.lo = Math.min(c.lo, ratio);
     c.close = ratio;
+    c.usdA = ap[1];
+    c.usdB = bp[1];
+    c.usdTime = Math.floor(t / 1000);
     c.volume += vol;
   }
 
@@ -130,7 +136,7 @@ export function buildRatio(
     const high = Math.max(c.hi, open, c.close);
     const low = Math.min(c.lo, open, c.close);
     prev = c.close;
-    return { time: c.time, open, high, low, close: c.close, volume: c.volume };
+    return { time: c.time, open, high, low, close: c.close, volume: c.volume, usdA: c.usdA, usdB: c.usdB, usdTime: c.usdTime };
   });
 }
 

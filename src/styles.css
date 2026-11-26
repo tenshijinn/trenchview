@@ -38,6 +38,9 @@
   --color-destructive-foreground: var(--primary-foreground);
   --color-up: var(--up);
   --color-down: var(--down);
+  --color-source-binance: var(--source-binance);
+  --color-source-hyperliquid: var(--source-hyperliquid);
+  --color-source-coingecko: var(--source-coingecko);
   --color-border: var(--border);
   --color-input: var(--border);
   --color-ring: var(--primary);
@@ -59,6 +62,9 @@
 
 :root {
   --radius: 1rem;
+  --source-binance: oklch(0.81 0.16 88);
+  --source-hyperliquid: oklch(0.82 0.12 170);
+  --source-coingecko: oklch(0.75 0.16 130);
 
   /* AMOLED dark (default) */
   --background: oklch(0 0 0);
@@ -83,6 +89,9 @@
 }
 
 .light {
+  --source-binance: oklch(0.55 0.12 85);
+  --source-hyperliquid: oklch(0.48 0.12 170);
+  --source-coingecko: oklch(0.48 0.14 130);
   --background: oklch(0.951 0.014 78);
   --card: oklch(1 0 0);
   --popover: oklch(1 0 0);

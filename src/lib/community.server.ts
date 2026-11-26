@@ -1,6 +1,7 @@
 import { priorPrice, type ChartCall } from "./community";
 import { fetchPublicPost } from "./public-x";
 import { fetchCallToken } from "./call-token.server";
+import { hyperliquidMarkets, hyperliquidRange } from "./hyperliquid.server";
 
 export async function resolveCallPair(a: string, b: string) {
   if (a === b) throw new Error("Choose two different assets.");
@@ -26,6 +27,12 @@ async function historicalPrice(id: string, atMs: number): Promise<[number, numbe
   const days = `call:${day}`;
   const { data: cached } = await supabaseAdmin.from("market_series").select("points").eq("token_id", id).eq("days", days).maybeSingle();
   if (cached) return priorPrice(cached.points as [number, number][], atMs);
+  if (id.startsWith("hl:")) {
+    const asset = (await hyperliquidMarkets()).find(token => token.id === id);
+    if (!asset) return null;
+    const series = await hyperliquidRange(asset.coin, atMs - 600000, atMs);
+    return priorPrice(series.prices, atMs);
+  }
   const key = process.env['COINGECKO_PRO_API_KEY'] || process.env['COINGECKO_API_KEY'];
   const pro = Boolean(process.env['COINGECKO_PRO_API_KEY']);
   const headers: Record<string, string> = { accept: "application/json" };

@@ -1,7 +1,13 @@
 import { z } from "zod";
+import { hyperliquidMarkets } from "./hyperliquid.server";
 
 /** Fetch by exact provider ID; never guess an asset from its ticker. */
 export async function fetchCallToken(id: string) {
+  if (id.startsWith("hl:")) {
+    const token = (await hyperliquidMarkets()).find(asset => asset.id === id);
+    if (!token) throw new Error("This exact Hyperliquid instrument is unavailable.");
+    return { id: token.id, symbol: token.symbol, name: token.name, image: "", rank: null, updated_at: new Date().toISOString() };
+  }
   const pro = process.env["COINGECKO_PRO_API_KEY"];
   const key = pro || process.env["COINGECKO_API_KEY"];
   const headers: Record<string, string> = { accept: "application/json", "user-agent": "TrenchView/1.0" };

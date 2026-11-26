@@ -18,7 +18,8 @@
 - Keep chart posting and existing-post import in the tabbed share dialog; the Community dock is a feed and overlay visibility control, so posting forms do not consume its height.
 - Verify imported posts through public X oEmbed and Snowflake timestamps, without paid API reads; use a namespaced lowercase handle when no previously known numeric author ID exists, since embeds omit account IDs.
 - Resolve missing call assets by exact CoinGecko ID and cache them unranked without overwriting existing ranks, so searched pairs can be pinned without merging synthetic assets.
-- Validate the exact requested slug in backup history mapping and the numeric asset ID in historical responses before caching, so provider defaults cannot contaminate another asset's chart or call returns.
+- Token discovery uses exact CoinGecko IDs plus namespaced Hyperliquid instrument IDs; never overwrite provider IDs by matching symbol/name, because synthetic assets and exchange products are independent.
 - Position chart call cards opposite their candle's vertical half and connect to the actual candle wick; use shared pane-coordinate geometry so panning, resizing and chart capture keep the call anchored.
 
-- Chart price history tries Binance (USDT pair, verified against an exact-asset reference price) first, then CoinGecko, then CoinMarketCap, because Binance gives deeper fine-grained candles and tickers collide across coins.
+- Chart price history tries Binance, Hyperliquid spot, then CoinGecko for CG assets, requiring an exact-asset reference price for exchange fallbacks; native Hyperliquid spot/perp/HIP-3 instruments use their own exact markets, because tickers and derivatives must not be merged.
+- Store candle caches under source-qualified `feed-v2:<source>:<days>` keys in market_series and read these keys in charts, MCP and alerts; this retains source provenance without changing the schema and bypasses legacy contaminated/empty histories.

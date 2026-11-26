@@ -86,7 +86,8 @@ export const DOCS: DocPage[] = [
       <H id="gainers">24h top gainers</H>
       <P>The token lists are ranked by 24-hour % gain, after filtering out stablecoins, wrapped/bridged tokens and very low volume or market cap coins. When you open the chart, the #1 and #2 gainers load automatically so there's always something live to look at.</P>
       <H id="data">Market data</H>
-      <P>Prices are checked in this order: <B>Binance</B> first, then <B>CoinGecko</B>, then <B>CoinMarketCap</B>. Binance gives deeper short-timeframe history (around 3.5 days of 5-minute candles instead of 24 hours) for coins it lists. Because different coins can share a ticker, Binance is only used when its price matches that exact coin. Everything is cached on TrenchView's own servers, so switching timeframes is fast.</P>
+      <P>Token discovery and rankings use <B>CoinGecko</B>, with additional <B>Hyperliquid spot, perpetual and HIP-3</B> markets available in the token pickers. For CoinGecko tokens, prices are checked in this order: <B>Binance → Hyperliquid spot → CoinGecko</B>. Exchange prices must match that exact token’s reference price. Hyperliquid instruments use their own market history: a HIP-3 stock perpetual is never merged with a tokenized stock or another deployer’s product. CoinMarketCap is no longer used.</P>
+      <P>The small icons beside the chart tickers show the source of the loaded prices. Icons in search results show where the asset is listed; hover over an icon for its name. History is cached by source and timeframe, and ratio candles only cover dates when both assets have price data. Hyperliquid returns up to 5,000 recent candles; long timeframes depend on the instrument’s launch date.</P>
       <UL items={["Rankings refresh every few minutes.", "Very new tokens may not have enough history for weekly or monthly views — you'll see a \"Not enough price history\" message."]} />
     </>,
   },

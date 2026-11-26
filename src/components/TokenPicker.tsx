@@ -3,6 +3,8 @@ import { ChevronDown } from "lucide-react";
 import { Popover } from "./Popover";
 import { isBridgedOrStable, type Token } from "@/lib/market";
 import { searchTokens } from "@/lib/market.functions";
+import { MarketSourceIcon } from "./MarketSourceIcon";
+import { Button } from "./ui/button";
 
 export function TokenPicker({
   label,
@@ -11,6 +13,7 @@ export function TokenPicker({
   gainers,
   hideBridged,
   member,
+  priceSource,
   onHideBridgedChange,
   onSelect,
 }: {
@@ -20,6 +23,7 @@ export function TokenPicker({
   gainers: Token[];
   hideBridged: boolean;
   member?: boolean;
+  priceSource?: Token["source"] | null;
   onHideBridgedChange: (v: boolean) => void;
   onSelect: (t: Token) => void;
 }) {
@@ -75,18 +79,19 @@ export function TokenPicker({
 
   return (
     <div className="relative">
-      <button
+      <Button variant="outline"
         onClick={() => setOpen((o) => !o)}
         className="flex min-w-0 items-center justify-between gap-2 rounded-xl border-2 border-border bg-card px-3 py-2.5 max-sm:gap-1 max-sm:px-2 text-sm font-semibold transition-colors hover:border-primary sm:min-w-[148px] sm:px-4"
       >
-        <span className="flex items-center gap-2">
+        <span className="flex min-w-0 items-center gap-1.5">
           {token?.image ? (
             <img src={token.image} alt="" className="h-[18px] w-[18px] rounded-full" />
           ) : null}
-          {token ? token.symbol : label}
+          <span className="max-w-24 truncate max-sm:max-w-14">{token ? token.symbol : label}</span>
+          <MarketSourceIcon source={priceSource ?? token?.source ?? null} listing={!priceSource} />
         </span>
         <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-      </button>
+      </Button>
 
       <Popover open={open} onClose={() => setOpen(false)}>
         <div className="border-b border-border p-2.5">
@@ -167,7 +172,7 @@ export function TokenPicker({
 
           {remote.length ? (
             <div className="px-2.5 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              From CoinGecko search
+              Search results
             </div>
           ) : null}
           {remote.map((c) => (
@@ -190,7 +195,7 @@ export function TokenPicker({
 function Row({ c, rank, onClick }: { c: Token; rank?: number; onClick: () => void }) {
   const locked = c.locked === true;
   return (
-    <button
+    <Button variant="ghost"
       onClick={locked ? undefined : onClick}
       disabled={locked}
       aria-disabled={locked}
@@ -203,10 +208,10 @@ function Row({ c, rank, onClick }: { c: Token; rank?: number; onClick: () => voi
           {rank}
         </span>
       ) : null}
-      <img src={c.image} alt="" className="h-[22px] w-[22px] rounded-full bg-panel" />
+      {c.image ? <img src={c.image} alt="" className="h-[22px] w-[22px] rounded-full bg-panel" /> : <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-panel"><MarketSourceIcon source={c.source ?? null} listing /></span>}
 
       <span className="min-w-0">
-        <span className="block font-bold uppercase leading-tight">{c.symbol}</span>
+        <span className="flex items-center gap-1.5 font-bold leading-tight">{c.symbol}<MarketSourceIcon source={c.source ?? null} listing /></span>
         <span className="block truncate text-xs text-muted-foreground">{c.name}</span>
       </span>
       {typeof c.chg === "number" ? (
@@ -217,6 +222,6 @@ function Row({ c, rank, onClick }: { c: Token; rank?: number; onClick: () => voi
           {c.chg.toFixed(1)}%
         </span>
       ) : null}
-    </button>
+    </Button>
   );
 }

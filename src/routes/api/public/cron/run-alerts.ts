@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { signalFor, isSignalKey } from "@/lib/backtest";
 import { buildRatio, TIMEFRAMES, TF_WORDS } from "@/lib/market";
+import { historyKeys } from "@/lib/market-sources";
 
 type AlertRecord = {
   id: string;
@@ -66,8 +67,8 @@ async function run(): Promise<{ checked: number; fired: number }> {
         .from("market_series")
         .select("points,volumes")
         .eq("token_id", tokenId)
-        .eq("days", days)
-        .maybeSingle();
+        .in("days", historyKeys(days))
+        .order("updated_at", { ascending: false }).limit(1).maybeSingle();
       seriesCache.set(key, {
         prices: (data?.points ?? []) as [number, number][],
         volumes: (data?.volumes ?? []) as [number, number][],

@@ -2,7 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { buildRatio, TIMEFRAMES, type Series, type Token } from "./market";
 import type { Candle } from "./indicators";
-import { fetchExactCmcHistory } from "./cmc-history.server";
+import { fetchHyperliquidHistory, hyperliquidMarkets } from "./hyperliquid.server";
+import { coinGeckoId, historyKeys, sourceFromKey, type MarketSource } from "./market-sources";
+import { selectMarketHistory } from "./select-market-history.server";
 import { fetchBinanceHistory } from "./binance-history.server";
 
 const CG_FREE = "https://api.coingecko.com/api/v3";
@@ -14,7 +16,7 @@ function cgConfig() {
   const demo = process.env["COINGECKO_API_KEY"];
   return { base: CG_FREE, header: "x-cg-demo-api-key", key: demo, gap: 600 };
 }
-const CMC = "https://pro-api.coinmarketcap.com";
+
 
 const cache = new Map<string, { ts: number; data: unknown }>();
 const inflight = new Map<string, Promise<unknown>>();
@@ -95,24 +97,6 @@ async function cgFetch<T>(path: string, ttlMs: number): Promise<T> {
   return task;
 }
 
-async function cmcFetch<T>(path: string): Promise<T> {
-  const apiKey = process.env["COINMARKETCAP_API_KEY"];
-  if (!apiKey) throw new Error("CoinMarketCap fallback is not configured.");
-  const res = await fetch(CMC + path, {
-    headers: {
-      accept: "application/json",
-      "x-cmc_pro_api_key": apiKey,
-    },
-  });
-  if (!res.ok) {
-    const detail = await res.text();
-    console.error(`CoinMarketCap error [${res.status}]: ${detail}`);
-    throw new Error(`CoinMarketCap error ${res.status}`);
-  }
-  return (await res.json()) as T;
-}
-
-
 /* ------------------------------------------------------------------ *
  * Backend cache. Market data is stored in our own database so the app
  * reads from us instead of hitting CoinGecko on every page load.
@@ -153,62 +137,8 @@ type MarketRow = {
   market_cap: number | null;
 };
 
-type CmcListing = {
-  id: number;
-  name: string;
-  symbol: string;
-  slug: string;
-  quote?: {
-    USD?: {
-      percent_change_24h?: number | null;
-      volume_24h?: number | null;
-      market_cap?: number | null;
-    };
-  };
-};
-
-const marketKey = (row: MarketRow) =>
-  `${row.symbol.trim().toUpperCase()}|${row.name.trim().toLowerCase()}`;
-
 function dedupeMarketRows(rows: MarketRow[]): MarketRow[] {
-  const byId = new Map<string, MarketRow>();
-  const byIdentity = new Map<string, string>();
-  for (const row of rows) {
-    const identity = marketKey(row);
-    const existingId = byIdentity.get(identity);
-    const existing = existingId ? byId.get(existingId) : byId.get(row.id);
-    if (existing) {
-      if ((row.market_cap ?? 0) > (existing.market_cap ?? 0)) {
-        byId.delete(existing.id);
-        byId.set(row.id, row);
-        byIdentity.set(identity, row.id);
-      }
-      continue;
-    }
-    byId.set(row.id, row);
-    byIdentity.set(identity, row.id);
-  }
-  return [...byId.values()];
-}
-
-async function cmcMarketRows(): Promise<MarketRow[]> {
-  const result = await cmcFetch<{ data?: CmcListing[] }>(
-    "/v1/cryptocurrency/listings/latest?start=1&limit=500&convert=USD",
-  );
-  return dedupeMarketRows(
-    (result.data ?? []).map((coin) => {
-      const usd = coin.quote?.USD;
-      return {
-        id: coin.slug,
-        symbol: coin.symbol,
-        name: coin.name,
-        image: `https://s2.coinmarketcap.com/static/img/coins/64x64/${coin.id}.png`,
-        price_change_percentage_24h: usd?.percent_change_24h ?? null,
-        total_volume: usd?.volume_24h ?? null,
-        market_cap: usd?.market_cap ?? null,
-      };
-    }),
-  );
+  return [...new Map(rows.map(row => [row.id, row])).values()];
 }
 
 type TokenRow = {
@@ -241,6 +171,7 @@ const rowToToken = (r: TokenRow): Token => ({
   volume: r.total_volume,
   mcap: r.market_cap,
   rank: r.rank,
+  source: r.id.startsWith("hl:") ? "hyperliquid" : "coingecko",
 });
 
 const TOKENS_TTL = 5 * 60 * 1000;
@@ -264,24 +195,9 @@ async function refreshTokens(): Promise<void> {
       }
     }
     rows = dedupeMarketRows(rows);
-    if (!rows.length) rows = await cmcMarketRows();
     if (!rows.length) return;
 
     const db = await writeDb();
-    const { data: stored } = await db.from("market_tokens").select("id,symbol,name,image");
-    const storedByIdentity = new Map(
-      ((stored ?? []) as { id: string; symbol: string; name: string; image: string }[]).map((row) => [
-        `${row.symbol.trim().toUpperCase()}|${row.name.trim().toLowerCase()}`,
-        row,
-      ]),
-    );
-    rows = dedupeMarketRows(
-      rows.map((row) => {
-        const known = storedByIdentity.get(marketKey(row));
-        return known ? { ...row, id: known.id, image: known.image || row.image } : row;
-      }),
-    );
-
     const eligible = rows
       .filter(
         (r) =>
@@ -309,6 +225,15 @@ async function refreshTokens(): Promise<void> {
       })),
       { onConflict: "id" },
     );
+    const hl = await hyperliquidMarkets().catch(() => []);
+    if (hl.length) {
+      const saved = await db.from("market_tokens").upsert(hl.map(token => ({
+        id: token.id, symbol: token.symbol, name: token.name, image: "",
+        chg_24h: token.chg, total_volume: token.volume, market_cap: null,
+        rank: null, updated_at: now,
+      })), { onConflict: "id" });
+      if (saved.error) console.error("Hyperliquid catalog cache failed", saved.error.message);
+    }
     // Rows missing from this fetch keep old ranks otherwise and stay "trending" forever.
     await db.from("market_tokens").update({ rank: null }).lt("updated_at", now).not("rank", "is", null);
   })()
@@ -325,20 +250,22 @@ export const getMarketTokens = createServerFn({ method: "GET" }).handler(
     const read = async () => {
       const cols = "id,symbol,name,image,chg_24h,total_volume,market_cap,rank,updated_at";
       // Ranked gainers are read separately so low-cap runners aren't cut by the market-cap limit.
-      const [ranked, top] = await Promise.all([
-        db.from("market_tokens").select(cols).not("rank", "is", null).order("rank").limit(300),
+      const [ranked, top, hyper] = await Promise.all([
+        db.from("market_tokens").select(cols).not("image", "like", "%coinmarketcap.com%").not("rank", "is", null).order("rank").limit(300),
         db.from("market_tokens").select(cols)
+          .not("image", "like", "%coinmarketcap.com%")
           .order("market_cap", { ascending: false, nullsFirst: false }).limit(600),
+        db.from("market_tokens").select(cols).like("id", "hl:%").limit(2000),
       ]);
       const seen = new Set<string>();
-      return [...(ranked.data ?? []), ...(top.data ?? [])].filter((r) =>
+      return [...(ranked.data ?? []), ...(top.data ?? []), ...(hyper.data ?? [])].filter((r) =>
         seen.has(r.id) ? false : (seen.add(r.id), true),
       ) as (TokenRow & { updated_at: string })[];
     };
 
     let rows = await read();
     const newest = rows.reduce((m, r) => Math.max(m, Date.parse(r.updated_at)), 0);
-    const stale = !rows.length || Date.now() - newest > TOKENS_TTL;
+    const stale = !rows.length || Date.now() - newest > TOKENS_TTL || !rows.some(row => row.id.startsWith("hl:"));
 
     if (stale) {
       if (!rows.length) {
@@ -400,28 +327,15 @@ export const getTopGainerPair = createServerFn({ method: "GET" }).handler(
 const seriesTtl = (days: string) =>
   days === "1" ? 2 * 60 * 1000 : days === "7" || days === "30" ? 10 * 60 * 1000 : 30 * 60 * 1000;
 
-/** Exact-asset USD price used to confirm a Binance ticker is the same coin. */
-async function referencePrice(id: string, symbol: string): Promise<number | null> {
+/** Exact-asset reference: do not substitute a same-symbol derivative. */
+async function referencePrice(id: string): Promise<number | null> {
   try {
+    const canonical = coinGeckoId(id);
     const r = await cgFetch<Record<string, { usd?: number }>>(
-      `/simple/price?ids=${encodeURIComponent(id)}&vs_currencies=usd`,
-      5 * 60 * 1000,
+      `/simple/price?ids=${encodeURIComponent(canonical)}&vs_currencies=usd`, 5 * 60 * 1000,
     );
-    if (typeof r[id]?.usd === "number") return r[id]!.usd!;
-  } catch { /* try CMC */ }
-  try {
-    const m = await cmcFetch<{ data?: { id: number; slug: string }[] }>(
-      `/v1/cryptocurrency/map?symbol=${encodeURIComponent(symbol.toUpperCase())}`,
-    );
-    const coin = m.data?.find((c) => c.slug === id);
-    if (!coin) return null;
-    const q = await cmcFetch<{ data?: Record<string, { quote?: { USD?: { price?: number } } }> }>(
-      `/v2/cryptocurrency/quotes/latest?id=${coin.id}&convert=USD`,
-    );
-    return q.data?.[String(coin.id)]?.quote?.USD?.price ?? null;
-  } catch {
-    return null;
-  }
+    return r[canonical]?.usd ?? null;
+  } catch { return null; }
 }
 
 const seriesRefresh = new Map<string, Promise<void>>();
@@ -434,31 +348,28 @@ async function refreshSeries(id: string, days: string): Promise<void> {
     const db = await writeDb();
     const { data: tok } = await db.from("market_tokens").select("symbol").eq("id", id).maybeSingle();
     const symbol = (tok as { symbol?: string } | null)?.symbol;
-    // Order: Binance (deep fine-grained candles) → CoinGecko → CoinMarketCap.
-    let raw: Series | null = null;
-    if (symbol) {
-      raw = await fetchBinanceHistory(symbol, days, await referencePrice(id, symbol)).catch(() => null);
-    }
-    if (!raw) {
-      try {
-        raw = await cgFetch<Series>(
-          `/coins/${encodeURIComponent(id)}/market_chart?vs_currency=usd&days=${days}`,
-          seriesTtl(days),
-        );
-      } catch {
-        raw = await fetchExactCmcHistory(id, days, cmcFetch, symbol);
-      }
-    }
-    await db.from("market_series").upsert(
+    const native = id.startsWith("hl:");
+    const reference = native ? null : await referencePrice(id);
+    const selected = await selectMarketHistory(native, {
+      binance: () => symbol ? fetchBinanceHistory(symbol, days, reference) : Promise.resolve(null),
+      hyperliquid: () => fetchHyperliquidHistory(id, symbol, days, reference),
+      coingecko: () => cgFetch<Series>(
+        `/coins/${encodeURIComponent(coinGeckoId(id))}/market_chart?vs_currency=usd&days=${days}`, seriesTtl(days),
+      ),
+    });
+    if (!selected) return; // Never cache empty responses as fresh history.
+    const { series: raw, source } = selected;
+    const saved = await db.from("market_series").upsert(
       {
         token_id: id,
-        days,
+        days: `feed-v2:${source}:${days}`,
         points: raw.prices ?? [],
         volumes: raw.total_volumes ?? raw.volumes ?? [],
         updated_at: new Date().toISOString(),
       },
       { onConflict: "token_id,days" },
     );
+    if (saved.error) throw new Error(saved.error.message);
   })()
     .catch((e) => console.error("series refresh failed", e))
     .finally(() => seriesRefresh.delete(key));
@@ -470,19 +381,19 @@ async function loadSeries(
   db: DbClient,
   id: string,
   days: string,
-): Promise<{ prices: [number, number][]; volumes: [number, number][] } | null> {
+): Promise<{ prices: [number, number][]; volumes: [number, number][]; source: MarketSource | null } | null> {
   const read = async () => {
     const { data } = await db
       .from("market_series")
-      .select("points,volumes,updated_at")
+      .select("points,volumes,updated_at,days")
       .eq("token_id", id)
-      .eq("days", days)
-      .maybeSingle();
-    return data as { points: [number, number][]; volumes: [number, number][]; updated_at: string } | null;
+      .in("days", historyKeys(days))
+      .order("updated_at", { ascending: false }).limit(1).maybeSingle();
+    return data as { points: [number, number][]; volumes: [number, number][]; updated_at: string; days: string } | null;
   };
 
   let row = await read();
-  if (!row) {
+  if (!row || !row.points?.length) {
     await refreshSeries(id, days);
     row = await read();
     if (!row) return null;
@@ -492,15 +403,16 @@ async function loadSeries(
     await Promise.race([refreshSeries(id, days), new Promise((r) => setTimeout(r, 8000))]);
     row = (await read()) ?? row;
   }
-  return { prices: row.points ?? [], volumes: row.volumes ?? [] };
+  return { prices: row.points ?? [], volumes: row.volumes ?? [], source: sourceFromKey(row.days) };
 }
 
 export const getRatioCandles = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) =>
     z.object({ a: z.string().min(1), b: z.string().min(1), tf: z.string().min(1) }).parse(d),
   )
-  .handler(async ({ data }): Promise<Candle[]> => {
-    const tf = TIMEFRAMES.find((t) => t.k === data.tf) ?? TIMEFRAMES[2]!;
+  .handler(async ({ data }): Promise<{ candles: Candle[]; sourceA: MarketSource | null; sourceB: MarketSource | null }> => {
+    const tf = TIMEFRAMES.find((t) => t.k === data.tf) ?? TIMEFRAMES[2];
+    if (!tf) throw new Error("Unknown timeframe");
     const days = String(tf.days);
     const db = await readDb();
 
@@ -513,15 +425,14 @@ export const getRatioCandles = createServerFn({ method: "GET" })
         .not("rank", "is", null)
         .lte("rank", FREE_TOKEN_LIMIT);
       const allowed = new Set(((free ?? []) as { id: string }[]).map((r) => r.id));
-      if (!allowed.has(data.a) || !allowed.has(data.b)) return [];
+      if (!allowed.has(data.a) || !allowed.has(data.b)) throw new Error("This pair requires membership; select the current free gainers.");
     }
 
     const [a, b] = await Promise.all([
       loadSeries(db, data.a, days),
       loadSeries(db, data.b, days),
     ]);
-    if (!a || !b) return [];
-    return buildRatio(a, b, tf.bucket);
+    return { candles: a && b ? buildRatio(a, b, tf.bucket) : [], sourceA: a?.source ?? null, sourceB: b?.source ?? null };
   });
 
 export const searchTokens = createServerFn({ method: "GET" })
@@ -530,37 +441,19 @@ export const searchTokens = createServerFn({ method: "GET" })
     // Search is a membership feature.
     const { isMember, optionalUserId } = await import("./auth.server");
     if (!(await isMember(await optionalUserId()))) return [];
-    try {
-      const r = await cgFetch<{
-        coins: { id: string; symbol: string; name: string; thumb: string; large: string }[];
-      }>("/search?query=" + encodeURIComponent(data.q), 5 * 60 * 1000);
-      return (r.coins || []).slice(0, 25).map((c) => ({
-        id: c.id,
-        symbol: (c.symbol || "").toUpperCase(),
-        name: c.name,
-        image: c.large || c.thumb,
-        chg: null,
-        remote: true,
-      }));
-    } catch {
-      const q = data.q.trim();
-      const r = await cmcFetch<{ data?: { id: number; slug: string; symbol: string; name: string }[] }>(
-        `/v1/cryptocurrency/map?symbol=${encodeURIComponent(q.toUpperCase())}&limit=25`,
-      );
-      const seen = new Set<string>();
-      return (r.data ?? []).flatMap((c) => {
-        const identity = `${c.symbol.toUpperCase()}|${c.name.toLowerCase()}`;
-        if (seen.has(identity)) return [];
-        seen.add(identity);
-        return [{
-          id: c.slug,
-          symbol: c.symbol.toUpperCase(),
-          name: c.name,
-          image: `https://s2.coinmarketcap.com/static/img/coins/64x64/${c.id}.png`,
-          chg: null,
-          remote: true,
-        }];
-      });
-    }
+    const [cg, hl] = await Promise.allSettled([
+      cgFetch<{ coins: { id: string; symbol: string; name: string; thumb: string; large: string }[] }>(
+        "/search?query=" + encodeURIComponent(data.q), 5 * 60 * 1000,
+      ),
+      hyperliquidMarkets(),
+    ]);
+    const q = data.q.toLowerCase();
+    const hyper: Token[] = hl.status === "fulfilled" ? hl.value
+      .filter(token => token.symbol.toLowerCase().includes(q) || token.name.toLowerCase().includes(q))
+      .slice(0, 50) : [];
+    const coins: Token[] = cg.status === "fulfilled" ? cg.value.coins.slice(0, 25).map(c => ({
+      id: c.id, symbol: c.symbol.toUpperCase(), name: c.name, image: c.large || c.thumb,
+      chg: null, remote: true, source: "coingecko",
+    })) : [];
+    return [...coins, ...hyper];
   });
-

@@ -29,6 +29,8 @@ import {
 } from "lucide-react";
 import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
+import { MarketSourceIcon } from "./MarketSourceIcon";
+import { coinGeckoId, type MarketSource } from "@/lib/market-sources";
 import { AccountButton } from "./AccountButton";
 import { McpConnectButton } from "./McpSetupDialog";
 import { BacktestPanel } from "./BacktestPanel";
@@ -180,6 +182,7 @@ export function ChartWorkspace({
   }, [dockOpen]);
   const [tf, setTf] = useState("1d");
   const [candles, setCandles] = useState<Candle[]>([]);
+  const [priceSources, setPriceSources] = useState<{ a: MarketSource | null; b: MarketSource | null }>({ a: null, b: null });
   const [loadedChart, setLoadedChart] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "error" | "empty">("idle");
   const [active, setActive] = useState<string[]>([]);
@@ -255,8 +258,8 @@ export function ChartWorkspace({
         setGainers(m.gainers);
         setUniverse(all);
         storeMarket(m);
-        const linkA = initialA ? all.find((coin) => coin.id === initialA) : undefined;
-        const linkB = initialB ? all.find((coin) => coin.id === initialB) : undefined;
+        const linkA = initialA ? all.find((coin) => coin.id === coinGeckoId(initialA)) : undefined;
+        const linkB = initialB ? all.find((coin) => coin.id === coinGeckoId(initialB)) : undefined;
         const usable = (t: Token | undefined) =>
           !!t && (m.member || !t.locked);
         if (linkA && linkB && usable(linkA) && usable(linkB)) {
@@ -323,11 +326,14 @@ export function ChartWorkspace({
     let timer: ReturnType<typeof setTimeout> | undefined;
     setStatus("loading");
     setCandles([]);
+    setPriceSources({ a: null, b: null });
 
     const load = (attempt: number) => {
       getRatioCandles({ data: { a: tokenA.id, b: tokenB.id, tf } })
-        .then((c: Candle[]) => {
+        .then((result) => {
+          const c = result.candles;
           if (cancelled) return;
+          setPriceSources({ a: result.sourceA, b: result.sourceB });
           if (c.length) {
             setCandles(c);
             setLoadedChart(JSON.stringify([tokenA.id, tokenB.id, tf]));
@@ -1302,9 +1308,9 @@ export function ChartWorkspace({
       <div ref={snapshotRef} className="panel-frame relative flex min-h-[62vh] flex-1 flex-col overflow-hidden">
         <div className="flex items-center justify-between gap-3 px-5 pb-1.5 pt-3.5 max-sm:gap-2 max-sm:px-3 max-sm:pt-2.5">
           <div className="flex min-w-0 items-center gap-2 text-lg font-bold max-sm:gap-1.5 max-sm:text-sm">
-            <span className="truncate">
-              ${tokenA?.symbol ?? "Token A"} <span className="text-muted-foreground">/</span>{" "}
-              ${tokenB?.symbol ?? "Token B"}
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate">${tokenA?.symbol ?? "Token A"}</span><MarketSourceIcon source={priceSources.a} /> <span className="text-muted-foreground">/</span>
+              <span className="truncate">${tokenB?.symbol ?? "Token B"}</span><MarketSourceIcon source={priceSources.b} />
             </span>
             <button
               onClick={toggleStar}
@@ -1470,6 +1476,7 @@ export function ChartWorkspace({
         <TokenPicker
           label="Token A"
           token={tokenA}
+          priceSource={priceSources.a}
           universe={universe}
           gainers={gainers}
           hideBridged={hideBridged}
@@ -1480,6 +1487,7 @@ export function ChartWorkspace({
         <TokenPicker
           label="Token B"
           token={tokenB}
+          priceSource={priceSources.b}
           universe={universe}
           gainers={gainers}
           hideBridged={hideBridged}

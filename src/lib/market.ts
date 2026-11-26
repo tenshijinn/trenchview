@@ -1,4 +1,5 @@
 import type { Candle } from "./indicators";
+import type { MarketSource } from "./market-sources";
 
 export type Token = {
   id: string;
@@ -10,6 +11,7 @@ export type Token = {
   mcap?: number | null;
   rank?: number | null;
   remote?: boolean;
+  source?: MarketSource;
   /** Free plan: tokens outside the free allowance are shown blurred and not selectable. */
   locked?: boolean;
 };
@@ -133,7 +135,7 @@ export function buildRatio(
 }
 
 /* ---- browser-side cache of the token universe ---- */
-const UNIVERSE_KEY = "tv-market";
+const UNIVERSE_KEY = "tv-market-feed-v2";
 
 export type MarketCache = { gainers: Token[]; rest: Token[] };
 

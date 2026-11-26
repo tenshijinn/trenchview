@@ -3,6 +3,7 @@ import { z } from "zod";
 import { supabaseAnon } from "../supabase";
 import { requireMember } from "../tokens";
 import { buildRatio, TIMEFRAMES } from "@/lib/market";
+import { historyKeys } from "@/lib/market-sources";
 
 type SeriesRow = { points: [number, number][]; volumes: [number, number][] };
 
@@ -14,7 +15,7 @@ async function resolveToken(
   const { data } = await supabase
     .from("market_tokens")
     .select("id,symbol,name,market_cap")
-    .or(`id.eq.${q.toLowerCase()},symbol.ilike.${q},name.ilike.${q}`)
+    .or(`id.eq.${q},symbol.ilike.${q},name.ilike.${q}`)
     .order("market_cap", { ascending: false, nullsFirst: false })
     .limit(1);
   const row = (data ?? [])[0] as { id: string; symbol: string } | undefined;
@@ -52,8 +53,8 @@ export default defineTool({
         .from("market_series")
         .select("points,volumes")
         .eq("token_id", id)
-        .eq("days", days)
-        .maybeSingle();
+        .in("days", historyKeys(days))
+        .order("updated_at", { ascending: false }).limit(1).maybeSingle();
       const row = data as SeriesRow | null;
       return row ? { prices: row.points ?? [], volumes: row.volumes ?? [] } : null;
     };

@@ -1,4 +1,7 @@
 # Community chart calls
+- [x] Replace CMC discovery/history with exact CoinGecko IDs and recover MMT charts; verified signed-in and free-user MMT/NES charts.
+- [x] Add distinct Hyperliquid spot, perpetual and HIP-3 instruments with cached history; verified native xyz:ANT/NES chart and picker search.
+- [x] Show accurate market-source icons in tickers and pickers; updated market-data docs, verified desktop/mobile layouts and passed 13 regression tests.
 - [x] Reject mismatched backup price feeds, remove corrupted AMD 730-day history, and verify weekly chart call returns; refreshed AMD price ~439.74 and chart ratio ~3.3585, call return +0.06% (badge +0.1%), with 20 regression tests passing.
 - [x] Add a Pin to Chart shortcut beside Post Your Call, opening Add an existing post directly; verified signed-in at desktop and 936×657, with import enabled for a valid URL and Post Now unchanged.
 - [x] Simplify X posting labels and remove direction controls; always track the displayed A/B ratio.

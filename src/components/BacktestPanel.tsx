@@ -24,6 +24,8 @@ type Props = {
 
 const pctText = (v: number) => (v >= 0 ? "+" : "") + v.toFixed(2) + "%";
 const tone = (v: number) => (v >= 0 ? "text-up" : "text-down");
+const usdText = (v: number | null) => (v == null ? "—" : pctText(v));
+const usdTone = (v: number | null) => (v == null ? "text-muted-foreground" : tone(v));
 const fmtDate = (t: number) =>
   new Date(t * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "2-digit" });
 const fmtRatio = (v: number) => (v >= 1 ? v.toFixed(4) : v.toPrecision(4));
@@ -95,6 +97,8 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
   const stats: [string, string, string][] = [
     ["Strategy return", pctText(s.totalReturn), tone(s.totalReturn)],
     ["Buy & hold", pctText(s.buyHold), tone(s.buyHold)],
+    ["USD return", usdText(s.usdReturn), usdTone(s.usdReturn)],
+    ["50/50 USD hold", usdText(s.usdBasket), usdTone(s.usdBasket)],
     ["Win rate", s.winRate.toFixed(0) + "%", ""],
     ["Trades", String(s.trades), ""],
     ["Max drawdown", "-" + s.maxDrawdown.toFixed(2) + "%", "text-down"],
@@ -147,8 +151,8 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
 
       {!keys.length ? (
         <div className="p-5 text-sm text-muted-foreground">
-          Tick at least one signal indicator (EMA, SMA, Bollinger, Supertrend, VWAP, RSI, MACD or
-          ADX) to run a backtest.
+          Tick at least one signal indicator (EMA, SMA, Bollinger, Supertrend, USD Anchor, VWAP,
+          RSI, MACD or ADX) to run a backtest.
         </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
@@ -156,7 +160,9 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
             <div className="space-y-3">
               <p className="text-xs text-muted-foreground">
                 Long while {keys.map((k) => SIGNAL_RULES[k]).join(" and ")}. Entries and exits at the
-                next candle open.
+                next candle open. USD return is the dollar result of holding Token A during each
+                trade (in dollars between trades), from candle-close USD prices; 50/50 USD hold is
+                the USD Anchor basket over the same candles.
                 {stopLoss
                   ? " Stop loss is on: if a trade drops further than it normally moves (1 ATR) from entry, it closes there before the indicators turn, then waits for a fresh signal."
                   : ""}
@@ -167,7 +173,7 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
                   ? ` ${ignored.map((k) => labels[k] ?? k).join(", ")} ${ignored.length > 1 ? "are" : "is"} a drawing aid and not used here.`
                   : ""}
               </p>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
                 {stats.map(([label, value, cls]) => (
                   <div key={label} className="rounded-xl bg-panel px-3 py-2">
                     <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
@@ -196,6 +202,7 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
                     <th className="py-1.5 pr-3 font-semibold">In</th>
                     <th className="py-1.5 pr-3 font-semibold">Out</th>
                     <th className="py-1.5 pr-3 font-semibold">Result</th>
+                    <th className="py-1.5 pr-3 font-semibold">USD</th>
                     <th className="py-1.5 font-semibold">Exit by</th>
                   </tr>
                 </thead>
@@ -208,7 +215,8 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
                       </td>
                       <td className="py-1.5 pr-3 font-mono text-xs">{fmtRatio(t.entry)}</td>
                       <td className="py-1.5 pr-3 font-mono text-xs">{t.exit ? fmtRatio(t.exit) : "—"}</td>
-                      <td className={`py-1.5 font-semibold ${tone(t.pct)}`}>{pctText(t.pct)}</td>
+                      <td className={`py-1.5 pr-3 font-semibold ${tone(t.pct)}`}>{pctText(t.pct)}</td>
+                      <td className={`py-1.5 pr-3 font-semibold ${usdTone(t.usdPct)}`}>{usdText(t.usdPct)}</td>
                       <td className={`py-1.5 text-xs font-semibold ${t.stopped ? "text-down" : t.tookProfit ? "text-up" : "text-muted-foreground"}`}>
                         {t.stopped ? "Stop loss" : t.tookProfit ? "Take profit" : t.exitTime ? "Signal" : "—"}
                       </td>
@@ -229,6 +237,7 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
                 <tr>
                   <th className="py-1.5 pr-3 font-semibold">Combination</th>
                   <th className="py-1.5 pr-3 font-semibold">Return</th>
+                  <th className="py-1.5 pr-3 font-semibold">USD</th>
                   <th className="py-1.5 pr-3 font-semibold">Win rate</th>
                   <th className="py-1.5 font-semibold">Trades</th>
                 </tr>
@@ -243,6 +252,9 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
                     <td className="py-1.5 pr-3">{row.keys.map((k) => labels[k] ?? k).join(" + ")}</td>
                     <td className={`py-1.5 pr-3 font-semibold ${tone(row.stats.totalReturn)}`}>
                       {pctText(row.stats.totalReturn)}
+                    </td>
+                    <td className={`py-1.5 pr-3 font-semibold ${usdTone(row.stats.usdReturn)}`}>
+                      {usdText(row.stats.usdReturn)}
                     </td>
                     <td className="py-1.5 pr-3">{row.stats.winRate.toFixed(0)}%</td>
                     <td className="py-1.5">{row.stats.trades}</td>

@@ -150,7 +150,7 @@ export const DOCS: DocPage[] = [
       <P>Enable <B>USD Anchor</B> in Indicators (on mobile, open ⋯ first). The line tracks a basket initially split equally between Token A and Token B in USD, using the same underlying quotes and dates as the ratio candles. It starts at the first shared candle close: anchor = starting ratio × ((A USD / starting A USD + B USD / starting B USD) / 2).</P>
       <P><B>Green</B> means the ratio has risen since that starting close and neither token has lost dollar value. <B>Red</B> means that condition is not met; it does not necessarily mean both tokens are falling. These colours override the selected candle palette while USD Anchor is enabled. The status shows each token's USD return, the combined basket return and whether both are gaining, losing or mixed.</P>
       <P>If BTC loses 5% and ETH loses 15%, BTC/ETH rises about 11.76% but the basket loses 10%: USD Anchor keeps the candles red. If BTC gains 15% and ETH gains 5%, the basket gains 10% and the ratio rises about 9.52%: the candles turn green, even if the ratio is below the anchor line. A ratio/anchor crossover alone cannot prove dollar profit.</P>
-      <P>The basket holds fixed starting quantities; it is not continuously rebalanced. Changing the timeframe or available history resets the starting point; zooming does not. Returns are historical comparisons, not your personal trade PnL, and exclude fees. USD Anchor is a visual indicator, not a backtest entry/exit rule.</P>
+      <P>The basket holds fixed starting quantities; it is not continuously rebalanced. Changing the timeframe or available history resets the starting point; zooming does not. Returns are historical comparisons, not your personal trade PnL, and exclude fees. In a backtest, USD Anchor is also a rule: the strategy only holds Token A while the candle is green.</P>
     </>,
   },
   {
@@ -256,6 +256,7 @@ export const DOCS: DocPage[] = [
         ["SMA 200", "Price above SMA 200", "Price below SMA 200"],
         ["Bollinger", "Price reclaims the lower band", "Price reaches the middle line"],
         ["Supertrend", "Trend turns bullish", "Trend turns bearish"],
+        ["USD Anchor", "Candle turns green: ratio up and neither token down in USD", "Candle turns red"],
         ["VWAP", "Price dips below the lower band, then closes back above it", "Price reaches the middle VWAP line"],
         ["RSI", "Momentum signal turns up", "Momentum signal turns down"],
         ["MACD", "MACD crosses above signal", "MACD crosses below signal"],
@@ -263,7 +264,7 @@ export const DOCS: DocPage[] = [
       ]} />
       <Hint>Drawing aids (Support & Resistance, Fibonacci) are for reading the chart and aren't used in backtests.</Hint>
       <H id="results">Reading results</H>
-      <UL items={["Strategy return vs Buy & hold — did the strategy beat simply holding?", "Win rate, number of trades, average trade.", "Max drawdown — the worst drop from a peak.", "Time in market — how often you were in a trade.", "The Trades tab lists every trade with entry, exit and reason."]} />
+      <UL items={["Strategy return vs Buy & hold — did the strategy beat simply holding?", "USD return — the dollar result of holding Token A during each trade (dollars between trades), from candle-close USD prices. It can be negative while the ratio return is positive.", "50/50 USD hold — what the USD Anchor basket did over the same candles.", "Win rate, number of trades, average trade.", "Max drawdown — the worst drop from a peak.", "Time in market — how often you were in a trade.", "The Trades tab lists every trade with entry, exit, ratio result, USD result and reason."]} />
       <H id="rank">Rank Combos</H>
       <P>Rank Combos tests every combination of your ticked indicators and sorts them by result, so you can find the strongest mix quickly.</P>
       <Hint tone="warn">Past results don't guarantee future returns. Backtests are for research, not financial advice.</Hint>

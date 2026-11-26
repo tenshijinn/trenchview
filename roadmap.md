@@ -1,4 +1,5 @@
 # Community chart calls
+- [x] Use USD Anchor as a backtest rule and show USD return, 50/50 USD hold and per-trade USD results.
 - [x] Add USD Anchor from aligned A/B dollar quotes, combined 50/50 reference, candle states and status.
 - [x] Test USD Anchor calculations and verify chart toggling on desktop/mobile; 16 regression tests passed and no browser errors or mobile overflow.
 - [x] Replace CMC discovery/history with exact CoinGecko IDs and recover MMT charts; verified signed-in and free-user MMT/NES charts.

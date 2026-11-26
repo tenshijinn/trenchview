@@ -30,3 +30,38 @@ test("VWAP buys lower-band reclaim, closes at centre", () => {
   expect(s[9]).toBe(true);
   expect(s[11]).toBe(false);
 });
+
+import { runBacktest } from "./backtest";
+const usdCandle = (time: number, ratio: number, usdA: number, usdB: number) =>
+  ({ time, open: ratio, high: ratio, low: ratio, close: ratio, volume: 1, usdA, usdB });
+
+test("USD Anchor is long only while ratio is up and neither token is down in USD", () => {
+  const c = [
+    usdCandle(0, 1, 100, 100),
+    usdCandle(1, 95 / 85, 95, 85), // ratio up, both losing USD
+    usdCandle(2, 115 / 105, 115, 105), // ratio up, both gaining USD
+    usdCandle(3, 105 / 115, 105, 115), // both gaining USD, ratio down
+  ];
+  expect(signalFor("usd-anchor", c as any)).toEqual([false, false, true, false]);
+  expect(signalFor("usd-anchor", c.map(({ usdA: _a, usdB: _b, ...x }) => x) as any).some(Boolean)).toBe(false);
+});
+
+test("USD return follows Token A's dollars, not the ratio", () => {
+  // BTC -5%, ETH -15%: ratio rises ~11.76% while the trade loses 5% in USD.
+  const c = [usdCandle(0, 1, 100, 100), usdCandle(1, 1, 100, 100), usdCandle(2, 95 / 85, 95, 85), usdCandle(3, 95 / 85, 95, 85)];
+  const r = runBacktestFromSignals(c as any, [[true, true, false, false]]);
+  expect(r.trades).toHaveLength(1);
+  expect(r.trades[0]!.pct).toBeCloseTo(11.76, 1);
+  expect(r.trades[0]!.usdPct).toBeCloseTo(-5);
+  expect(r.stats.usdReturn).toBeCloseTo(-5);
+  expect(r.stats.usdBasket).toBeCloseTo(-10);
+});
+
+test("USD figures are blank without USD quotes, and USD Anchor counts as a backtest rule", () => {
+  const plain = Array.from({ length: 5 }, (_, i) => ({ time: i, open: 1, high: 1, low: 1, close: 1, volume: 1 }));
+  const r = runBacktestFromSignals(plain as any, [[true, true, false, false, false]]);
+  expect(r.trades[0]!.usdPct).toBeNull();
+  expect(r.stats.usdReturn).toBeNull();
+  const c = [usdCandle(0, 1, 100, 100), usdCandle(1, 1.1, 110, 100), usdCandle(2, 1.2, 120, 100), usdCandle(3, 1.3, 130, 100)];
+  expect(runBacktest(c as any, ["usd-anchor"]).trades).toHaveLength(1);
+});

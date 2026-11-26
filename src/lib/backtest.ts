@@ -1,15 +1,17 @@
 // @ts-nocheck -- numeric backtest math; array indices are bounds-checked by loops
 import type { Candle } from "./indicators";
+import { usdAnchor } from "./usd-anchor";
 import { adx, bollinger, ema, macd, rsi, sma, supertrend, vwapBands } from "./indicators";
 
 /** Indicators that carry a long/flat rule. Others (S&R, Fib) are drawing aids only. */
-export const SIGNAL_KEYS = ["ema", "sma", "bb", "supertrend", "vwap", "rsi", "macd", "adx"];
+export const SIGNAL_KEYS = ["ema", "sma", "bb", "supertrend", "usd-anchor", "vwap", "rsi", "macd", "adx"];
 
 export const SIGNAL_RULES: Record<string, string> = {
   ema: "EMA 21 above EMA 55",
   sma: "Price above SMA 200",
   bb: "Reclaimed lower band, out above upper band",
   supertrend: "Supertrend pointing up",
+  "usd-anchor": "USD Anchor candle is green (ratio up and neither token down in USD)",
   vwap: "Reclaimed lower VWAP band, out at VWAP centre",
   rsi: "RSI 14 above 50",
   macd: "MACD histogram positive",
@@ -50,6 +52,10 @@ export function signalFor(key: string, candles: Candle[]): boolean[] {
   } else if (key === "supertrend") {
     const { dir } = supertrend(highs, lows, closes, 10, 3);
     for (let i = 0; i < n; i++) out[i] = dir[i] === 1;
+  } else if (key === "usd-anchor") {
+    // Same state that paints the candle green on the chart; bars without aligned USD quotes stay flat.
+    const green = new Map(usdAnchor(candles).map((p) => [p.time, p.expansion]));
+    for (let i = 0; i < n; i++) out[i] = green.get(candles[i].time) === true;
   } else if (key === "vwap") {
     const { v, dn } = vwapBands(highs, lows, closes, vols, 2);
     let long = false;
@@ -79,6 +85,8 @@ export type Trade = {
   entry: number;
   exit: number | null;
   pct: number;
+  /** Token A's USD change over the trade, from candle-close quotes; null when a quote is missing. */
+  usdPct: number | null;
   stopped?: boolean;
   tookProfit?: boolean;
 };
@@ -93,6 +101,10 @@ export type BacktestStats = {
   exposure: number;
   stopped: number;
   tookProfit: number;
+  /** Compounded USD result of holding Token A during each trade (dollars when flat). */
+  usdReturn: number | null;
+  /** Holding the fixed 50/50 USD basket over the same candles. */
+  usdBasket: number | null;
 };
 
 export type BacktestResult = {
@@ -116,6 +128,8 @@ const EMPTY: BacktestResult = {
     exposure: 0,
     stopped: 0,
     tookProfit: 0,
+    usdReturn: null,
+    usdBasket: null,
   },
 };
 
@@ -164,6 +178,18 @@ export function runBacktestFromSignals(
   let tpPx = Infinity;
   const atrs = stopLoss || takeProfit ? atrCache ?? atrSeries(candles) : null;
   const first = candles[1].open || candles[0].close;
+  let entryUsd: number | null = null;
+  let eqUsd = 1;
+  let usdOk = true;
+  const quote = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
+  const usdPct = (exitUsd: number | null) => {
+    if (entryUsd == null || exitUsd == null) {
+      usdOk = false;
+      return null;
+    }
+    eqUsd *= exitUsd / entryUsd;
+    return (exitUsd / entryUsd - 1) * 100;
+  };
 
   for (let i = 1; i < n; i++) {
     const c = candles[i];
@@ -173,6 +199,8 @@ export function runBacktestFromSignals(
       inPos = true;
       entry = c.open;
       entryTime = c.time;
+      // The open is the moment after the previous close, whose USD quote is known.
+      entryUsd = quote(candles[i - 1].usdA);
       const a = atrs?.[i - 1];
       stopPx = stopLoss && a != null ? entry - a : -Infinity;
       tpPx = takeProfit && a != null ? entry + a : Infinity;
@@ -185,6 +213,7 @@ export function runBacktestFromSignals(
         entry,
         exit: c.open,
         pct: (c.open / entry - 1) * 100,
+        usdPct: usdPct(quote(candles[i - 1].usdA)),
       });
     }
     if (inPos && atrs && c.low <= stopPx) {
@@ -194,7 +223,7 @@ export function runBacktestFromSignals(
       stoppedCount++;
       bars++;
       eq *= px / entry;
-      trades.push({ entryTime, exitTime: c.time, entry, exit: px, pct: (px / entry - 1) * 100, stopped: true });
+      trades.push({ entryTime, exitTime: c.time, entry, exit: px, pct: (px / entry - 1) * 100, usdPct: usdPct(quote(c.usdA)), stopped: true });
     }
     if (inPos && atrs && c.high >= tpPx) {
       const px = Math.max(c.open, tpPx);
@@ -203,7 +232,7 @@ export function runBacktestFromSignals(
       tpCount++;
       bars++;
       eq *= px / entry;
-      trades.push({ entryTime, exitTime: c.time, entry, exit: px, pct: (px / entry - 1) * 100, tookProfit: true });
+      trades.push({ entryTime, exitTime: c.time, entry, exit: px, pct: (px / entry - 1) * 100, usdPct: usdPct(quote(c.usdA)), tookProfit: true });
     }
     if (inPos) bars++;
     const mark = inPos ? eq * (c.close / entry) : eq;
@@ -222,8 +251,15 @@ export function runBacktestFromSignals(
       entry,
       exit: c.close,
       pct: (c.close / entry - 1) * 100,
+      usdPct: usdPct(quote(c.usdA)),
     });
   }
+
+  const a0 = quote(candles[0].usdA);
+  const b0 = quote(candles[0].usdB);
+  const a1 = quote(candles[n - 1].usdA);
+  const b1 = quote(candles[n - 1].usdB);
+  const hasUsd = a0 != null && b0 != null && a1 != null && b1 != null;
 
   const wins = trades.filter((t) => t.pct > 0).length;
   return {
@@ -240,6 +276,8 @@ export function runBacktestFromSignals(
       exposure: ((bars / (n - 1)) * 100) || 0,
       stopped: stoppedCount,
       tookProfit: tpCount,
+      usdReturn: hasUsd && usdOk ? (eqUsd - 1) * 100 : null,
+      usdBasket: hasUsd ? ((a1 / a0 + b1 / b0) / 2 - 1) * 100 : null,
     },
   };
 }
@@ -260,7 +298,7 @@ export type ComboRow = { keys: string[]; stats: BacktestStats };
 
 /** Every non-empty subset of the given signal indicators, ranked by total return. */
 export function rankCombos(candles: Candle[], keys: string[], stopLoss = false, takeProfit = false): ComboRow[] {
-  const used = keys.filter(isSignalKey).slice(0, 8);
+  const used = keys.filter(isSignalKey).slice(0, SIGNAL_KEYS.length);
   if (!used.length || candles.length < 3) return [];
   const cache = used.map((k) => signalFor(k, candles));
   const atrs = stopLoss || takeProfit ? atrSeries(candles) : undefined;

@@ -57,6 +57,7 @@ import darkWatermarkAsset from "@/assets/tv-logo-dark.png.asset.json";
 import lightWatermarkAsset from "@/assets/tv-logo-light.png.asset.json";
 
 import { isSignalKey, runBacktest } from "@/lib/backtest";
+import { tradeLevels } from "@/lib/trade-levels";
 import type { Candle } from "@/lib/indicators";
 import { usdAnchor } from "@/lib/usd-anchor";
 import { readIndicatorPreferences, saveIndicatorPreferences } from "@/lib/indicator-preferences";
@@ -636,6 +637,12 @@ export function ChartWorkspace({
     () => (backtestOpen ? runBacktest(candles, signalKeys, stopLoss, takeProfit) : null),
     [backtestOpen, candles, signalKeys, stopLoss, takeProfit],
   );
+  const riskLevels = useMemo(
+    () => tradeLevels(backtest?.trades ?? [], candles, stopLoss, takeProfit),
+    [backtest, candles, stopLoss, takeProfit],
+  );
+  const riskLevelsRef = useRef(riskLevels);
+  riskLevelsRef.current = riskLevels;
 
   // Runs after the indicator effect, which resets markers.
   useEffect(() => {
@@ -746,6 +753,28 @@ export function ChartWorkspace({
 
     const p = paletteFor(palette);
     const coord = (pt: Point) => toPx(pt);
+    // Fixed entry-time levels, only over each trade's lifetime; never trailing bands.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w - chart.priceScale("right").width(), h);
+    ctx.clip();
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    const timeScale = chart.timeScale();
+    const halfBar = Math.max(2, (timeScale.options().barSpacing ?? 6) / 2);
+    for (const level of riskLevelsRef.current) {
+      const x1 = timeScale.logicalToCoordinate(level.start);
+      const x2 = timeScale.logicalToCoordinate(level.end);
+      const y = series.priceToCoordinate(level.price);
+      if (x1 == null || x2 == null || y == null) continue;
+      ctx.strokeStyle = level.kind === "stop" ? p.down : p.up;
+      ctx.beginPath();
+      ctx.moveTo(x1 - halfBar, y);
+      ctx.lineTo(x2 + halfBar, y);
+      ctx.stroke();
+    }
+    ctx.restore();
     const dot = (c: { x: number; y: number }, color: string) => {
       ctx.fillStyle = color;
       ctx.beginPath();
@@ -879,7 +908,7 @@ export function ChartWorkspace({
 
   useEffect(() => {
     redraw();
-  }, [redraw, drawings, showSub, selectedId]);
+  }, [redraw, drawings, showSub, selectedId, riskLevels]);
 
   useEffect(() => {
     const onResize = () => redraw();

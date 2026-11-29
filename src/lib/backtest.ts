@@ -89,6 +89,9 @@ export type Trade = {
   usdPct: number | null;
   stopped?: boolean;
   tookProfit?: boolean;
+  /** Fixed entry-time risk levels; null when disabled or ATR is unavailable. */
+  stopLossPrice: number | null;
+  takeProfitPrice: number | null;
 };
 
 export type BacktestStats = {
@@ -209,6 +212,8 @@ export function runBacktestFromSignals(
       eq *= c.open / entry;
       trades.push({
         entryTime,
+        stopLossPrice: Number.isFinite(stopPx) ? stopPx : null,
+        takeProfitPrice: Number.isFinite(tpPx) ? tpPx : null,
         exitTime: c.time,
         entry,
         exit: c.open,
@@ -223,7 +228,7 @@ export function runBacktestFromSignals(
       stoppedCount++;
       bars++;
       eq *= px / entry;
-      trades.push({ entryTime, exitTime: c.time, entry, exit: px, pct: (px / entry - 1) * 100, usdPct: usdPct(quote(c.usdA)), stopped: true });
+      trades.push({ entryTime, exitTime: c.time, entry, exit: px, pct: (px / entry - 1) * 100, usdPct: usdPct(quote(c.usdA)), stopped: true, stopLossPrice: Number.isFinite(stopPx) ? stopPx : null, takeProfitPrice: Number.isFinite(tpPx) ? tpPx : null });
     }
     if (inPos && atrs && c.high >= tpPx) {
       const px = Math.max(c.open, tpPx);
@@ -232,7 +237,7 @@ export function runBacktestFromSignals(
       tpCount++;
       bars++;
       eq *= px / entry;
-      trades.push({ entryTime, exitTime: c.time, entry, exit: px, pct: (px / entry - 1) * 100, usdPct: usdPct(quote(c.usdA)), tookProfit: true });
+      trades.push({ entryTime, exitTime: c.time, entry, exit: px, pct: (px / entry - 1) * 100, usdPct: usdPct(quote(c.usdA)), tookProfit: true, stopLossPrice: Number.isFinite(stopPx) ? stopPx : null, takeProfitPrice: Number.isFinite(tpPx) ? tpPx : null });
     }
     if (inPos) bars++;
     const mark = inPos ? eq * (c.close / entry) : eq;
@@ -247,6 +252,8 @@ export function runBacktestFromSignals(
     eq *= c.close / entry;
     trades.push({
       entryTime,
+      stopLossPrice: Number.isFinite(stopPx) ? stopPx : null,
+      takeProfitPrice: Number.isFinite(tpPx) ? tpPx : null,
       exitTime: null,
       entry,
       exit: c.close,

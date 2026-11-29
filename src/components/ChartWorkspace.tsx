@@ -59,6 +59,7 @@ import lightWatermarkAsset from "@/assets/tv-logo-light.png.asset.json";
 import { isSignalKey, runBacktest } from "@/lib/backtest";
 import type { Candle } from "@/lib/indicators";
 import { usdAnchor } from "@/lib/usd-anchor";
+import { readIndicatorPreferences, saveIndicatorPreferences } from "@/lib/indicator-preferences";
 import {
   adx,
   autoFib,
@@ -188,6 +189,23 @@ export function ChartWorkspace({
   const [loadedChart, setLoadedChart] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "error" | "empty">("idle");
   const [active, setActive] = useState<string[]>([]);
+  const [indicatorPreferencesLoaded, setIndicatorPreferencesLoaded] = useState(false);
+  useEffect(() => {
+    try {
+      setActive(readIndicatorPreferences(window.localStorage, INDICATORS.map(({ k }) => k)));
+    } catch {
+      // Accessing localStorage itself can be blocked by browser privacy settings.
+    }
+    setIndicatorPreferencesLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (!indicatorPreferencesLoaded) return;
+    try {
+      saveIndicatorPreferences(window.localStorage, active);
+    } catch {
+      // Keep indicators interactive even when browser storage is blocked.
+    }
+  }, [active, indicatorPreferencesLoaded]);
   const anchorPoints = useMemo(() => usdAnchor(candles), [candles]);
   const anchorEnabled = active.includes("usd-anchor");
   const anchorLast = anchorPoints.at(-1);

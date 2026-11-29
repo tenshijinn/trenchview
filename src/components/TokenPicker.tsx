@@ -199,7 +199,7 @@ function Row({ c, rank, onClick }: { c: Token; rank?: number; onClick: () => voi
       onClick={locked ? undefined : onClick}
       disabled={locked}
       aria-disabled={locked}
-      className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${
+      className={`flex h-auto w-full items-center justify-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${
         locked ? "pointer-events-none select-none blur-[3px] opacity-70" : "hover:bg-panel"
       }`}
     >
@@ -208,15 +208,15 @@ function Row({ c, rank, onClick }: { c: Token; rank?: number; onClick: () => voi
           {rank}
         </span>
       ) : null}
-      {c.image ? <img src={c.image} alt="" className="h-[22px] w-[22px] rounded-full bg-panel" /> : <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-panel"><MarketSourceIcon source={c.source ?? null} listing /></span>}
+      {c.image ? <img src={c.image} alt="" className="h-[22px] w-[22px] shrink-0 rounded-full bg-panel" /> : <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-panel"><MarketSourceIcon source={c.source ?? null} listing /></span>}
 
-      <span className="min-w-0">
-        <span className="flex items-center gap-1.5 font-bold leading-tight">{c.symbol}<MarketSourceIcon source={c.source ?? null} listing /></span>
+      <span className="min-w-0 flex-1 text-left">
+        <span className="flex min-w-0 items-center gap-1.5 font-bold leading-tight"><span className="truncate">{c.symbol}</span><MarketSourceIcon source={c.source ?? null} listing /></span>
         <span className="block truncate text-xs text-muted-foreground">{c.name}</span>
       </span>
       {typeof c.chg === "number" ? (
         <span
-          className={`ml-auto font-mono text-xs font-semibold ${c.chg >= 0 ? "text-up" : "text-down"}`}
+          className={`ml-auto shrink-0 font-mono text-xs font-semibold ${c.chg >= 0 ? "text-up" : "text-down"}`}
         >
           {c.chg >= 0 ? "+" : ""}
           {c.chg.toFixed(1)}%

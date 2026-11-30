@@ -6,12 +6,13 @@ const TOKENS = [
   "HYPE", "TON", "DOT", "LTC", "UNI", "AAVE", "NEAR", "PEPE", "WIF", "BONK",
   "TSLA", "NVDA", "AAPL", "MSFT", "AMZN", "GOOGL", "META", "AMD", "NFLX", "COIN",
   "MSTR", "PLTR", "HOOD", "INTC", "DIS", "NKE", "JPM", "SPY", "QQQ", "UBER",
-  "GOLD", "SILVER", "OIL", "BRENT", "NATGAS", "COPPER", "PLATINUM", "WHEAT", "CORN", "COFFEE",
+  "GOLD", "SILVER", "OIL", "BRENT", "GAS", "COPPER", "PLAT", "WHEAT", "CORN", "COFFEE",
 ] as const;
 
 const INDICATORS = [
-  "EMA", "SMA", "Bollinger Bands", "Supertrend", "USD Anchor", "VWAP Bands",
-  "Support & Resistance", "Auto Fibonacci", "RSI", "MACD", "ADX",
+  // Short names so the longest line still fits on one row.
+  "EMA", "SMA", "Bollinger", "Supertrend", "USD Anchor", "VWAP",
+  "S/R Levels", "Fibonacci", "RSI", "MACD", "ADX",
 ] as const;
 
 type Line = { a: string; b: string; indicator: string; buy: boolean };

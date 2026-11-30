@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Pause, Play } from "lucide-react";
 
 // 50 tickers: a mix of crypto, stocks and commodities.
 const TOKENS = [
@@ -47,21 +46,11 @@ export function HomeRotator() {
   }, [playing]);
 
   return (
-    <span className="tv-rotator">
-      <span data-testid="home-rotator">
-        Trade <b className="tk">${line.a}</b>
-        <span className="sl">/</span>
-        <b className="tk">${line.b}</b> with <b className="tk">{line.indicator}</b> says{" "}
-        <b className={line.buy ? "upc" : "dn"}>{line.buy ? "Buy" : "Sell"}</b>
-      </span>
-      <button
-        type="button"
-        className="tv-rotator-btn"
-        onClick={() => setPlaying((p) => !p)}
-        aria-label={playing ? "Pause rotating text" : "Play rotating text"}
-      >
-        {playing ? <Pause size={11} aria-hidden /> : <Play size={11} aria-hidden />}
-      </button>
+    <span className="tv-rotator" data-testid="home-rotator">
+      Trade <b className="tk">${line.a}</b>
+      <span className="sl">/</span>
+      <b className="tk">${line.b}</b> with <b className="tk">{line.indicator}</b> says{" "}
+      <b className={line.buy ? "upc" : "dn"}>{line.buy ? "Buy" : "Sell"}</b>
     </span>
   );
 }

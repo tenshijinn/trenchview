@@ -69,7 +69,7 @@ function Landing() {
         </p>
         <h1 className="tv-h1">Know when<br />to <em>rotate.</em></h1>
         <p className="tv-lede">
-          Discover which token is pumping harder, then rotate before the trenches realise.
+          Discover which token is pumping harder, then rotate before the trenches realise.{" "}
           <HomeRotator />
         </p>
         <div className="tv-actions">

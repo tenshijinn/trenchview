@@ -70,7 +70,7 @@ export function HomeRotator() {
 
   return (
     <span className="tv-rotator" data-testid="home-rotator">
-      Trade <b className="tk">${line.a}</b>
+      Chart <b className="tk">${line.a}</b>
       <span className="sl">/</span>
       <b className="tk">${line.b}</b> with <b className="tk">{line.indicator}</b> says{" "}
       <b className={line.buy ? "upc" : "dn"}>{line.buy ? "Buy" : "Sell"}</b>

@@ -24,11 +24,24 @@ function pick<T>(list: readonly T[]): T {
   return list[Math.floor(Math.random() * list.length)]!;
 }
 
-function randomLine(): Line {
-  const a = pick(TOKENS);
-  let b = pick(TOKENS);
-  while (b === a) b = pick(TOKENS);
-  return { a, b, indicator: pick(INDICATORS), buy: Math.random() < 0.5 };
+// Picks a different ticker from both the one shown and the other side of the pair.
+function nextToken(current: string, other: string): string {
+  let t: string = pick(TOKENS);
+  while (t === current || t === other) t = pick(TOKENS);
+  return t;
+}
+
+// Calls `tick` again and again, waiting a new random time between min and max each round.
+function irregular(tick: () => void, min: number, max: number): () => void {
+  let id: ReturnType<typeof setTimeout>;
+  const run = () => {
+    id = setTimeout(() => {
+      tick();
+      run();
+    }, min + Math.random() * (max - min));
+  };
+  run();
+  return () => clearTimeout(id);
 }
 
 export function HomeRotator() {
@@ -40,10 +53,19 @@ export function HomeRotator() {
     setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
 
+  // Each side of the pair runs on its own irregular clock, so they change at different moments.
   useEffect(() => {
     if (!playing) return;
-    const id = setInterval(() => setLine(randomLine()), 2600);
-    return () => clearInterval(id);
+    const stops = [
+      irregular(() => setLine((l) => ({ ...l, a: nextToken(l.a, l.b) })), 1100, 2900),
+      irregular(() => setLine((l) => ({ ...l, b: nextToken(l.b, l.a) })), 1900, 4300),
+      irregular(
+        () => setLine((l) => ({ ...l, indicator: pick(INDICATORS), buy: Math.random() < 0.5 })),
+        2600,
+        2600,
+      ),
+    ];
+    return () => stops.forEach((stop) => stop());
   }, [playing]);
 
   return (

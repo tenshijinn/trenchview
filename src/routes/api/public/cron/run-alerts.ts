@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { signalFor, isSignalKey } from "@/lib/backtest";
 import { buildRatio, TIMEFRAMES, TF_WORDS } from "@/lib/market";
-import { historyKeys } from "@/lib/market-sources";
+import { alertDays, mapLimit, uniqueSeriesKeys } from "@/lib/alert-series";
 
 type AlertRecord = {
   id: string;
@@ -38,6 +38,10 @@ const KIND_WORDS: Record<string, string> = {
   ratio_move: "Ratio move",
 };
 
+// Keep a run well inside the request time limit and the outbound-request cap.
+const REFRESH_BUDGET_MS = 20_000;
+const REFRESH_CONCURRENCY = 3;
+
 const SITE = "https://token-swim-lane.lovable.app";
 
 async function run(): Promise<{ checked: number; fired: number }> {
@@ -58,33 +62,33 @@ async function run(): Promise<{ checked: number; fired: number }> {
     return memberCache.get(userId)!;
   }
 
+  // Fetch fresh prices here rather than relying on someone having the chart
+  // open. Work is bounded by unique tokens, not by alerts or users: each
+  // history is loaded once per run and only refreshed when its timeframe's
+  // cache window has passed.
   type Series = { prices: [number, number][]; volumes: [number, number][] };
-  const seriesCache = new Map<string, Series>();
-  async function series(tokenId: string, days: string): Promise<Series> {
-    const key = `${tokenId}:${days}`;
-    if (!seriesCache.has(key)) {
-      const { data } = await db
-        .from("market_series")
-        .select("points,volumes")
-        .eq("token_id", tokenId)
-        .in("days", historyKeys(days))
-        .order("updated_at", { ascending: false }).limit(1).maybeSingle();
-      seriesCache.set(key, {
-        prices: (data?.points ?? []) as [number, number][],
-        volumes: (data?.volumes ?? []) as [number, number][],
-      });
-    }
-    return seriesCache.get(key)!;
-  }
+  const active: AlertRecord[] = [];
+  for (const alert of rows) if (await memberOk(alert.user_id)) active.push(alert);
 
-  for (const alert of rows) {
-    if (!(await memberOk(alert.user_id))) continue;
+  const { loadSeries } = await import("@/lib/market-feed.server");
+  const seriesCache = new Map<string, Series>();
+  const deadline = Date.now() + REFRESH_BUDGET_MS;
+  await mapLimit(uniqueSeriesKeys(active), REFRESH_CONCURRENCY, async ({ tokenId, days }) => {
+    try {
+      // Past the time budget, use the stored copy; the next run refreshes it.
+      const loaded = await loadSeries(db, tokenId, days, { refresh: Date.now() < deadline });
+      if (loaded) seriesCache.set(`${tokenId}:${days}`, { prices: loaded.prices, volumes: loaded.volumes });
+    } catch (e) {
+      console.error("alert series load failed", tokenId, days, e);
+    }
+  });
+  const EMPTY: Series = { prices: [], volumes: [] };
+
+  for (const alert of active) {
     const tf = TIMEFRAMES.find((t) => t.k === alert.timeframe) ?? TIMEFRAMES[5]!;
-    const days = String(tf.days);
-    const [a, b] = await Promise.all([
-      series(alert.token_a, days),
-      series(alert.token_b, days),
-    ]);
+    const days = alertDays(alert.timeframe);
+    const a = seriesCache.get(`${alert.token_a}:${days}`) ?? EMPTY;
+    const b = seriesCache.get(`${alert.token_b}:${days}`) ?? EMPTY;
     if (a.prices.length < 60 || b.prices.length < 60) continue;
     const candles = buildRatio(a, b, tf.bucket);
     if (candles.length < 60) continue;

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { HomeRotator } from "@/components/HomeRotator";
 import videoAsset from "@/assets/tokens-bg-video-web.webm.asset.json";
 import homeLogoAsset from "@/assets/tv-logo-light.png.asset.json";
 import { getTopGainerPair, type TrendingPair } from "@/lib/market.functions";
@@ -68,8 +69,8 @@ function Landing() {
         </p>
         <h1 className="tv-h1">Know when<br />to <em>rotate.</em></h1>
         <p className="tv-lede">
-          Discover which token is pumping harder, then rotate before the trenches realise. Chart any token against any
-          other, add Indicators and Alerts.
+          Discover which token is pumping harder, then rotate before the trenches realise.
+          <HomeRotator />
         </p>
         <div className="tv-actions">
           <a className="tv-btn" href={appHref}>Discover Trenches</a>

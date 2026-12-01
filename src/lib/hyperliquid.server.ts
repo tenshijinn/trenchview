@@ -1,6 +1,6 @@
 import type { Series, Token } from "./market";
 import { priceMatches } from "./binance-history.server";
-import { delistedAssetIds } from "./asset-status";
+import { delistedAssetIds, needsHyperliquidStatus } from "./asset-status";
 
 type Context = { markPx: string; prevDayPx: string; dayNtlVlm: string };
 type Instrument = Token & { coin: string; price: number; kind: "spot" | "perp" };
@@ -76,7 +76,7 @@ export async function hyperliquidMarkets(): Promise<Instrument[]> {
 }
 
 export async function hyperliquidDelisted(ids: string[]): Promise<string[]> {
-  if (!ids.some(id => id.startsWith("hl:"))) return [];
+  if (!ids.some(needsHyperliquidStatus)) return [];
   // An outage or an absent instrument is not evidence of delisting.
   return delistedAssetIds(ids, await hyperliquidMarkets().catch(() => []));
 }

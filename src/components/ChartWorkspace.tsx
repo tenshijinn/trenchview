@@ -189,7 +189,6 @@ export function ChartWorkspace({
   const [priceSources, setPriceSources] = useState<{ a: MarketSource | null; b: MarketSource | null }>({ a: null, b: null });
   const [delistedIds, setDelistedIds] = useState<string[]>([]);
   const delistedSymbols = [tokenA, tokenB].filter(t => t && (t.delisted || delistedIds.includes(t.id))).map(t => t?.symbol).join(" / ");
-  const unavailableSymbols = [tokenA, tokenB].filter(t => t?.unavailable).map(t => t?.symbol).join(" / ");
   const [loadedChart, setLoadedChart] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "error" | "empty">("idle");
   const [active, setActive] = useState<string[]>([]);
@@ -1261,10 +1260,10 @@ export function ChartWorkspace({
     }
   };
   const pickWatch = (w: WatchItem) => {
-    const find = (id: string, sym: string, delisted: boolean, unavailable: boolean): Token =>
-      ({ ...(universe.find((t) => t.id === id) ?? { id, symbol: sym, name: sym, image: "", chg: null, remote: true }), delisted, unavailable });
-    setTokenA(find(w.token_a, w.symbol_a, w.delisted_a === true, w.unavailable_a === true));
-    setTokenB(find(w.token_b, w.symbol_b, w.delisted_b === true, w.unavailable_b === true));
+    const find = (id: string, sym: string, delisted: boolean): Token =>
+      ({ ...(universe.find((t) => t.id === id) ?? { id, symbol: sym, name: sym, image: "", chg: null, remote: true }), delisted });
+    setTokenA(find(w.token_a, w.symbol_a, w.delisted_a === true));
+    setTokenB(find(w.token_b, w.symbol_b, w.delisted_b === true));
   };
 
   const refreshSnapshot = async () => {
@@ -1417,9 +1416,6 @@ export function ChartWorkspace({
 
         {delistedSymbols ? <div role="status" className="border-b border-border px-5 py-1.5 text-xs text-down max-sm:px-3">
           <strong>Delisted · {delistedSymbols}</strong> — no active market on Hyperliquid.{candles.length ? " Showing available historical data." : " Historical data is unavailable for this timeframe."}
-        </div> : null}
-        {unavailableSymbols && !delistedSymbols ? <div role="status" className="border-b border-border px-5 py-1.5 text-xs text-down max-sm:px-3">
-          <strong>Unavailable · {unavailableSymbols}</strong> — this saved asset is no longer in the catalog; delisting is not confirmed.
         </div> : null}
         {anchorEnabled && status === "idle" && candles.length > 0 ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-5 py-1.5 text-xs max-sm:px-3" aria-label="USD Anchor status"

@@ -84,11 +84,9 @@ export function WatchlistDock({
                         <span className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 font-semibold">
                           <span className={w.delisted_a ? "text-muted-foreground" : ""}>{w.symbol_a}</span>
                           {w.delisted_a ? <span className="text-[9px] font-semibold uppercase text-down" title={`${w.symbol_a} is delisted on Hyperliquid`}>Delisted</span> : null}
-                          {w.unavailable_a && !w.delisted_a ? <span className="text-[9px] font-semibold uppercase text-down" title={`${w.symbol_a}'s saved asset ID is no longer in the catalog; delisting is not confirmed`}>Unavailable</span> : null}
                           <span className="text-muted-foreground"> / </span>
                           <span className={w.delisted_b ? "text-muted-foreground" : ""}>{w.symbol_b}</span>
                           {w.delisted_b ? <span className="text-[9px] font-semibold uppercase text-down" title={`${w.symbol_b} is delisted on Hyperliquid`}>Delisted</span> : null}
-                          {w.unavailable_b && !w.delisted_b ? <span className="text-[9px] font-semibold uppercase text-down" title={`${w.symbol_b}'s saved asset ID is no longer in the catalog; delisting is not confirmed`}>Unavailable</span> : null}
                         </span>
                         {w.chg != null ? (
                           <span className={`text-xs font-semibold ${w.chg >= 0 ? "text-up" : "text-down"}`}>

@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { unavailableAssetIds } from "./asset-status";
 
 export const WATCHLIST_LIMIT = 50;
 
@@ -15,8 +14,6 @@ export type WatchItem = {
   chg: number | null;
   delisted_a?: boolean;
   delisted_b?: boolean;
-  unavailable_a?: boolean;
-  unavailable_b?: boolean;
 };
 
 async function assertMember(userId: string) {
@@ -39,14 +36,12 @@ export const listWatchlist = createServerFn({ method: "GET" })
     const { hyperliquidDelisted } = await import("./hyperliquid.server");
     const delisted = new Set(await hyperliquidDelisted(ids));
     const chg = new Map<string, number | null>();
-    let unavailable = new Set<string>();
     if (ids.length) {
-      const { data: t, error: tokenError } = await context.supabase
+      const { data: t } = await context.supabase
         .from("market_tokens")
         .select("id,chg_24h")
         .in("id", ids);
       for (const x of t ?? []) chg.set(x.id, x.chg_24h);
-      unavailable = new Set(unavailableAssetIds(ids, tokenError ? null : (t ?? []).map(x => x.id)));
     }
     return {
       member: true,
@@ -57,8 +52,6 @@ export const listWatchlist = createServerFn({ method: "GET" })
           ...r,
           delisted_a: delisted.has(r.token_a),
           delisted_b: delisted.has(r.token_b),
-          unavailable_a: unavailable.has(r.token_a),
-          unavailable_b: unavailable.has(r.token_b),
           chg: delisted.has(r.token_a) || delisted.has(r.token_b) || a == null || b == null ? null : ((1 + a / 100) / (1 + b / 100) - 1) * 100,
         };
       }),

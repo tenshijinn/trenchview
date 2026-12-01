@@ -13,7 +13,6 @@ export type Token = {
   remote?: boolean;
   source?: MarketSource;
   delisted?: boolean;
-  unavailable?: boolean;
   /** Free plan: tokens outside the free allowance are shown blurred and not selectable. */
   locked?: boolean;
 };

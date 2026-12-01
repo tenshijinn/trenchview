@@ -1,4 +1,5 @@
 # Community chart calls
+- [x] Add exact-provider delisted notes and chart notices, distinguish missing legacy saves as unavailable; 12 tests passed and signed-in saved-pair reload verified on desktop/mobile with no overflow or browser errors; temporary pair removed.
 - [x] Use USD Anchor as a backtest rule and show USD return, 50/50 USD hold and per-trade USD results.
 - [x] Add USD Anchor from aligned A/B dollar quotes, combined 50/50 reference, candle states and status.
 - [x] Test USD Anchor calculations and verify chart toggling on desktop/mobile; 16 regression tests passed and no browser errors or mobile overflow.

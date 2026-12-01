@@ -1,5 +1,6 @@
 import type { Series, Token } from "./market";
 import { priceMatches } from "./binance-history.server";
+import { delistedAssetIds } from "./asset-status";
 
 type Context = { markPx: string; prevDayPx: string; dayNtlVlm: string };
 type Instrument = Token & { coin: string; price: number; kind: "spot" | "perp" };
@@ -56,7 +57,13 @@ export async function hyperliquidMarkets(): Promise<Instrument[]> {
       const [meta, contexts] = result.value as [PerpMeta, Context[]];
       meta.universe.forEach((asset, index) => {
         const ctx = contexts[index];
-        if (asset.isDelisted || !ctx) return;
+        if (asset.isDelisted) {
+          rows.push({ id: hyperliquidId("perp", asset.name), coin: asset.name, kind: "perp", symbol: asset.name,
+            name: `${asset.name} · Hyperliquid ${asset.name.includes(":") ? "HIP-3" : "perpetual"}`,
+            image: "", price: 0, chg: null, volume: null, mcap: null, source: "hyperliquid", delisted: true });
+          return;
+        }
+        if (!ctx) return;
         const row = instrument("perp", asset.name, asset.name, `${asset.name} · Hyperliquid ${asset.name.includes(":") ? "HIP-3" : "perpetual"}`, ctx);
         if (row) rows.push(row);
       });
@@ -66,6 +73,12 @@ export async function hyperliquidMarkets(): Promise<Instrument[]> {
     return rows;
   })().catch(error => { if (catalog) return catalog.rows; throw error; }).finally(() => { pending = null; });
   return pending;
+}
+
+export async function hyperliquidDelisted(ids: string[]): Promise<string[]> {
+  if (!ids.some(id => id.startsWith("hl:"))) return [];
+  // An outage or an absent instrument is not evidence of delisting.
+  return delistedAssetIds(ids, await hyperliquidMarkets().catch(() => []));
 }
 
 export type HyperCandle = { t: number; T: number; s: string; c: string; v: string };
@@ -96,7 +109,7 @@ export async function fetchHyperliquidHistory(id: string, symbol: string | undef
   const native = id.startsWith("hl:");
   const rows = await hyperliquidMarkets();
   // Only spot may act as a fallback for a CG token: perps/HIP-3 are distinct products.
-  const asset = native ? rows.find(row => row.id === id) : rows.find(row => row.kind === "spot" && row.symbol.toUpperCase() === symbol?.toUpperCase() && priceMatches(row.price, reference));
+  const asset = native ? rows.find(row => row.id === id) : rows.find(row => !row.delisted && row.kind === "spot" && row.symbol.toUpperCase() === symbol?.toUpperCase() && priceMatches(row.price, reference));
   if (!asset) return null;
   const { interval, ms } = hyperInterval(days);
   const end = Date.now(), window = Number(days) <= 1 ? 5000 : Math.min(5000, Math.max(1, Number(days)) * 86400000 / ms);

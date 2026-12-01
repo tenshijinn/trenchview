@@ -187,6 +187,9 @@ export function ChartWorkspace({
   const [tf, setTf] = useState("1d");
   const [candles, setCandles] = useState<Candle[]>([]);
   const [priceSources, setPriceSources] = useState<{ a: MarketSource | null; b: MarketSource | null }>({ a: null, b: null });
+  const [delistedIds, setDelistedIds] = useState<string[]>([]);
+  const delistedSymbols = [tokenA, tokenB].filter(t => t && (t.delisted || delistedIds.includes(t.id))).map(t => t?.symbol).join(" / ");
+  const unavailableSymbols = [tokenA, tokenB].filter(t => t?.unavailable).map(t => t?.symbol).join(" / ");
   const [loadedChart, setLoadedChart] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "error" | "empty">("idle");
   const [active, setActive] = useState<string[]>([]);
@@ -265,7 +268,7 @@ export function ChartWorkspace({
 
     const fallbackToken = (id: string): Token => ({
       id,
-      symbol: id.toUpperCase(),
+      symbol: id.startsWith("hl:") ? id.split(":").slice(2).join(":") : id.toUpperCase(),
       name: id,
       image: "",
       chg: null,
@@ -351,6 +354,7 @@ export function ChartWorkspace({
     setStatus("loading");
     setCandles([]);
     setPriceSources({ a: null, b: null });
+    setDelistedIds([]);
 
     const load = (attempt: number) => {
       getRatioCandles({ data: { a: tokenA.id, b: tokenB.id, tf } })
@@ -358,11 +362,12 @@ export function ChartWorkspace({
           const c = result.candles;
           if (cancelled) return;
           setPriceSources({ a: result.sourceA, b: result.sourceB });
+          setDelistedIds(result.delistedIds);
           if (c.length) {
             setCandles(c);
             setLoadedChart(JSON.stringify([tokenA.id, tokenB.id, tf]));
             setStatus("idle");
-          } else if (attempt < 1) {
+          } else if (attempt < 1 && !result.delistedIds.length) {
             timer = setTimeout(() => load(attempt + 1), 4000);
           } else {
             setCandles([]);
@@ -1256,10 +1261,10 @@ export function ChartWorkspace({
     }
   };
   const pickWatch = (w: WatchItem) => {
-    const find = (id: string, sym: string) =>
-      universe.find((t) => t.id === id) ?? ({ id, symbol: sym, name: sym, image: "", chg: null, remote: true } as Token);
-    setTokenA(find(w.token_a, w.symbol_a));
-    setTokenB(find(w.token_b, w.symbol_b));
+    const find = (id: string, sym: string, delisted: boolean, unavailable: boolean): Token =>
+      ({ ...(universe.find((t) => t.id === id) ?? { id, symbol: sym, name: sym, image: "", chg: null, remote: true }), delisted, unavailable });
+    setTokenA(find(w.token_a, w.symbol_a, w.delisted_a === true, w.unavailable_a === true));
+    setTokenB(find(w.token_b, w.symbol_b, w.delisted_b === true, w.unavailable_b === true));
   };
 
   const refreshSnapshot = async () => {
@@ -1410,6 +1415,12 @@ export function ChartWorkspace({
           <div className="flex shrink-0 items-center justify-end gap-2 text-xs text-muted-foreground max-sm:text-[10px]"><span className="whitespace-nowrap">{last ? `${last.close.toPrecision(5)} · ` : ""}TrenchView · {TIMEFRAMES.find(t => t.k === tf)?.label}</span><Button variant="outline" size="sm" className="max-sm:hidden" data-snapshot-exclude="true" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon className="h-4 w-4 shrink-0" /> Post Your Call</Button><Button variant="outline" size="sm" className="max-sm:hidden" data-snapshot-exclude="true" title="Add an existing post" onClick={() => { setShareTab("existing"); setShareOpen(true); }} disabled={!tokenA || !tokenB}><XIcon className="h-4 w-4 shrink-0" /> Pin to Chart</Button></div>
         </div>
 
+        {delistedSymbols ? <div role="status" className="border-b border-border px-5 py-1.5 text-xs text-down max-sm:px-3">
+          <strong>Delisted · {delistedSymbols}</strong> — no active market on Hyperliquid.{candles.length ? " Showing available historical data." : " Historical data is unavailable for this timeframe."}
+        </div> : null}
+        {unavailableSymbols && !delistedSymbols ? <div role="status" className="border-b border-border px-5 py-1.5 text-xs text-down max-sm:px-3">
+          <strong>Unavailable · {unavailableSymbols}</strong> — this saved asset is no longer in the catalog; delisting is not confirmed.
+        </div> : null}
         {anchorEnabled && status === "idle" && candles.length > 0 ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-5 py-1.5 text-xs max-sm:px-3" aria-label="USD Anchor status"
             title="50/50 USD basket, rebased to the first shared candle close. Green: ratio is higher and neither token has lost USD value since that close. Red: that condition is not met. Comparing the ratio with the basket line alone does not prove dollar profit. The baseline changes with the loaded timeframe, not zoom.">
@@ -1524,7 +1535,7 @@ export function ChartWorkspace({
                 {status === "loading"
                   ? `Loading ${tokenA?.symbol ?? ""} / ${tokenB?.symbol ?? ""} …`
                   : status === "empty"
-                  ? "Not enough price history for this timeframe — try a shorter one."
+                  ? delistedSymbols ? `${delistedSymbols} is delisted on Hyperliquid. No historical data is available for this timeframe.` : "Not enough price history for this timeframe — try a shorter one."
                   : status === "error"
                     ? "Couldn't load this pair from either market feed. Wait a moment and retry."
                     : "Pick two tokens below to load the ratio chart."}

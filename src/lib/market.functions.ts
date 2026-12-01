@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { buildRatio, TIMEFRAMES, type Token } from "./market";
 import type { Candle } from "./indicators";
-import { hyperliquidMarkets } from "./hyperliquid.server";
+import { hyperliquidMarkets, hyperliquidDelisted } from "./hyperliquid.server";
 import type { MarketSource } from "./market-sources";
 import { cgFetch, loadSeries, readDb, writeDb } from "./market-feed.server";
 
@@ -105,7 +105,7 @@ async function refreshTokens(): Promise<void> {
       })),
       { onConflict: "id" },
     );
-    const hl = await hyperliquidMarkets().catch(() => []);
+    const hl = (await hyperliquidMarkets().catch(() => [])).filter(token => !token.delisted);
     if (hl.length) {
       const saved = await db.from("market_tokens").upsert(hl.map(token => ({
         id: token.id, symbol: token.symbol, name: token.name, image: "",
@@ -206,7 +206,7 @@ export const getRatioCandles = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) =>
     z.object({ a: z.string().min(1), b: z.string().min(1), tf: z.string().min(1) }).parse(d),
   )
-  .handler(async ({ data }): Promise<{ candles: Candle[]; sourceA: MarketSource | null; sourceB: MarketSource | null }> => {
+  .handler(async ({ data }): Promise<{ candles: Candle[]; sourceA: MarketSource | null; sourceB: MarketSource | null; delistedIds: string[] }> => {
     const tf = TIMEFRAMES.find((t) => t.k === data.tf) ?? TIMEFRAMES[2];
     if (!tf) throw new Error("Unknown timeframe");
     const days = String(tf.days);
@@ -224,11 +224,12 @@ export const getRatioCandles = createServerFn({ method: "GET" })
       if (!allowed.has(data.a) || !allowed.has(data.b)) throw new Error("This pair requires membership; select the current free gainers.");
     }
 
-    const [a, b] = await Promise.all([
+    const [a, b, delistedIds] = await Promise.all([
       loadSeries(db, data.a, days),
       loadSeries(db, data.b, days),
+      hyperliquidDelisted([data.a, data.b]),
     ]);
-    return { candles: a && b ? buildRatio(a, b, tf.bucket) : [], sourceA: a?.source ?? null, sourceB: b?.source ?? null };
+    return { candles: a && b ? buildRatio(a, b, tf.bucket) : [], sourceA: a?.source ?? null, sourceB: b?.source ?? null, delistedIds };
   });
 
 export const searchTokens = createServerFn({ method: "GET" })
@@ -245,7 +246,7 @@ export const searchTokens = createServerFn({ method: "GET" })
     ]);
     const q = data.q.toLowerCase();
     const hyper: Token[] = hl.status === "fulfilled" ? hl.value
-      .filter(token => token.symbol.toLowerCase().includes(q) || token.name.toLowerCase().includes(q))
+      .filter(token => !token.delisted && (token.symbol.toLowerCase().includes(q) || token.name.toLowerCase().includes(q)))
       .slice(0, 50) : [];
     const coins: Token[] = cg.status === "fulfilled" ? cg.value.coins.slice(0, 25).map(c => ({
       id: c.id, symbol: c.symbol.toUpperCase(), name: c.name, image: c.large || c.thumb,

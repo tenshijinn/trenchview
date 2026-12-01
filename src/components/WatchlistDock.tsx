@@ -80,19 +80,25 @@ export function WatchlistDock({
                 ) : (
                   shown.map((w) => (
                     <div key={w.id} className="group flex items-center gap-2 px-3 py-2 hover:bg-card">
-                      <button onClick={() => onPick(w)} className="flex flex-1 items-center justify-between text-left text-sm">
-                        <span className="font-semibold">
-                          {w.symbol_a}<span className="text-muted-foreground"> / </span>{w.symbol_b}
+                      <Button variant="ghost" onClick={() => onPick(w)} className="h-auto min-w-0 flex-1 justify-between whitespace-normal p-0 text-left text-sm hover:bg-transparent hover:text-foreground">
+                        <span className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 font-semibold">
+                          <span className={w.delisted_a ? "text-muted-foreground" : ""}>{w.symbol_a}</span>
+                          {w.delisted_a ? <span className="text-[9px] font-semibold uppercase text-down" title={`${w.symbol_a} is delisted on Hyperliquid`}>Delisted</span> : null}
+                          {w.unavailable_a && !w.delisted_a ? <span className="text-[9px] font-semibold uppercase text-down" title={`${w.symbol_a}'s saved asset ID is no longer in the catalog; delisting is not confirmed`}>Unavailable</span> : null}
+                          <span className="text-muted-foreground"> / </span>
+                          <span className={w.delisted_b ? "text-muted-foreground" : ""}>{w.symbol_b}</span>
+                          {w.delisted_b ? <span className="text-[9px] font-semibold uppercase text-down" title={`${w.symbol_b} is delisted on Hyperliquid`}>Delisted</span> : null}
+                          {w.unavailable_b && !w.delisted_b ? <span className="text-[9px] font-semibold uppercase text-down" title={`${w.symbol_b}'s saved asset ID is no longer in the catalog; delisting is not confirmed`}>Unavailable</span> : null}
                         </span>
                         {w.chg != null ? (
                           <span className={`text-xs font-semibold ${w.chg >= 0 ? "text-up" : "text-down"}`}>
                             {w.chg >= 0 ? "+" : ""}{w.chg.toFixed(2)}%
                           </span>
                         ) : null}
-                      </button>
-                      <button onClick={() => onRemove(w.id)} aria-label="Remove pair" className="text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100">
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => onRemove(w.id)} aria-label="Remove pair" className="h-6 w-6 shrink-0 text-muted-foreground hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100">
                         <X className="h-3.5 w-3.5" />
-                      </button>
+                      </Button>
                     </div>
                   ))
                 )}

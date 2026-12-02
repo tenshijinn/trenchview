@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as ActionsDotjsonRouteImport } from './routes/actions[.]json'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as McpRouteImport } from './routes/mcp'
@@ -26,6 +27,7 @@ import { Route as ApiPublicCronRunAlertsRouteImport } from './routes/api/public/
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 import { Route as ApiPublicOauthXReturnRouteImport } from './routes/api/public/oauth/x/return'
+import { Route as ApiPublicActionsSwapInputMintOutputMintRouteImport } from './routes/api/public/actions/swap/$inputMint/$outputMint'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,6 +36,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActionsDotjsonRoute = ActionsDotjsonRouteImport.update({
+  id: '/actions.json',
+  path: '/actions.json',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRoute = AppRouteImport.update({
@@ -114,9 +121,16 @@ const ApiPublicOauthXReturnRoute = ApiPublicOauthXReturnRouteImport.update({
   path: '/api/public/oauth/x/return',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicActionsSwapInputMintOutputMintRoute =
+  ApiPublicActionsSwapInputMintOutputMintRouteImport.update({
+    id: '/api/public/actions/swap/$inputMint/$outputMint',
+    path: '/api/public/actions/swap/$inputMint/$outputMint',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/actions.json': typeof ActionsDotjsonRoute
   '/app': typeof AppRoute
   '/docs': typeof DocsRouteWithChildren
   '/mcp': typeof McpRoute
@@ -132,9 +146,11 @@ export interface FileRoutesByFullPath {
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/oauth/x/return': typeof ApiPublicOauthXReturnRoute
+  '/api/public/actions/swap/$inputMint/$outputMint': typeof ApiPublicActionsSwapInputMintOutputMintRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/actions.json': typeof ActionsDotjsonRoute
   '/app': typeof AppRoute
   '/mcp': typeof McpRoute
   '/mcp-info': typeof McpInfoRoute
@@ -149,11 +165,13 @@ export interface FileRoutesByTo {
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/oauth/x/return': typeof ApiPublicOauthXReturnRoute
+  '/api/public/actions/swap/$inputMint/$outputMint': typeof ApiPublicActionsSwapInputMintOutputMintRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/actions.json': typeof ActionsDotjsonRoute
   '/app': typeof AppRoute
   '/docs': typeof DocsRouteWithChildren
   '/mcp': typeof McpRoute
@@ -169,11 +187,13 @@ export interface FileRoutesById {
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/oauth/x/return': typeof ApiPublicOauthXReturnRoute
+  '/api/public/actions/swap/$inputMint/$outputMint': typeof ApiPublicActionsSwapInputMintOutputMintRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/actions.json'
     | '/app'
     | '/docs'
     | '/mcp'
@@ -189,9 +209,11 @@ export interface FileRouteTypes {
     | '/api/public/payments/webhook'
     | '/api/public/telegram/webhook'
     | '/api/public/oauth/x/return'
+    | '/api/public/actions/swap/$inputMint/$outputMint'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/actions.json'
     | '/app'
     | '/mcp'
     | '/mcp-info'
@@ -206,10 +228,12 @@ export interface FileRouteTypes {
     | '/api/public/payments/webhook'
     | '/api/public/telegram/webhook'
     | '/api/public/oauth/x/return'
+    | '/api/public/actions/swap/$inputMint/$outputMint'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/actions.json'
     | '/app'
     | '/docs'
     | '/mcp'
@@ -225,11 +249,13 @@ export interface FileRouteTypes {
     | '/api/public/payments/webhook'
     | '/api/public/telegram/webhook'
     | '/api/public/oauth/x/return'
+    | '/api/public/actions/swap/$inputMint/$outputMint'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  ActionsDotjsonRoute: typeof ActionsDotjsonRoute
   AppRoute: typeof AppRoute
   DocsRoute: typeof DocsRouteWithChildren
   McpRoute: typeof McpRoute
@@ -242,6 +268,7 @@ export interface RootRouteChildren {
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
   ApiPublicOauthXReturnRoute: typeof ApiPublicOauthXReturnRoute
+  ApiPublicActionsSwapInputMintOutputMintRoute: typeof ApiPublicActionsSwapInputMintOutputMintRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -258,6 +285,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/actions.json': {
+      id: '/actions.json'
+      path: '/actions.json'
+      fullPath: '/actions.json'
+      preLoaderRoute: typeof ActionsDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app': {
@@ -365,6 +399,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOauthXReturnRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/actions/swap/$inputMint/$outputMint': {
+      id: '/api/public/actions/swap/$inputMint/$outputMint'
+      path: '/api/public/actions/swap/$inputMint/$outputMint'
+      fullPath: '/api/public/actions/swap/$inputMint/$outputMint'
+      preLoaderRoute: typeof ApiPublicActionsSwapInputMintOutputMintRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -394,6 +435,7 @@ const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  ActionsDotjsonRoute: ActionsDotjsonRoute,
   AppRoute: AppRoute,
   DocsRoute: DocsRouteWithChildren,
   McpRoute: McpRoute,
@@ -407,6 +449,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
   ApiPublicOauthXReturnRoute: ApiPublicOauthXReturnRoute,
+  ApiPublicActionsSwapInputMintOutputMintRoute:
+    ApiPublicActionsSwapInputMintOutputMintRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

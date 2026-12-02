@@ -6,7 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { getSwapBlink } from "@/lib/swap-blink.functions";
 import { blinkUrl } from "@/lib/swap-blink";
 
-/** Presentation only: never derive an executable quote from a chart ratio. */
+/** Opens TrenchView's Jupiter swap Blink; never derive a quote from a chart ratio or sign here. */
 export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   tokenA: Token | null | undefined;
   tokenB: Token | null | undefined;
@@ -71,7 +71,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
     if (!valid || !currentBlink?.actionUrl) return;
     const action = new URL(currentBlink.actionUrl);
     action.searchParams.set("amount", amount);
-    // Synchronous user gesture: no wallet connection, quote or transaction in this app.
+    // Synchronous user gesture: the wallet connects and signs inside the Blink, not in this app.
     const link = document.createElement("a");
     link.href = blinkUrl(action.toString());
     link.target = "_blank";

@@ -1,6 +1,6 @@
 # Community chart calls
 - [x] Prepare exact-ID Solana mint lookup and pair/amount Blink link generation; wire Start Swap and Drag-N-Swap to the same external link without in-app signing. Three regression tests passed; signed-in desktop/mobile missing-provider state verified with no overflow or runtime errors.
-- [ ] Connect and verify a working swap Action provider: waiting for the user's provider URL; the previously suggested jupiter.dial.to host does not resolve. SOLANA_SWAP_ACTION_URL must accept {inputMint}, {outputMint} and the amount query. Live Blink handoff is not yet verified.
+- [ ] Publish, then open the swap Blink from the live site in a Solana wallet: TrenchView's own Jupiter swap Action is built and returns valid unsigned transactions locally, but Blink clients can only reach it on trenchview.app after publishing.
 - [x] Restore original uploaded swap UI with coin icons and animated hand, rename Drag-N-Swap, and anchor the button inside the chart pane; both modes and drag intent verified signed-in at 1009px, 393px and 320px with no browser errors. Live execution remains disconnected.
 - [x] Add the uploaded swap-card design to the chart's top-right corner; verified drag intent, Standard mode, direction reversal and mobile containment at 393px and 320px; no live execution in this UI task.
 - [x] Remove cache-inferred unavailable labels; verified HIMS, ANT, BTCUSD and L1X saved pairs have no false badges on desktop/mobile, confirmed USBOND delisting remains, and 9 regression tests passed.

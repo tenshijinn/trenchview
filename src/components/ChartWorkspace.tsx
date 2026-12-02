@@ -23,6 +23,7 @@ import {
   ChevronLeft,
   ChevronRight,
   SlidersHorizontal,
+  BellPlus,
   Pencil,
   Copy,
   Trash2,
@@ -38,6 +39,8 @@ import { WatchlistDock } from "./WatchlistDock";
 import { CommunityPanel } from "./CommunityPanel";
 import { ChartCallPins } from "./ChartCallPins";
 import { ShareCallDialog } from "./ShareCallDialog";
+import { AddAlertDialog } from "./AddAlertDialog";
+import { AuthDialog } from "./AuthDialog";
 import { XIcon } from "./XIcon";
 import { Button } from "@/components/ui/button";
 import { useChartCalls } from "@/hooks/useChartCalls";
@@ -216,6 +219,7 @@ export function ChartWorkspace({
   const [drawings, setDrawings] = useState<Drawing[]>([]);
   const [menu, setMenu] = useState<null | "ind" | "pal" | "tf" | "more" | "ind-m">(null);
   const [backtestOpen, setBacktestOpen] = useState(false);
+  const [alertOpen, setAlertOpen] = useState(false);
   const [stopLoss, setStopLoss] = useState(false);
   const backtestRef = useRef<HTMLDivElement>(null);
   const resetZoom = () => {
@@ -1690,6 +1694,17 @@ export function ChartWorkspace({
                 Indicators
                 {active.length ? <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">{active.length}</span> : null}
               </button>
+              <button
+                onClick={() => {
+                  setAlertOpen(true);
+                  setMenu(null);
+                }}
+                disabled={!tokenA || !tokenB}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel disabled:opacity-60"
+              >
+                <BellPlus className="h-4 w-4" />
+                Add alert
+              </button>
             </div>
           </Popover>
           <Popover open={menu === "ind-m"} onClose={() => setMenu(null)} align="right" className="w-72">
@@ -1752,6 +1767,15 @@ export function ChartWorkspace({
             {indicatorList}
           </Popover>
         </div>
+
+        <button
+          onClick={() => setAlertOpen(true)}
+          disabled={!tokenA || !tokenB}
+          className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary disabled:opacity-60 max-sm:hidden"
+        >
+          <BellPlus className="h-4 w-4" />
+          Add alert
+        </button>
       </div>
 
       {backtestOpen ? (
@@ -1770,6 +1794,11 @@ export function ChartWorkspace({
         />
         </div>
       ) : null}
+      {user ? (
+        <AddAlertDialog open={alertOpen} onClose={() => setAlertOpen(false)} member={member} tokenA={tokenA} tokenB={tokenB} tokens={universe} timeframe={tf} active={active} trailingStop={stopLoss} />
+      ) : (
+        <AuthDialog open={alertOpen} onClose={() => setAlertOpen(false)} />
+      )}
       <ShareCallDialog open={shareOpen} initialTab={shareTab} onClose={() => setShareOpen(false)} a={tokenA?.id ?? ""} b={tokenB?.id ?? ""} symbolA={tokenA?.symbol ?? ""} symbolB={tokenB?.symbol ?? ""}
         image={snapshot} capturing={capturing} onCapture={() => { void refreshSnapshot(); }} member={member}
         account={community.account.data} accountError={community.account.data?.error ?? ""} accountLoading={community.account.isLoading}

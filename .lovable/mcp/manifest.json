@@ -121,7 +121,7 @@
       {
         "name": "create_alert",
         "title": "Create a signal alert",
-        "description": "Create a signal alert on a token pair for the signed-in account. Members only.",
+        "description": "Create a signal alert on a token pair for the signed-in account. Combine up to 5 indicators (the alert fires when all agree), optionally with a trailing stop. Members only.",
         "annotations": {
           "readOnlyHint": false,
           "destructiveHint": false,
@@ -156,8 +156,7 @@
               ]
             },
             "kind": {
-              "default": "ema_cross",
-              "description": "Signal to watch.",
+              "description": "Legacy single signal, or ratio_move. Prefer `signals`.",
               "type": "string",
               "enum": [
                 "ema_cross",
@@ -168,6 +167,31 @@
                 "bollinger",
                 "ratio_move"
               ]
+            },
+            "signals": {
+              "description": "1 to 5 indicators to combine; the alert fires a buy only when all of them agree.",
+              "minItems": 1,
+              "maxItems": 5,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "ema",
+                  "sma",
+                  "bb",
+                  "supertrend",
+                  "usd-anchor",
+                  "vwap",
+                  "rsi",
+                  "macd",
+                  "adx"
+                ]
+              }
+            },
+            "trailing_stop": {
+              "default": false,
+              "description": "Also send an exit message when a 1x ATR trailing stop is hit.",
+              "type": "boolean"
             },
             "notify_email": {
               "default": true,

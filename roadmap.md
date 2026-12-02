@@ -1,4 +1,5 @@
 # Community chart calls
+- [x] Add the uploaded swap-card design to the chart's top-right corner; verified drag intent, Standard mode, direction reversal and mobile containment at 393px and 320px; no live execution in this UI task.
 - [x] Remove cache-inferred unavailable labels; verified HIMS, ANT, BTCUSD and L1X saved pairs have no false badges on desktop/mobile, confirmed USBOND delisting remains, and 9 regression tests passed.
 - [x] Add exact-provider delisted notes and chart notices; signed-in saved-pair reload verified on desktop/mobile with no overflow or browser errors; temporary pair removed.
 - [x] Use USD Anchor as a backtest rule and show USD return, 50/50 USD hold and per-trade USD results.

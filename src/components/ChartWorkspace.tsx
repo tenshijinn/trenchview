@@ -40,6 +40,7 @@ import { CommunityPanel } from "./CommunityPanel";
 import { ChartCallPins } from "./ChartCallPins";
 import { ShareCallDialog } from "./ShareCallDialog";
 import { AddAlertDialog } from "./AddAlertDialog";
+import { ChartSwapCard } from "./ChartSwapCard";
 import { AuthDialog } from "./AuthDialog";
 import { XIcon } from "./XIcon";
 import { Button } from "@/components/ui/button";
@@ -1510,6 +1511,7 @@ export function ChartWorkspace({
               />
             </div>
             <div ref={mainRef} className="relative z-[2] min-h-0 flex-1" />
+            <ChartSwapCard key={`${tokenA?.id ?? ""}:${tokenB?.id ?? ""}`} tokenA={tokenA} tokenB={tokenB} />
             {ready && status === "idle" ? <ChartCallPins chart={chartRef.current} series={seriesRef.current} candles={candles} calls={visibleCalls} bucket={TIMEFRAMES.find(t => t.k === tf)?.bucket ?? 86400} expandAll={expandCalls} focused={focusedCall} onFocus={setFocusedCall} /> : null}
             <canvas
               ref={canvasRef}

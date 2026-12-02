@@ -58,9 +58,14 @@
   --color-landing-wash: var(--landing-wash);
 
   --shadow-panel: var(--shadow-soft);
+  --color-solana-start: var(--solana-start);
+  --color-solana-end: var(--solana-end);
 }
 
 :root {
+  --solana-start: #9945ff;
+  --solana-end: #14f195;
+  --solana-gradient: linear-gradient(90deg, var(--solana-start), var(--solana-end));
   --radius: 1rem;
   --source-binance: oklch(0.81 0.16 88);
   --source-hyperliquid: oklch(0.82 0.12 170);
@@ -89,6 +94,8 @@
 }
 
 .light {
+  --solana-start: oklch(0.48 0.23 295);
+  --solana-end: oklch(0.48 0.14 155);
   --source-binance: oklch(0.55 0.12 85);
   --source-hyperliquid: oklch(0.48 0.12 170);
   --source-coingecko: oklch(0.48 0.14 130);
@@ -124,6 +131,14 @@
     font-family: var(--font-sans);
   }
 }
+
+.swap-coin { position: relative; }
+.swap-coin::before { content: ""; position: absolute; inset: 8px; border: 1px solid currentColor; opacity: .35; border-radius: 50%; pointer-events: none; }
+.swap-trail { background: radial-gradient(circle, var(--primary) 1.5px, transparent 2px) 0 50% / 10px 4px repeat-x; animation: swap-trail 1s linear infinite; }
+.swap-start { background: linear-gradient(var(--card), var(--card)) padding-box, var(--solana-gradient) border-box; border: 1.5px solid transparent; }
+.swap-gradient-text { background: var(--solana-gradient); background-clip: text; -webkit-background-clip: text; color: transparent; }
+@keyframes swap-trail { to { background-position: 10px 50%; } }
+@media (prefers-reduced-motion: reduce) { .swap-trail { animation: none; } }
 
 @utility panel-frame {
   border: 2px solid var(--color-border);

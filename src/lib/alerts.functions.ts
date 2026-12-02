@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { cleanSignals, MAX_ALERT_SIGNALS } from "./alert-signal";
 
 export type AlertRow = {
   id: string;
@@ -10,7 +11,7 @@ export type AlertRow = {
   symbol_b: string;
   timeframe: string;
   kind: string;
-  config: Record<string, string | number | boolean | null>;
+  config: Record<string, string | number | boolean | null | string[]>;
   notify_email: boolean;
   notify_telegram: boolean;
   notify_email_address: string | null;
@@ -73,8 +74,10 @@ const createSchema = z.object({
   symbolA: z.string().min(1),
   symbolB: z.string().min(1),
   timeframe: z.string().min(1),
-  kind: z.string().min(1),
-  config: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).default({}),
+  kind: z.enum(["signals", "ratio_move"]),
+  signals: z.array(z.string()).max(MAX_ALERT_SIGNALS).default([]),
+  trailingStop: z.boolean().default(false),
+  pct: z.number().min(0.1).max(1000).default(10),
   notifyEmail: z.boolean(),
   notifyTelegram: z.boolean(),
   notifyEmailAddress: z.string().trim().email().max(200).nullable().default(null),
@@ -88,6 +91,13 @@ export const createAlert = createServerFn({ method: "POST" })
     if (!(await isMember(context.userId))) {
       return { ok: false, error: "Alerts are a member feature." };
     }
+    const signals = cleanSignals(data.signals);
+    if (data.kind === "signals" && !signals.length) {
+      return { ok: false, error: `Pick between 1 and ${MAX_ALERT_SIGNALS} indicators.` };
+    }
+    // Stored in one fixed shape so the same combination can't be saved twice.
+    const config =
+      data.kind === "signals" ? { signals, trailingStop: data.trailingStop } : { pct: data.pct };
     const { error } = await (context.supabase as any).from("alerts").insert({
       user_id: context.userId,
       token_a: data.tokenA,
@@ -96,7 +106,7 @@ export const createAlert = createServerFn({ method: "POST" })
       symbol_b: data.symbolB,
       timeframe: data.timeframe,
       kind: data.kind,
-      config: data.config,
+      config,
       notify_email: data.notifyEmail,
       notify_telegram: data.notifyTelegram,
       notify_email_address: data.notifyEmail ? data.notifyEmailAddress : null,

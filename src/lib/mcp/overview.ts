@@ -42,7 +42,7 @@ export const MCP_OVERVIEW = {
     {
       name: "create_alert",
       summary:
-        "Create a signal alert on a token pair (e.g. EMA cross, RSI, Supertrend) delivered by email or Telegram.",
+        "Create a signal alert on a token pair combining up to 5 indicators (e.g. EMA, RSI, Supertrend), optionally with a trailing stop, delivered by email or Telegram.",
     },
     {
       name: "delete_alert",

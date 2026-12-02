@@ -1,3 +1,4 @@
+import { alertLabel } from "@/lib/alert-signal";
 import { createFileRoute } from "@tanstack/react-router";
 
 /** Stable public host the Telegram bot posts updates to. */
@@ -13,16 +14,6 @@ const HELP = [
   "/unlink — disconnect this chat",
   "/help — show this list",
 ].join("\n");
-
-const KIND_WORDS: Record<string, string> = {
-  ema_cross: "EMA 21 / 55 cross",
-  sma200: "SMA 200 cross",
-  supertrend: "Supertrend",
-  rsi: "RSI 14",
-  macd: "MACD",
-  bollinger: "Bollinger bands",
-  ratio_move: "Ratio move",
-};
 
 /**
  * Telegram bot endpoint. Users link by sending the short code shown on the
@@ -124,7 +115,7 @@ async function handleUpdate(update: any): Promise<void> {
     if (!user) return void (await reply("This chat isn’t linked yet. Send /start YOURCODE."));
     const { data } = await db
       .from("alerts")
-      .select("symbol_a,symbol_b,kind,timeframe,enabled")
+      .select("symbol_a,symbol_b,kind,config,timeframe,enabled")
       .eq("user_id", user)
       .eq("enabled", true);
     const list = (data ?? []) as any[];
@@ -133,9 +124,7 @@ async function handleUpdate(update: any): Promise<void> {
         ? `Your alerts:\n${list
             .map(
               (a) =>
-                `• $${String(a.symbol_a).toUpperCase()} / $${String(a.symbol_b).toUpperCase()} — ${
-                  KIND_WORDS[a.kind] ?? a.kind
-                } (${a.timeframe})`,
+                `• $${String(a.symbol_a).toUpperCase()} / $${String(a.symbol_b).toUpperCase()} — ${alertLabel(a.kind, a.config)} (${a.timeframe})`,
             )
             .join("\n")}`
         : "You have no active alerts yet.",

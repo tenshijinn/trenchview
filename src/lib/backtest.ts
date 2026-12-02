@@ -85,13 +85,13 @@ export type Trade = {
   entry: number;
   exit: number | null;
   pct: number;
-  /** Token A's USD change over the trade, from candle-close quotes; null when a quote is missing. */
+  /** Token A's USD change over the trade, from candle-close USD quotes; null when a quote is missing. */
   usdPct: number | null;
   stopped?: boolean;
-  tookProfit?: boolean;
-  /** Fixed entry-time risk levels; null when disabled or ATR is unavailable. */
+  /** Trailing stop in force when the trade ended (or now, if open); null when disabled or ATR is unavailable. */
   stopLossPrice: number | null;
-  takeProfitPrice: number | null;
+  /** Each level the trailing stop held, from the candle it took effect on. Empty when disabled. */
+  stopPath: { time: number; price: number }[];
 };
 
 export type BacktestStats = {
@@ -103,7 +103,6 @@ export type BacktestStats = {
   avgTrade: number;
   exposure: number;
   stopped: number;
-  tookProfit: number;
   /** Compounded USD result of holding Token A during each trade (dollars when flat). */
   usdReturn: number | null;
   /** Holding the fixed 50/50 USD basket over the same candles. */
@@ -115,6 +114,8 @@ export type BacktestResult = {
   equity: { time: number; value: number }[];
   hold: { time: number; value: number }[];
   stats: BacktestStats;
+  /** Where things stand on the latest candle: stopped out and waiting for the signal to reset, and the stop in force. */
+  live: { stoppedOut: boolean; stop: number | null };
 };
 
 const EMPTY: BacktestResult = {
@@ -130,10 +131,10 @@ const EMPTY: BacktestResult = {
     avgTrade: 0,
     exposure: 0,
     stopped: 0,
-    tookProfit: 0,
     usdReturn: null,
     usdBasket: null,
   },
+  live: { stoppedOut: false, stop: null },
 };
 
 /** ATR(14) on the given candles (EMA of true range). */
@@ -148,15 +149,16 @@ export function atrSeries(candles: Candle[], p = 14): (number | null)[] {
 
 /**
  * Long-only, full position, entry/exit at the next bar's open.
- * With `stopLoss`, a fixed stop at entry - 1x ATR overrides the indicator exit;
- * after a stop the strategy waits for the signal to reset before re-entering.
+ * With `stopLoss`, a trailing stop starts at entry - 1x ATR and, after each
+ * candle closes, moves up to that close - 1x ATR if that is higher; it never
+ * moves down. A stop hit overrides the indicator exit, and the strategy then
+ * waits for the signal to reset before re-entering.
  */
 export function runBacktestFromSignals(
   candles: Candle[],
   signals: boolean[][],
   stopLoss = false,
   atrCache?: (number | null)[],
-  takeProfit = false,
 ): BacktestResult {
   const n = candles.length;
   if (n < 3 || !signals.length) return EMPTY;
@@ -174,12 +176,12 @@ export function runBacktestFromSignals(
   let entry = 0;
   let entryTime = 0;
   let bars = 0;
-  let stopPx = 0;
+  let stopPx = -Infinity;
+  let stopPath: { time: number; price: number }[] = [];
+  let hitStop: number | null = null;
   let waitReset = false;
   let stoppedCount = 0;
-  let tpCount = 0;
-  let tpPx = Infinity;
-  const atrs = stopLoss || takeProfit ? atrCache ?? atrSeries(candles) : null;
+  const atrs = stopLoss ? atrCache ?? atrSeries(candles) : null;
   const first = candles[1].open || candles[0].close;
   let entryUsd: number | null = null;
   let eqUsd = 1;
@@ -193,6 +195,7 @@ export function runBacktestFromSignals(
     eqUsd *= exitUsd / entryUsd;
     return (exitUsd / entryUsd - 1) * 100;
   };
+  const stopNow = () => (Number.isFinite(stopPx) ? stopPx : null);
 
   for (let i = 1; i < n; i++) {
     const c = candles[i];
@@ -206,14 +209,14 @@ export function runBacktestFromSignals(
       entryUsd = quote(candles[i - 1].usdA);
       const a = atrs?.[i - 1];
       stopPx = stopLoss && a != null ? entry - a : -Infinity;
-      tpPx = takeProfit && a != null ? entry + a : Infinity;
+      stopPath = Number.isFinite(stopPx) ? [{ time: c.time, price: stopPx }] : [];
     } else if (!want && inPos) {
       inPos = false;
       eq *= c.open / entry;
       trades.push({
         entryTime,
-        stopLossPrice: Number.isFinite(stopPx) ? stopPx : null,
-        takeProfitPrice: Number.isFinite(tpPx) ? tpPx : null,
+        stopLossPrice: stopNow(),
+        stopPath,
         exitTime: c.time,
         entry,
         exit: c.open,
@@ -225,19 +228,20 @@ export function runBacktestFromSignals(
       const px = Math.min(c.open, stopPx);
       inPos = false;
       waitReset = true;
+      hitStop = stopPx;
       stoppedCount++;
       bars++;
       eq *= px / entry;
-      trades.push({ entryTime, exitTime: c.time, entry, exit: px, pct: (px / entry - 1) * 100, usdPct: usdPct(quote(c.usdA)), stopped: true, stopLossPrice: Number.isFinite(stopPx) ? stopPx : null, takeProfitPrice: Number.isFinite(tpPx) ? tpPx : null });
+      trades.push({ entryTime, exitTime: c.time, entry, exit: px, pct: (px / entry - 1) * 100, usdPct: usdPct(quote(c.usdA)), stopped: true, stopLossPrice: stopNow(), stopPath });
     }
-    if (inPos && atrs && c.high >= tpPx) {
-      const px = Math.max(c.open, tpPx);
-      inPos = false;
-      waitReset = true;
-      tpCount++;
-      bars++;
-      eq *= px / entry;
-      trades.push({ entryTime, exitTime: c.time, entry, exit: px, pct: (px / entry - 1) * 100, usdPct: usdPct(quote(c.usdA)), tookProfit: true, stopLossPrice: Number.isFinite(stopPx) ? stopPx : null, takeProfitPrice: Number.isFinite(tpPx) ? tpPx : null });
+    if (inPos && atrs) {
+      // Ratchet on the close just printed; it only applies from the next candle, so nothing looks ahead.
+      const a = atrs[i];
+      const next = a != null ? c.close - a : -Infinity;
+      if (next > stopPx) {
+        stopPx = next;
+        if (i + 1 < n) stopPath.push({ time: candles[i + 1].time, price: stopPx });
+      }
     }
     if (inPos) bars++;
     const mark = inPos ? eq * (c.close / entry) : eq;
@@ -247,13 +251,15 @@ export function runBacktestFromSignals(
     hold.push({ time: c.time, value: c.close / first });
   }
 
+  const live = { stoppedOut: waitReset, stop: waitReset ? hitStop : inPos ? stopNow() : null };
+
   if (inPos) {
     const c = candles[n - 1];
     eq *= c.close / entry;
     trades.push({
       entryTime,
-      stopLossPrice: Number.isFinite(stopPx) ? stopPx : null,
-      takeProfitPrice: Number.isFinite(tpPx) ? tpPx : null,
+      stopLossPrice: stopNow(),
+      stopPath,
       exitTime: null,
       entry,
       exit: c.close,
@@ -273,6 +279,7 @@ export function runBacktestFromSignals(
     trades,
     equity,
     hold,
+    live,
     stats: {
       totalReturn: (eq - 1) * 100,
       buyHold: (candles[n - 1].close / first - 1) * 100,
@@ -282,33 +289,30 @@ export function runBacktestFromSignals(
       avgTrade: trades.length ? trades.reduce((s, t) => s + t.pct, 0) / trades.length : 0,
       exposure: ((bars / (n - 1)) * 100) || 0,
       stopped: stoppedCount,
-      tookProfit: tpCount,
       usdReturn: hasUsd && usdOk ? (eqUsd - 1) * 100 : null,
       usdBasket: hasUsd ? ((a1 / a0 + b1 / b0) / 2 - 1) * 100 : null,
     },
   };
 }
 
-export function runBacktest(candles: Candle[], keys: string[], stopLoss = false, takeProfit = false): BacktestResult {
+export function runBacktest(candles: Candle[], keys: string[], stopLoss = false): BacktestResult {
   const used = keys.filter(isSignalKey);
   if (!used.length || candles.length < 3) return EMPTY;
   return runBacktestFromSignals(
     candles,
     used.map((k) => signalFor(k, candles)),
     stopLoss,
-    undefined,
-    takeProfit,
   );
 }
 
 export type ComboRow = { keys: string[]; stats: BacktestStats };
 
 /** Every non-empty subset of the given signal indicators, ranked by total return. */
-export function rankCombos(candles: Candle[], keys: string[], stopLoss = false, takeProfit = false): ComboRow[] {
+export function rankCombos(candles: Candle[], keys: string[], stopLoss = false): ComboRow[] {
   const used = keys.filter(isSignalKey).slice(0, SIGNAL_KEYS.length);
   if (!used.length || candles.length < 3) return [];
   const cache = used.map((k) => signalFor(k, candles));
-  const atrs = stopLoss || takeProfit ? atrSeries(candles) : undefined;
+  const atrs = stopLoss ? atrSeries(candles) : undefined;
   const rows: ComboRow[] = [];
   for (let mask = 1; mask < 1 << used.length; mask++) {
     const sel: string[] = [];
@@ -319,7 +323,7 @@ export function rankCombos(candles: Candle[], keys: string[], stopLoss = false, 
         sigs.push(cache[i]);
       }
     }
-    rows.push({ keys: sel, stats: runBacktestFromSignals(candles, sigs, stopLoss, atrs, takeProfit).stats });
+    rows.push({ keys: sel, stats: runBacktestFromSignals(candles, sigs, stopLoss, atrs).stats });
   }
   return rows.sort((a, b) => b.stats.totalReturn - a.stats.totalReturn);
 }

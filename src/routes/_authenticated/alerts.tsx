@@ -16,6 +16,8 @@ import {
 import { getEntitlement } from "@/lib/account.functions";
 import { getMarketTokens } from "@/lib/market.functions";
 import { TIMEFRAMES, TF_WORDS, type Token } from "@/lib/market";
+import { SIGNAL_KEYS, SIGNAL_RULES } from "@/lib/backtest";
+import { alertLabel, MAX_ALERT_SIGNALS, SIGNAL_LABELS } from "@/lib/alert-signal";
 
 export const Route = createFileRoute("/_authenticated/alerts")({
   staticData: { sitemap: false },
@@ -40,12 +42,7 @@ export const Route = createFileRoute("/_authenticated/alerts")({
 });
 
 const KINDS: Array<[string, string]> = [
-  ["ema_cross", "EMA 21 / 55 cross"],
-  ["sma200", "Price crosses SMA 200"],
-  ["supertrend", "Supertrend flips"],
-  ["rsi", "RSI 14 crosses 30 / 70"],
-  ["macd", "MACD crosses its signal"],
-  ["bollinger", "Price exits Bollinger bands"],
+  ["signals", "Indicator signals"],
   ["ratio_move", "Ratio moves by a set %"],
 ];
 
@@ -76,7 +73,9 @@ function AlertsPage() {
   const [tokenA, setTokenA] = useState("");
   const [tokenB, setTokenB] = useState("");
   const [timeframe, setTimeframe] = useState("1d");
-  const [kind, setKind] = useState("ema_cross");
+  const [kind, setKind] = useState("signals");
+  const [signals, setSignals] = useState<string[]>(["ema"]);
+  const [trailingStop, setTrailingStop] = useState(false);
   const [pct, setPct] = useState(10);
   const [byEmail, setByEmail] = useState(true);
   const [byTelegram, setByTelegram] = useState(false);
@@ -154,6 +153,10 @@ function AlertsPage() {
       setError("Pick two different tokens.");
       return;
     }
+    if (kind === "signals" && signals.length === 0) {
+      setError("Pick at least one indicator.");
+      return;
+    }
     setSaving(true);
     const res = await createAlert({
       data: {
@@ -163,7 +166,9 @@ function AlertsPage() {
         symbolB: b.symbol,
         timeframe,
         kind,
-        config: kind === "ratio_move" ? { pct } : {},
+        signals: kind === "signals" ? signals : [],
+        trailingStop: kind === "signals" && trailingStop,
+        pct,
         notifyEmail: byEmail,
         notifyTelegram: byTelegram,
         notifyEmailAddress: byEmail && emailTo.trim() ? emailTo.trim() : null,
@@ -248,7 +253,7 @@ function AlertsPage() {
             </select>
           </label>
           <label className="text-sm">
-            Signal
+            Alert type
             <select
               value={kind}
               onChange={(e) => setKind(e.target.value)}
@@ -288,6 +293,62 @@ function AlertsPage() {
             </label>
           )}
         </div>
+
+        {kind === "signals" && (
+          <div className="mt-4 text-sm">
+            <div className="flex items-baseline justify-between gap-3">
+              <span>Indicators</span>
+              <span className="text-xs text-muted-foreground">
+                {signals.length} / {MAX_ALERT_SIGNALS} selected
+              </span>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Indicators">
+              {SIGNAL_KEYS.map((k) => {
+                const on = signals.includes(k);
+                const full = !on && signals.length >= MAX_ALERT_SIGNALS;
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={on}
+                    disabled={full}
+                    title={SIGNAL_RULES[k]}
+                    onClick={() =>
+                      setSignals((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]))
+                    }
+                    className={`rounded-full border-2 px-3 py-1.5 font-medium transition-colors disabled:opacity-40 ${
+                      on
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-panel text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {SIGNAL_LABELS[k] ?? k}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {signals.length > 1
+                ? "You get a buy message only when all selected indicators agree, and an ended message when any of them turns."
+                : "Pick up to 5. With several, you get a buy message only when all of them agree."}
+            </p>
+            <label className="mt-3 flex items-start gap-2">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={trailingStop}
+                onChange={(e) => setTrailingStop(e.target.checked)}
+              />
+              <span>
+                Trailing stop
+                <span className="block text-xs text-muted-foreground">
+                  Starts 1 ATR (a normal candle's move) below the buy, follows the price up and never
+                  moves down. You get an exit message if it is hit.
+                </span>
+              </span>
+            </label>
+          </div>
+        )}
 
         <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
           <label className="flex items-center gap-2">
@@ -400,7 +461,7 @@ function AlertsPage() {
                 <span>
                   <strong className="text-primary">${a.symbol_a.toUpperCase()}</strong> vs{" "}
                   <strong className="text-primary">${a.symbol_b.toUpperCase()}</strong> —{" "}
-                  {KINDS.find(([v]) => v === a.kind)?.[1] ?? a.kind} ·{" "}
+                  {alertLabel(a.kind, a.config)} ·{" "}
                   {TF_WORDS[a.timeframe] ?? a.timeframe}
                   <span className="ml-2 text-muted-foreground">
                     {[a.notify_email && (a.notify_email_address ?? "email"), a.notify_telegram && "telegram"]
@@ -412,6 +473,8 @@ function AlertsPage() {
                       ? "Waiting for the first check"
                       : a.last_state === "flat"
                         ? "Waiting for a signal"
+                        : a.last_state === "stopped"
+                          ? "Trailing stop hit — waiting for the signal to reset"
                         : `In signal (${a.last_state})`}
                     {a.last_fired_at ? ` · last message ${when(a.last_fired_at)}` : ""}
                   </span>

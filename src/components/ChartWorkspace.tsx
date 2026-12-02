@@ -217,7 +217,6 @@ export function ChartWorkspace({
   const [menu, setMenu] = useState<null | "ind" | "pal" | "tf" | "more" | "ind-m">(null);
   const [backtestOpen, setBacktestOpen] = useState(false);
   const [stopLoss, setStopLoss] = useState(false);
-  const [takeProfit, setTakeProfit] = useState(false);
   const backtestRef = useRef<HTMLDivElement>(null);
   const resetZoom = () => {
     const c = chartRef.current;
@@ -638,12 +637,12 @@ export function ChartWorkspace({
   /* ---------- backtest ---------- */
   const signalKeys = useMemo(() => active.filter(isSignalKey), [active]);
   const backtest = useMemo(
-    () => (backtestOpen ? runBacktest(candles, signalKeys, stopLoss, takeProfit) : null),
-    [backtestOpen, candles, signalKeys, stopLoss, takeProfit],
+    () => (backtestOpen ? runBacktest(candles, signalKeys, stopLoss) : null),
+    [backtestOpen, candles, signalKeys, stopLoss],
   );
   const riskLevels = useMemo(
-    () => tradeLevels(backtest?.trades ?? [], candles, stopLoss, takeProfit),
-    [backtest, candles, stopLoss, takeProfit],
+    () => tradeLevels(backtest?.trades ?? [], candles, stopLoss),
+    [backtest, candles, stopLoss],
   );
   const riskLevelsRef = useRef(riskLevels);
   riskLevelsRef.current = riskLevels;
@@ -757,7 +756,7 @@ export function ChartWorkspace({
 
     const p = paletteFor(palette);
     const coord = (pt: Point) => toPx(pt);
-    // Fixed entry-time levels, only over each trade's lifetime; never trailing bands.
+    // Each trade's trailing stop as a stepped line, only over that trade's lifetime.
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, w - chart.priceScale("right").width(), h);
@@ -768,14 +767,27 @@ export function ChartWorkspace({
     const timeScale = chart.timeScale();
     const halfBar = Math.max(2, (timeScale.options().barSpacing ?? 6) / 2);
     for (const level of riskLevelsRef.current) {
-      const x1 = timeScale.logicalToCoordinate(level.start);
-      const x2 = timeScale.logicalToCoordinate(level.end);
-      const y = series.priceToCoordinate(level.price);
-      if (x1 == null || x2 == null || y == null) continue;
-      ctx.strokeStyle = level.kind === "stop" ? p.down : p.up;
+      const xEnd = timeScale.logicalToCoordinate(level.end);
+      if (xEnd == null) continue;
+      ctx.strokeStyle = p.down;
       ctx.beginPath();
-      ctx.moveTo(x1 - halfBar, y);
-      ctx.lineTo(x2 + halfBar, y);
+      let started = false;
+      let lastY: number | null = null;
+      for (const step of level.steps) {
+        const x = timeScale.logicalToCoordinate(step.index);
+        const y = series.priceToCoordinate(step.price);
+        if (x == null || y == null) continue;
+        if (!started) {
+          ctx.moveTo(x - halfBar, y);
+          started = true;
+        } else {
+          ctx.lineTo(x - halfBar, lastY ?? y);
+          ctx.lineTo(x - halfBar, y);
+        }
+        lastY = y;
+      }
+      if (!started || lastY == null) continue;
+      ctx.lineTo(xEnd + halfBar, lastY);
       ctx.stroke();
     }
     ctx.restore();
@@ -1747,8 +1759,6 @@ export function ChartWorkspace({
         <BacktestPanel
                 stopLoss={stopLoss}
                 onStopLossChange={setStopLoss}
-                takeProfit={takeProfit}
-                onTakeProfitChange={setTakeProfit}
           candles={candles}
           active={active}
           labels={Object.fromEntries(INDICATORS.map((i) => [i.k, i.label]))}

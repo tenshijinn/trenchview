@@ -10,15 +10,17 @@ test("ATR stop overrides signal exit", () => {
   expect(runBacktestFromSignals(c as any, sig, false).stats.stopped).toBe(0);
 });
 
-test("ATR take profit exits at entry + 1 ATR", () => {
-  const c = Array.from({length: 40}, (_, i) => ({ time: i, open: 100, high: 101, low: 99, close: 100, volume: 1 }));
-  c[30] = { time: 30, open: 100, high: 110, low: 99, close: 108, volume: 1 };
-  const sig = [c.map(() => true)];
-  const r = runBacktestFromSignals(c as any, sig, false, undefined, true);
-  expect(r.stats.tookProfit).toBe(1);
-  expect(r.trades[0]?.tookProfit).toBe(true);
-  expect(r.trades[0]!.pct).toBeGreaterThan(0);
-  expect(r.trades[0]!.pct).toBeLessThan(10);
+test("trailing stop locks in gains: a rally then a drop exits above entry", () => {
+  const bar = (i: number, v: number) => ({ time: i, open: v, high: v + 1, low: v - 1, close: v, volume: 1 });
+  const c = [bar(0, 100), bar(1, 100), bar(2, 120), bar(3, 140), { time: 4, open: 140, high: 141, low: 100, close: 101, volume: 1 }, bar(5, 101)];
+  const atr = c.map(() => 5);
+  const r = runBacktestFromSignals(c as any, [c.map(() => true)], true, atr);
+  // Entry 100 (stop 95); closes of 100, 120, 140 lift it to 135, where the drop exits.
+  expect(r.trades).toHaveLength(1);
+  expect(r.trades[0]!.stopped).toBe(true);
+  expect(r.trades[0]!.exit).toBe(135);
+  expect(r.trades[0]!.pct).toBeCloseTo(35);
+  expect(r.live.stoppedOut).toBe(true);
 });
 
 import { signalFor } from "./backtest";

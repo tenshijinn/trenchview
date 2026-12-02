@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { signalFor, isSignalKey } from "@/lib/backtest";
+import { alertLabel, alertSignalKeys, alertState, alertTrailingStop, alertTransition } from "@/lib/alert-signal";
 import { buildRatio, TIMEFRAMES, TF_WORDS } from "@/lib/market";
 import { alertDays, mapLimit, uniqueSeriesKeys } from "@/lib/alert-series";
 
@@ -19,28 +19,12 @@ type AlertRecord = {
   last_state: string | null;
 };
 
-const SIGNAL_MAP: Record<string, string> = {
-  ema_cross: "ema",
-  sma200: "sma200",
-  supertrend: "supertrend",
-  rsi: "rsi",
-  macd: "macd",
-  bollinger: "bollinger",
-};
-
-const KIND_WORDS: Record<string, string> = {
-  ema_cross: "EMA 21 / 55 cross",
-  sma200: "SMA 200 cross",
-  supertrend: "Supertrend",
-  rsi: "RSI 14",
-  macd: "MACD",
-  bollinger: "Bollinger bands",
-  ratio_move: "Ratio move",
-};
-
 // Keep a run well inside the request time limit and the outbound-request cap.
 const REFRESH_BUDGET_MS = 20_000;
 const REFRESH_CONCURRENCY = 3;
+
+/** Ratio prices span many magnitudes; keep five meaningful digits. */
+const price = (v: number) => (Math.abs(v) >= 1000 ? v.toFixed(2) : String(Number(v.toPrecision(5))));
 
 const SITE = "https://token-swim-lane.lovable.app";
 
@@ -93,44 +77,55 @@ async function run(): Promise<{ checked: number; fired: number }> {
     const candles = buildRatio(a, b, tf.bucket);
     if (candles.length < 60) continue;
 
+    const pair = `$${alert.symbol_a.toUpperCase()} / $${alert.symbol_b.toUpperCase()}`;
+    const window = TF_WORDS[alert.timeframe] ?? alert.timeframe;
     let state: string;
+    let message: string;
+
     if (alert.kind === "ratio_move") {
       const pct = Number(alert.config?.["pct"] ?? 10);
       const last = candles[candles.length - 1]!;
       const first = candles[0]!;
       const change = ((last.close - first.open) / first.open) * 100;
       state = change >= pct ? "up" : change <= -pct ? "down" : "flat";
-    } else {
-      const key = SIGNAL_MAP[alert.kind];
-      if (!key || !isSignalKey(key)) continue;
-      const flags = signalFor(key, candles);
-      state = flags[flags.length - 1] ? "long" : "flat";
-    }
-
-    // Nothing changed: leave it alone.
-    if (state === alert.last_state) continue;
-
-    // First check on a new alert only records where things stand, so the user
-    // isn't messaged about a signal that was already running before they asked.
-    if (alert.last_state === null) {
-      await db.from("alerts").update({ last_state: state }).eq("id", alert.id);
-      continue;
-    }
-
-    const pair = `$${alert.symbol_a.toUpperCase()} / $${alert.symbol_b.toUpperCase()}`;
-    const window = TF_WORDS[alert.timeframe] ?? alert.timeframe;
-    const name = KIND_WORDS[alert.kind] ?? alert.kind;
-    let message: string;
-    if (alert.kind === "ratio_move") {
+      // Nothing changed: leave it alone.
+      if (state === alert.last_state) continue;
+      // First check on a new alert only records where things stand, so the user
+      // isn't messaged about a move that was already running before they asked.
+      if (alert.last_state === null) {
+        await db.from("alerts").update({ last_state: state }).eq("id", alert.id);
+        continue;
+      }
       message =
         state === "flat"
           ? `${pair}: the move has settled back inside your threshold (${window} view).`
           : `${pair}: moved ${state} beyond your threshold on the ${window} view.`;
     } else {
-      message =
-        state === "long"
-          ? `${pair}: ${name} turned BUY on the ${window} view.`
-          : `${pair}: ${name} signal has ended on the ${window} view.`;
+      const keys = alertSignalKeys(alert.kind, alert.config);
+      if (!keys.length) continue;
+      const trailing = alertTrailingStop(alert.config);
+      const now = alertState(candles, keys, trailing);
+      const next = alertTransition(alert.last_state, now.state);
+      state = next.state;
+      if (state === alert.last_state) continue;
+      // Changes that need no message (first check, or the signal resetting after a stop) are just recorded.
+      if (!next.notify) {
+        await db.from("alerts").update({ last_state: state }).eq("id", alert.id);
+        continue;
+      }
+      const name = alertLabel(alert.kind, { ...alert.config, trailingStop: false });
+      const stop = now.stop != null ? price(now.stop) : null;
+      if (next.notify === "buy") {
+        message =
+          keys.length > 1
+            ? `${pair}: ${name} all agree — BUY on the ${window} view.`
+            : `${pair}: ${name} turned BUY on the ${window} view.`;
+        if (trailing && stop) message += `\nTrailing stop starts at ${stop} and follows the price up.`;
+      } else if (next.notify === "stopped") {
+        message = `${pair}: trailing stop hit${stop ? ` at ${stop}` : ""} on the ${window} view — EXIT. The next buy alert comes after the signal resets.`;
+      } else {
+        message = `${pair}: ${name} signal has ended on the ${window} view.`;
+      }
     }
     message += `\n\nOpen the chart: ${SITE}/app?a=${alert.token_a}&b=${alert.token_b}`;
 

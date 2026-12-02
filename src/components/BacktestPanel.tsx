@@ -18,8 +18,6 @@ type Props = {
   onClose: () => void;
   stopLoss: boolean;
   onStopLossChange: (on: boolean) => void;
-  takeProfit: boolean;
-  onTakeProfitChange: (on: boolean) => void;
 };
 
 const pctText = (v: number) => (v >= 0 ? "+" : "") + v.toFixed(2) + "%";
@@ -83,13 +81,13 @@ function Toggle({ label, value, onChange, title }: { label: string; value: boole
   );
 }
 
-export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, onClose, stopLoss, onStopLossChange, takeProfit, onTakeProfitChange }: Props) {
+export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, onClose, stopLoss, onStopLossChange }: Props) {
   const [tab, setTab] = useState<"results" | "trades" | "combos">("results");
   const keys = useMemo(() => active.filter(isSignalKey), [active]);
-  const result = useMemo(() => runBacktest(candles, keys, stopLoss, takeProfit), [candles, keys, stopLoss, takeProfit]);
+  const result = useMemo(() => runBacktest(candles, keys, stopLoss), [candles, keys, stopLoss]);
   const combos = useMemo(
-    () => (tab === "combos" ? rankCombos(candles, keys, stopLoss, takeProfit) : []),
-    [tab, candles, keys, stopLoss, takeProfit],
+    () => (tab === "combos" ? rankCombos(candles, keys, stopLoss) : []),
+    [tab, candles, keys, stopLoss],
   );
   const ignored = active.filter((k) => !isSignalKey(k));
   const s = result.stats;
@@ -106,9 +104,6 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
     ["Time in market", s.exposure.toFixed(0) + "%", ""],
     ...(stopLoss
       ? ([["Stopped out", `${s.stopped} / ${s.trades}`, s.stopped ? "text-down" : ""]] as [string, string, string][])
-      : []),
-    ...(takeProfit
-      ? ([["Take profit hit", `${s.tookProfit} / ${s.trades}`, s.tookProfit ? "text-up" : ""]] as [string, string, string][])
       : []),
   ];
 
@@ -129,16 +124,10 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
         ))}
         <div className="flex-1" />
         <Toggle
-          label="Stop Loss"
+          label="Trailing Stop"
           value={stopLoss}
           onChange={onStopLossChange}
-          title="Adds a safety exit. If the trade drops further than it normally moves (1 ATR, the Average True Range) from where you entered, it closes there instead of waiting for the indicators to turn."
-        />
-        <Toggle
-          label="Take Profit"
-          value={takeProfit}
-          onChange={onTakeProfitChange}
-          title="Locks in gains early. If the trade rises by what it normally moves (1 ATR, the Average True Range) from where you entered, it sells there instead of waiting for the indicators to turn."
+          title="Adds a safety exit that follows the trade up. It starts 1 ATR (the Average True Range, a normal candle's move) below your entry, rises as the price closes higher, and never moves back down. If the price falls to it, the trade closes there instead of waiting for the indicators to turn."
         />
         <button
           onClick={onClose}
@@ -164,10 +153,7 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
                 trade (in dollars between trades), from candle-close USD prices; 50/50 USD hold is
                 the USD Anchor basket over the same candles.
                 {stopLoss
-                  ? " Stop loss is on: if a trade drops further than it normally moves (1 ATR) from entry, it closes there before the indicators turn, then waits for a fresh signal."
-                  : ""}
-                {takeProfit
-                  ? " Take profit is on: if a trade rises by 1 ATR from entry, it sells there, then waits for a fresh signal."
+                  ? " Trailing stop is on: it starts 1 ATR below entry, moves up to 1 ATR below each higher close and never moves down. If price falls to it, the trade closes there before the indicators turn, then waits for a fresh signal."
                   : ""}
                 {ignored.length
                   ? ` ${ignored.map((k) => labels[k] ?? k).join(", ")} ${ignored.length > 1 ? "are" : "is"} a drawing aid and not used here.`
@@ -217,8 +203,8 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
                       <td className="py-1.5 pr-3 font-mono text-xs">{t.exit ? fmtRatio(t.exit) : "—"}</td>
                       <td className={`py-1.5 pr-3 font-semibold ${tone(t.pct)}`}>{pctText(t.pct)}</td>
                       <td className={`py-1.5 pr-3 font-semibold ${usdTone(t.usdPct)}`}>{usdText(t.usdPct)}</td>
-                      <td className={`py-1.5 text-xs font-semibold ${t.stopped ? "text-down" : t.tookProfit ? "text-up" : "text-muted-foreground"}`}>
-                        {t.stopped ? "Stop loss" : t.tookProfit ? "Take profit" : t.exitTime ? "Signal" : "—"}
+                      <td className={`py-1.5 text-xs font-semibold ${t.stopped ? "text-down" : "text-muted-foreground"}`}>
+                        {t.stopped ? "Trailing stop" : t.exitTime ? "Signal" : "—"}
                       </td>
                     </tr>
                   ))}

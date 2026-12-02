@@ -25,6 +25,7 @@ export type Database = {
           ok: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           alert_id?: string | null
           channel: string
@@ -57,7 +58,7 @@ export type Database = {
       }
       alerts: {
         Row: {
-          config: Json
+          config: NonNullable<Json>
           created_at: string
           enabled: boolean
           id: string
@@ -74,8 +75,9 @@ export type Database = {
           token_b: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           enabled?: boolean
           id?: string
@@ -93,7 +95,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           enabled?: boolean
           id?: string
@@ -121,6 +123,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           connection_key_ciphertext: string
           connector_id: string
@@ -145,6 +148,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           created_at?: string
@@ -176,6 +180,7 @@ export type Database = {
           tweet_url: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           author_handle: string
           author_id: string
@@ -222,6 +227,7 @@ export type Database = {
           id: string
           job: string
         }
+        ComputedFields: never
         Insert: {
           checked?: number
           created_at?: string
@@ -241,24 +247,25 @@ export type Database = {
       market_series: {
         Row: {
           days: string
-          points: Json
+          points: NonNullable<Json>
           token_id: string
           updated_at: string
-          volumes: Json
+          volumes: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           days: string
-          points: Json
+          points: NonNullable<Json>
           token_id: string
           updated_at?: string
-          volumes?: Json
+          volumes?: NonNullable<Json>
         }
         Update: {
           days?: string
-          points?: Json
+          points?: NonNullable<Json>
           token_id?: string
           updated_at?: string
-          volumes?: Json
+          volumes?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -274,6 +281,7 @@ export type Database = {
           total_volume: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           chg_24h?: number | null
           id: string
@@ -305,6 +313,7 @@ export type Database = {
           id: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           environment: string
@@ -333,6 +342,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_period_end: string
@@ -370,6 +380,7 @@ export type Database = {
           muted: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           chat_id?: string | null
           code: string
@@ -398,6 +409,7 @@ export type Database = {
           token_b: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -424,6 +436,7 @@ export type Database = {
           state: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           expires_at?: string
           state?: string

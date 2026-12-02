@@ -1,22 +1,25 @@
 import type { Trade } from "./backtest";
 import type { Candle } from "./indicators";
 
-export type TradeLevel = { start: number; end: number; price: number; kind: "stop" | "profit" };
+/** One trade's trailing stop: the level in force from each candle index, through `end`. */
+export type TradeLevel = { start: number; end: number; steps: { index: number; price: number }[] };
 
-/** Candle indices keep risk corridors aligned even when entry/exit is offscreen. */
-export function tradeLevels(trades: Trade[], candles: Candle[], stopLoss: boolean, takeProfit: boolean): TradeLevel[] {
+/** Candle indices keep stop lines aligned even when entry/exit is offscreen. */
+export function tradeLevels(trades: Trade[], candles: Candle[], stopLoss: boolean): TradeLevel[] {
+  if (!stopLoss) return [];
   const indices = new Map(candles.map((c, i) => [c.time, i]));
   const levels: TradeLevel[] = [];
   for (const trade of trades) {
     const start = indices.get(trade.entryTime);
     const end = trade.exitTime === null ? candles.length - 1 : indices.get(trade.exitTime);
     if (start === undefined || end === undefined || end < start) continue;
-    if (stopLoss && trade.stopLossPrice != null && Number.isFinite(trade.stopLossPrice)) {
-      levels.push({ start, end, price: trade.stopLossPrice, kind: "stop" });
+    const steps: TradeLevel["steps"] = [];
+    for (const step of trade.stopPath ?? []) {
+      const index = indices.get(step.time);
+      if (index === undefined || index < start || index > end || !Number.isFinite(step.price)) continue;
+      steps.push({ index, price: step.price });
     }
-    if (takeProfit && trade.takeProfitPrice != null && Number.isFinite(trade.takeProfitPrice)) {
-      levels.push({ start, end, price: trade.takeProfitPrice, kind: "profit" });
-    }
+    if (steps.length) levels.push({ start, end, steps });
   }
   return levels;
 }

@@ -1511,7 +1511,7 @@ export function ChartWorkspace({
               />
             </div>
             <div ref={mainRef} className="relative z-[2] min-h-0 flex-1" />
-            <ChartSwapCard key={`${tokenA?.id ?? ""}:${tokenB?.id ?? ""}`} tokenA={tokenA} tokenB={tokenB} />
+            <ChartSwapCard key={`${tokenA?.id ?? ""}:${tokenB?.id ?? ""}`} tokenA={tokenA} tokenB={tokenB} priceScaleWidth={() => chartRef.current?.priceScale("right").width() ?? 80} />
             {ready && status === "idle" ? <ChartCallPins chart={chartRef.current} series={seriesRef.current} candles={candles} calls={visibleCalls} bucket={TIMEFRAMES.find(t => t.k === tf)?.bucket ?? 86400} expandAll={expandCalls} focused={focusedCall} onFocus={setFocusedCall} /> : null}
             <canvas
               ref={canvasRef}

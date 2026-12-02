@@ -9,7 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Keep the chart swap UI in ChartSwapCard with no transaction simulation or chart-derived executable quotes; live execution requires a separately connected Solana Actions provider.
+- Keep the chart swap UI in ChartSwapCard with no transaction simulation or chart-derived executable quotes; live execution requires a separately connected Solana Actions provider. Anchor its right edge using the chart’s measured price-scale width, because the axis changes with displayed prices.
 
 - Community calls preserve exact token IDs and cashtags; never normalize wrapped/synthetic tickers, because their price feeds are independent.
 - X actions use per-user App User Connector credentials, encrypted in server-only storage, because posting must use the caller's own X account.

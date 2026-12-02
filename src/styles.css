@@ -132,14 +132,301 @@
   }
 }
 
-.swap-coin { position: relative; }
-.swap-coin::before { content: ""; position: absolute; inset: 8px; border: 1px solid currentColor; opacity: .35; border-radius: 50%; pointer-events: none; }
-.swap-trail { background: radial-gradient(circle, var(--primary) 1.5px, transparent 2px) 0 50% / 10px 4px repeat-x; animation: swap-trail 1s linear infinite; }
-.swap-start { background: linear-gradient(var(--card), var(--card)) padding-box, var(--solana-gradient) border-box; border: 1.5px solid transparent; }
-.swap-gradient-text { background: var(--solana-gradient); background-clip: text; -webkit-background-clip: text; color: transparent; }
-@keyframes swap-trail { to { background-position: 10px 50%; } }
-@media (prefers-reduced-motion: reduce) { .swap-trail { animation: none; } }
 
+:root {
+  --swap-surface: #111113;
+  --swap-field: #1b1b1e;
+  --swap-border: #2e2e33;
+  --swap-text: #f4f4f5;
+  --swap-muted: #8e8e94;
+  --swap-readonly: #161618;
+  --swap-readonly-border: #242428;
+  --swap-accent: #a77cf6;
+  --swap-green: #14f195;
+  --swap-on-accent: #fff;
+  --swap-confirm-ink: #04130c;
+  --swap-accent-half: rgba(167,124,246,.5);
+  --swap-accent-glow: rgba(167,124,246,.12);
+  --swap-accent-drag: rgba(167,124,246,.18);
+  --swap-green-glow: rgba(20,241,149,.12);
+  --swap-green-halo: rgba(20,241,149,.25);
+  --swap-green-half: rgba(20,241,149,.5);
+  --swap-shadow-ink: rgba(0,0,0,.55);
+  --swap-drag-ink: rgba(0,0,0,.6);
+  --swap-solana-halo: rgba(153,69,255,.25);
+  --swap-solana-green-halo: rgba(20,241,149,.15);
+  --swap-blink-gradient: linear-gradient(90deg, #43b4ca, #14f195);
+  --swap-sol-gradient: linear-gradient(90deg, #9945ff, #14f195);
+}
+.chart-swap {
+  --surface: var(--swap-surface);
+  --surface-2: var(--swap-field);
+  --border: var(--swap-border);
+  --text: var(--swap-text);
+  --muted: var(--swap-muted);
+  --grey-field: var(--swap-readonly);
+  --accent: var(--swap-accent);
+  --green: var(--swap-green);
+  --radius: 10px;
+  --sol-grad: var(--swap-sol-gradient);
+  position: absolute; top: 12px; z-index: 40;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+  color: var(--text); font-family: var(--font-sans);
+  width: max-content;
+}
+.chart-swap:has(.card) { width: max(360px, 25vw); }
+/* ---------- Mode switch (compact, inside card) ---------- */
+  .chart-swap .card-head { display: flex; justify-content: flex-end; margin: -8px -6px 14px 0; }
+  .chart-swap .mode-switch {
+    display: inline-flex; padding: 2px; gap: 2px;
+    border: 1px solid var(--border); border-radius: 999px;
+    background: var(--surface-2);
+  }
+  .chart-swap .mode-switch button {
+    font-family: "IBM Plex Mono", monospace; font-size: 10px; letter-spacing: 0;
+    padding: 4px 9px; border-radius: 999px; border: none;
+    background: transparent; color: var(--muted); cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .chart-swap .mode-switch button:hover { color: var(--text); }
+  .chart-swap .mode-switch button[aria-pressed="true"] { background: var(--accent); color: var(--swap-on-accent); }
+
+    .chart-swap .toggle-btn {
+    font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 500;
+    padding: 9px 16px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+    transition: border-color .15s, background .15s;
+  }
+  .chart-swap .toggle-btn:hover { border-color: var(--accent); }
+  .chart-swap .toggle-btn .arrow { display: none; font-size: 11px; line-height: 1; color: var(--swap-on-accent); }
+  .chart-swap .toggle-btn[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: var(--swap-on-accent); }
+  .chart-swap .toggle-btn[aria-expanded="true"] .arrow { display: inline-block; }
+
+
+/* ---------- Card ---------- */
+  .chart-swap .card {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 22px 20px 20px;
+    box-shadow: 0 20px 60px var(--swap-shadow-ink);
+    transform-origin: top right;
+    transition: opacity .2s ease, transform .2s ease;
+  }
+  .chart-swap .card[hidden] { display: block; opacity: 0; transform: translateY(-6px) scale(.98); pointer-events: none; visibility: hidden; }
+  .chart-swap .mode-body[hidden] { display: none; }
+
+  .chart-swap .label { font-size: 15px; font-weight: 500; line-height: 1.35; margin-bottom: 10px; }
+  .chart-swap .label .amt { font-family: "IBM Plex Mono", monospace; color: var(--accent); font-weight: 600; }
+
+  .chart-swap .field {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 14px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--surface-2);
+  }
+  .chart-swap .field:focus-within { border-color: var(--accent); }
+  .chart-swap .field input {
+    flex: 1; min-width: 0;
+    background: transparent; border: none; outline: none;
+    color: var(--text); font-family: "IBM Plex Mono", monospace; font-size: 22px;
+  }
+  .chart-swap .field input:disabled { opacity: .5; }
+  .chart-swap .field input::-webkit-outer-spin-button, .chart-swap .field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .chart-swap .field input[type=number] { -moz-appearance: textfield; }
+
+  .chart-swap .token {
+    font-family: "IBM Plex Mono", monospace; font-size: 12px;
+    padding: 6px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface-2); white-space: nowrap;
+  }
+  .chart-swap .field.readonly { background: var(--grey-field); border-color: var(--swap-readonly-border); color: var(--muted); }
+  .chart-swap .field.readonly input { color: var(--muted); cursor: default; }
+  .chart-swap .field.readonly .token { color: var(--muted); }
+
+  .chart-swap .section + .section { margin-top: 22px; }
+
+  /* ---------- Drag-N-Drop: coins ---------- */
+  .chart-swap .coin-row {
+    position: relative;
+    height: 112px;
+    margin: 26px 2px 20px;
+    user-select: none;
+  }
+  .chart-swap .coin-slot {
+    position: absolute; top: 0;
+    width: 90px;
+    display: flex; flex-direction: column; align-items: center; gap: 9px;
+    transition: left .5s cubic-bezier(.2,.8,.2,1), transform .5s cubic-bezier(.2,.8,.2,1);
+  }
+  .chart-swap .coin-slot.pos-left { left: 0; }
+  .chart-swap .coin-slot.pos-right { left: calc(100% - 90px); }
+  .chart-swap .coin-slot.dragging { transition: none; z-index: 3; }
+
+  .chart-swap .coin-name {
+    font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .chart-swap .coin {
+    --size: 74px;
+    width: var(--size); height: var(--size);
+    border-radius: 50%;
+    display: grid; place-items: center;
+    position: relative;
+    background: var(--surface-2);
+    border: 2px solid var(--border);
+    touch-action: none;
+    transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .2s, border-color .2s, opacity .2s;
+  }
+  .chart-swap .coin::before {                 /* inner ring */
+    content: ""; position: absolute; inset: 9px;
+    border-radius: 50%; border: 1.5px solid var(--border);
+  }
+  .chart-swap .coin span {
+    font-family: "IBM Plex Mono", monospace; font-size: 26px; font-weight: 600;
+    position: relative;
+  }
+
+  /* token identities */
+  .chart-swap .coin[data-token="A"] { border-color: var(--accent); }
+  .chart-swap .coin[data-token="A"]::before { border-color: var(--swap-accent-half); }
+  .chart-swap .coin[data-token="A"] span { color: var(--accent); }
+  .chart-swap .coin[data-token="B"] span { color: var(--muted); }
+
+  /* whichever coin sits on the left (and the row isn't locked) is draggable */
+  .chart-swap .coin-row:not(.locked) .pos-left .coin { cursor: grab; }
+  .chart-swap .coin-row:not(.locked) .pos-left .coin:hover { box-shadow: 0 0 0 6px var(--swap-accent-glow); }
+  .chart-swap .coin-slot.dragging .coin {
+    cursor: grabbing;
+    transform: scale(1.05);
+    box-shadow: 0 12px 30px var(--swap-drag-ink), 0 0 0 6px var(--swap-accent-drag);
+  }
+
+  /* drop target highlight */
+  .chart-swap .coin.target {
+    border-color: var(--green);
+    box-shadow: 0 0 0 8px var(--swap-green-glow), 0 0 24px var(--swap-green-halo);
+    transform: scale(1.08);
+  }
+  .chart-swap .coin.target::before { border-color: var(--swap-green-half); }
+  .chart-swap .coin.target span { color: var(--green); }
+
+  /* pending: waiting on wallet confirmation */
+  .chart-swap .coin.pending { opacity: .85; }
+  .chart-swap .coin.pending::after {
+    content: ""; position: absolute; inset: -7px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    border-top-color: var(--solana-start);
+    border-right-color: var(--green);
+    animation: swap-spin 1s linear infinite;
+  }
+  @keyframes swap-spin { to { transform: rotate(360deg); } }
+  .chart-swap .coin-name.pending { color: var(--text); animation: swap-blink 1.2s ease-in-out infinite; }
+  @keyframes swap-blink { 50% { opacity: .45; } }
+
+  /* confirmed */
+  .chart-swap .coin.confirmed { border-color: var(--green); box-shadow: 0 0 0 6px var(--swap-green-glow); }
+  .chart-swap .coin.confirmed::before { border-color: var(--swap-green-half); }
+  .chart-swap .coin.confirmed span { color: var(--green); }
+  .chart-swap .coin.confirmed::after {
+    content: "✓"; position: absolute; right: -4px; top: -4px;
+    width: 22px; height: 22px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--green); color: var(--swap-confirm-ink);
+    font-size: 12px; font-weight: 700;
+  }
+  .chart-swap .coin-name.confirmed { color: var(--green); }
+
+  .chart-swap .coin.shake { animation: swap-shake .35s ease; }
+  @keyframes swap-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  /* hint layer: small hand beside the left coin + purple trail to the right coin */
+  .chart-swap .drag-hint { position: absolute; inset: 0; pointer-events: none; transition: opacity .2s; }
+  .chart-swap .drag-hint .hand-icon {
+    position: absolute;
+    left: 84px;               /* just right of the left coin's edge */
+    top: 27px;                /* fingertip loop level with the coin centres */
+    width: 36px; height: 58px; overflow: visible;
+  }
+  .chart-swap .drag-hint .hand { stroke: var(--muted); }
+  .chart-swap .drag-hint .knuckle { fill: var(--muted); }
+  .chart-swap .drag-hint .loop { stroke: var(--accent); stroke-dasharray: 0 58; animation: swap-loop 1.6s linear infinite; }
+  @keyframes swap-loop { to { stroke-dashoffset: -116; } }
+
+  .chart-swap .drag-hint .trail {
+    position: absolute;
+    top: 35px;
+    left: 108px;                        /* starts at the fingertip loop */
+    right: 100px;                       /* stops at the right coin */
+    height: 4px;
+    background: radial-gradient(circle, var(--accent) 1.6px, transparent 2.1px) 0 50% / 10px 4px repeat-x;
+    animation: swap-trail .8s linear infinite;
+  }
+  @keyframes swap-trail { to { background-position: 10px 50%; } }
+  .chart-swap .drag-hint .trail::after {            /* arrowhead */
+    content: "";
+    position: absolute; right: -2px; top: 50%;
+    width: 9px; height: 9px;
+    border-top: 2px solid var(--accent);
+    border-right: 2px solid var(--accent);
+    border-radius: 1px;
+    transform: translateY(-50%) rotate(45deg);
+  }
+  .chart-swap .drag-hint .txt {
+    position: absolute; top: 46px; left: 108px; right: 100px;
+    text-align: center;
+    font-family: "IBM Plex Mono", monospace; font-size: 10px;
+    color: var(--muted); letter-spacing: 0; text-transform: uppercase;
+  }
+  .chart-swap .coin-row.active .drag-hint { opacity: .25; }
+  .chart-swap .coin-row.locked .drag-hint { opacity: 0; }
+
+  /* ---------- Start Swap (Standard Mode) ---------- */
+  .chart-swap .actions { display: flex; justify-content: flex-end; margin-top: 22px; }
+  .chart-swap .btn-start {
+    position: relative;
+    font-family: "IBM Plex Mono", monospace; font-size: 14px; font-weight: 600;
+    padding: 13px 34px 13px 20px;
+    border-radius: 12px;
+    border: 1.5px solid transparent;
+    background:
+      linear-gradient(var(--surface), var(--surface)) padding-box,
+      var(--sol-grad) border-box;
+    cursor: pointer;
+    transition: box-shadow .2s, opacity .2s;
+  }
+  .chart-swap .btn-start:hover { box-shadow: 0 0 18px var(--swap-solana-halo), 0 0 18px var(--swap-solana-green-halo); }
+  .chart-swap .btn-start:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+  .chart-swap .grad-text {
+    background: var(--sol-grad);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+  }
+  .chart-swap .blink-tag {
+    position: absolute; top: 4px; right: 7px;
+    font-size: 10px; line-height: 1; letter-spacing: 0;
+    background: var(--swap-blink-gradient);
+    -webkit-background-clip: text; background-clip: text;
+  }
+
+.chart-swap button { height: auto; box-shadow: none; gap: 0; }
+.chart-swap .toggle-btn { gap: 8px; }
+.chart-swap .card { max-height: calc(100svh - 150px); overflow-y: auto; flex-shrink: 0; }
+.chart-swap .label { display: block; }
+.chart-swap .coin { flex-shrink: 0; padding: 0; }
+.chart-swap .coin img { width: 40px; height: 40px; border-radius: 50%; object-fit: contain; position: relative; }
+.chart-swap .token { max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
+.chart-swap .coin-name { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 480px) {
+  .chart-swap .card { width: min(360px, calc(100vw - 24px)); margin-right: calc(-1 * var(--swap-axis-width)); }
+  .chart-swap .drag-hint .txt { white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart-swap *, .chart-swap *::before, .chart-swap *::after { animation: none !important; transition: none !important; }
+}
 @utility panel-frame {
   border: 2px solid var(--color-border);
   border-radius: var(--radius-2xl);

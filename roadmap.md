@@ -1,4 +1,5 @@
 # Community chart calls
+- [x] Restore original uploaded swap UI with coin icons and animated hand, rename Drag-N-Swap, and anchor the button inside the chart pane; both modes and drag intent verified signed-in at 1009px, 393px and 320px with no browser errors. Live execution remains disconnected.
 - [x] Add the uploaded swap-card design to the chart's top-right corner; verified drag intent, Standard mode, direction reversal and mobile containment at 393px and 320px; no live execution in this UI task.
 - [x] Remove cache-inferred unavailable labels; verified HIMS, ANT, BTCUSD and L1X saved pairs have no false badges on desktop/mobile, confirmed USBOND delisting remains, and 9 regression tests passed.
 - [x] Add exact-provider delisted notes and chart notices; signed-in saved-pair reload verified on desktop/mobile with no overflow or browser errors; temporary pair removed.

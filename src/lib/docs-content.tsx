@@ -314,6 +314,7 @@ export const DOCS: DocPage[] = [
       <H id="tools">Available tools</H>
       <Table head={["Tool", "What it does"]} rows={[
         [<C>list_top_gainers</C>, "Today's 24h top gainers list"], [<C>compare_tokens</C>, "Which of two tokens is stronger over a timeframe"],
+        [<C>backtest_strategy</C>, "Backtest an indicator strategy on a pair and rank indicator combinations"],
         [<C>get_membership</C>, "Your membership status"], [<C>list_alerts</C>, "Your alerts"],
         [<C>create_alert</C>, "Create a signal alert"], [<C>delete_alert</C>, "Remove an alert"],
       ]} />

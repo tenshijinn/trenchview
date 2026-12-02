@@ -87,6 +87,83 @@
         "outputSchema": null
       },
       {
+        "name": "backtest_strategy",
+        "title": "Backtest a strategy",
+        "description": "Backtest an indicator strategy on token A priced in token B, using the same engine as the TrenchView chart. The strategy is long while every chosen indicator agrees and flat otherwise, optionally with a 1x ATR trailing stop. Returns performance stats, the current position and recent trades; can also rank every combination of the chosen indicators. Members only.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "token_a": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Ticker, name or id of the token being traded, e.g. SOL."
+            },
+            "token_b": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Ticker, name or id of the token it is priced in, e.g. BTC."
+            },
+            "timeframe": {
+              "default": "1d",
+              "description": "Candle timeframe. Each timeframe covers the same history window as the chart.",
+              "type": "string",
+              "enum": [
+                "5m",
+                "15m",
+                "1h",
+                "4h",
+                "12h",
+                "1d",
+                "1w",
+                "1M"
+              ]
+            },
+            "signals": {
+              "minItems": 1,
+              "maxItems": 9,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "ema",
+                  "sma",
+                  "bb",
+                  "supertrend",
+                  "usd-anchor",
+                  "vwap",
+                  "rsi",
+                  "macd",
+                  "adx"
+                ]
+              },
+              "description": "Indicators to combine; the strategy is long only while all of them agree."
+            },
+            "trailing_stop": {
+              "default": false,
+              "description": "Exit on a 1x ATR trailing stop that only ratchets up, then wait for the indicators to reset.",
+              "type": "boolean"
+            },
+            "rank_combinations": {
+              "default": false,
+              "description": "Also backtest every subset of `signals` and return the 10 best by total return.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "token_a",
+            "token_b",
+            "signals"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
         "name": "get_membership",
         "title": "Get membership status",
         "description": "Check whether the signed-in TrenchView account has an active membership. The other tools require one.",

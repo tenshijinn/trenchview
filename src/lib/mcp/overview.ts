@@ -32,6 +32,11 @@ export const MCP_OVERVIEW = {
         "Compare two tokens against each other (A priced in B) to see which is stronger over a timeframe.",
     },
     {
+      name: "backtest_strategy",
+      summary:
+        "Backtest a strategy on a token pair combining indicators (e.g. EMA, RSI, Supertrend), optionally with a trailing stop, and rank indicator combinations.",
+    },
+    {
       name: "get_membership",
       summary: "Check the signed-in account's TrenchView membership status.",
     },

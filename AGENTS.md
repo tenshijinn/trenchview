@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 - Keep the chart swap UI in ChartSwapCard with no transaction simulation or chart-derived executable quotes; live execution requires a separately connected Solana Actions provider. Anchor its right edge using the chart’s measured price-scale width, because the axis changes with displayed prices.
+- Swap controls only open dial.to deep links; configure SOLANA_SWAP_ACTION_URL with {inputMint}/{outputMint} placeholders and an amount query accepted by the provider. Resolve Solana mints by exact CoinGecko ID, never ticker, and keep signing/quotes outside TrenchView because swaps are deep-link-only.
 
 - Community calls preserve exact token IDs and cashtags; never normalize wrapped/synthetic tickers, because their price feeds are independent.
 - X actions use per-user App User Connector credentials, encrypted in server-only storage, because posting must use the caller's own X account.

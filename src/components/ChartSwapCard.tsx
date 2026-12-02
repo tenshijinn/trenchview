@@ -2,6 +2,9 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { Token } from "@/lib/market";
+import { useServerFn } from "@tanstack/react-start";
+import { getSwapBlink } from "@/lib/swap-blink.functions";
+import { blinkUrl } from "@/lib/swap-blink";
 
 /** Presentation only: never derive an executable quote from a chart ratio. */
 export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
@@ -20,7 +23,27 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   const coinRef = useRef<HTMLButtonElement>(null);
   const dragStart = useRef<{ x: number; y: number } | null>(null);
   const id = useId();
-  const valid = Boolean(tokenA && tokenB && Number.isFinite(Number(amount)) && Number(amount) > 0);
+  const loadBlink = useServerFn(getSwapBlink);
+  const pairKey = JSON.stringify([tokenA?.id, tokenB?.id]);
+  const [prepared, setPrepared] = useState<{ pair: string; actionUrl: string | null; error: string | null } | null>(null);
+  const [retry, setRetry] = useState(0);
+  const currentBlink = prepared?.pair === pairKey ? prepared : null;
+  const validAmount = /^\d+(\.\d+)?$/.test(amount) && Number.isFinite(Number(amount)) && Number(amount) > 0;
+  const valid = Boolean(currentBlink?.actionUrl && validAmount);
+
+  useEffect(() => {
+    if (!open || !tokenA || !tokenB) return;
+    let cancelled = false;
+    setPrepared(null);
+    void loadBlink({ data: { tokenA: tokenA.id, tokenB: tokenB.id } }).then((result) => {
+      if (!cancelled) setPrepared({ pair: pairKey, ...result });
+    }).catch(() => {
+      if (!cancelled) setPrepared({ pair: pairKey, actionUrl: null, error: "Couldn't prepare the Blink. Please retry." });
+    });
+    return () => { cancelled = true; };
+  }, [open, tokenA?.id, tokenB?.id, pairKey, retry, loadBlink]);
+
+  useEffect(() => { setAmount(""); resetDrag(); }, [pairKey]);
 
   useEffect(() => {
     const measure = () => setAxisWidth(priceScaleWidth() || 80);
@@ -45,7 +68,15 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   }, [open]);
 
   const requestSwap = () => {
-    if (valid) toast.info("Live Blinks swaps are not connected yet. No transaction was submitted.");
+    if (!valid || !currentBlink?.actionUrl) return;
+    const action = new URL(currentBlink.actionUrl);
+    action.searchParams.set("amount", amount);
+    // Synchronous user gesture: no wallet connection, quote or transaction in this app.
+    const link = document.createElement("a");
+    link.href = blinkUrl(action.toString());
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.click();
   };
   const resetDrag = () => {
     dragStart.current = null;
@@ -94,7 +125,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
                   <Button ref={coinRef} variant="ghost" className="coin" data-token="A" aria-label={`Swap ${paySymbol} for ${receiveSymbol}`} title="Drag onto the other coin to swap"
                     onPointerDown={(event) => {
                       if (event.button !== 0) return;
-                      if (!valid) { toast.info("Enter an amount to pay first"); return; }
+                      if (!valid) { toast.info(currentBlink?.error || (currentBlink?.actionUrl ? "Enter an amount to pay first" : "Preparing Blink…")); return; }
                       dragStart.current = { x: event.clientX, y: event.clientY };
                       event.currentTarget.setPointerCapture(event.pointerId);
                       setDrag({ x: 0, y: 0 });
@@ -141,6 +172,9 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
               </div>
             ) : null}
             {fields(true)}
+            <div aria-live="polite">
+              {!currentBlink ? <p className="text-xs text-muted-foreground">Preparing Blink…</p> : currentBlink.error ? <div className="flex items-center justify-between gap-2"><p className="text-xs text-destructive">{currentBlink.error}</p><Button variant="ghost" size="sm" onClick={() => setRetry(value => value + 1)}>Retry</Button></div> : null}
+            </div>
             {mode === "standard" ? <div className="actions"><Button variant="ghost" className="btn-start" disabled={!valid} onClick={requestSwap}><span className="grad-text">Start Swap</span><sup className="blink-tag grad-text">ᴮᴸᴵᴺᴷ</sup></Button></div> : null}
           </div>
         </section>

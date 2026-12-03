@@ -1,4 +1,4 @@
-import { priorPrice, type ChartCall } from "./community";
+import { priorPrice, callPriceWindow, type ChartCall } from "./community";
 import { fetchPublicPost } from "./public-x";
 import { fetchCallToken } from "./call-token.server";
 import { hyperliquidMarkets, hyperliquidRange } from "./hyperliquid.server";
@@ -23,8 +23,9 @@ export async function resolveCallPair(a: string, b: string) {
 
 async function historicalPrice(id: string, atMs: number): Promise<[number, number] | null> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const day = Math.floor(atMs / 86400000) * 86400000;
-  const days = `call:${day}`;
+  // A short window keeps the provider on 5-minute samples; a whole day is downsampled to hourly.
+  const window = callPriceWindow(atMs, Date.now());
+  const days = `call-v2:${window.hour}`;
   const { data: cached } = await supabaseAdmin.from("market_series").select("points").eq("token_id", id).eq("days", days).maybeSingle();
   if (cached) return priorPrice(cached.points as [number, number][], atMs);
   if (id.startsWith("hl:")) {
@@ -37,12 +38,12 @@ async function historicalPrice(id: string, atMs: number): Promise<[number, numbe
   const pro = Boolean(process.env['COINGECKO_PRO_API_KEY']);
   const headers: Record<string, string> = { accept: "application/json" };
   if (key) headers[pro ? "x-cg-pro-api-key" : "x-cg-demo-api-key"] = key;
-  const response = await fetch(`https://${pro ? "pro-api" : "api"}.coingecko.com/api/v3/coins/${encodeURIComponent(id)}/market_chart/range?vs_currency=usd&from=${day / 1000 - 300}&to=${Math.min(day / 1000 + 86400, Math.floor(Date.now() / 1000))}`, { headers });
+  const response = await fetch(`https://${pro ? "pro-api" : "api"}.coingecko.com/api/v3/coins/${encodeURIComponent(id)}/market_chart/range?vs_currency=usd&from=${window.from}&to=${window.to}`, { headers });
   if (!response.ok) { console.warn(`Call history unavailable [${response.status}] for ${id}`); return null; }
   const raw = await response.json() as { prices?: [number, number][] };
   const points = raw.prices ?? [];
   // Historical ranges are immutable. This avoids repeated provider calls for the same date.
-  if (day + 86400000 < Date.now()) await supabaseAdmin.from("market_series").upsert({ token_id: id, days, points }, { onConflict: "token_id,days" });
+  if (window.settled) await supabaseAdmin.from("market_series").upsert({ token_id: id, days, points }, { onConflict: "token_id,days" });
   return priorPrice(points, atMs);
 }
 

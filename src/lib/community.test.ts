@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { containsPair, tweetIdFromUrl, candleTimeForPost, callReturn, priorPrice, callsForChart, type ChartCall } from "./community";
+import { containsPair, tweetIdFromUrl, candleTimeForPost, callReturn, priorPrice, callPriceWindow, callsForChart, type ChartCall } from "./community";
 
 test("both exact cashtags are mandatory", () => {
   expect(containsPair("omg $AMD is going crazy but $TSLA wins this season", "AMD", "TSLA")).toBe(true);
@@ -30,6 +30,17 @@ test("entry quotes never use future or coarse historical samples", () => {
   expect(priorPrice([[1_000, 2], [400_000, 3]], 200_000)).toEqual([1_000, 2]);
   expect(priorPrice([[400_000, 3]], 200_000)).toBeNull();
   expect(priorPrice([[1_000, 2]], 400_000)).toBeNull();
+});
+test("entry quotes are requested in a short window so samples stay 5-minute", () => {
+  const at = Date.parse("2026-12-02T19:47:36.320Z");
+  const past = callPriceWindow(at, at + 86_400_000);
+  expect(past.to - past.from).toBe(3 * 3600);
+  expect(past.from * 1000).toBeLessThanOrEqual(at - 300_000);
+  expect(past.to * 1000).toBeGreaterThan(at);
+  expect(past.settled).toBe(true);
+  const fresh = callPriceWindow(at, at + 60_000);
+  expect(fresh.to).toBe(Math.floor((at + 60_000) / 1000));
+  expect(fresh.settled).toBe(false);
 });
 test("post URLs cannot redirect verification to an arbitrary host", () => {
   expect(tweetIdFromUrl("https://x.com/trader/status/12345")).toBe("12345");

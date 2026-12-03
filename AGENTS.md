@@ -15,7 +15,7 @@
 
 - Community calls preserve exact token IDs and cashtags; never normalize wrapped/synthetic tickers, because their price feeds are independent.
 - X actions use per-user App User Connector credentials, encrypted in server-only storage, because posting must use the caller's own X account.
-- Persist verified X publication timestamps and preceding five-minute price samples; never invent an entry quote when fine-grained history is missing.
+- Persist verified X publication timestamps and preceding five-minute price samples; never invent an entry quote when fine-grained history is missing. Request call entry quotes in the short `callPriceWindow` range, because CoinGecko downsamples day-long ranges to hourly.
 - Chart sharing captures the rendered chart and expanded call overlays in the browser, because native server image tools are unavailable.
 - Load the global Community feed separately from pair-specific overlays; its visibility switch controls chart overlays only, and call PnL always uses the recorded A/B ratio.
 

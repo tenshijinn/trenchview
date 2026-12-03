@@ -33,6 +33,13 @@ export function callQueryFilters(scope: "all" | "pair", a: string, b: string, us
   return filters;
 }
 
+/** Three-hour provider window around a post's hour: short enough for 5-minute samples, cacheable once past. */
+export function callPriceWindow(atMs: number, nowMs: number): { hour: number; from: number; to: number; settled: boolean } {
+  const hour = Math.floor(atMs / 3_600_000) * 3_600_000;
+  const end = hour + 7_200_000;
+  return { hour, from: hour / 1000 - 3600, to: Math.floor(Math.min(end, nowMs) / 1000), settled: end < nowMs };
+}
+
 export function priorPrice(points: [number, number][], atMs: number): [number, number] | null {
   let best: [number, number] | null = null;
   for (const point of points) {

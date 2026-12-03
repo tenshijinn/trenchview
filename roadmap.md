@@ -1,4 +1,5 @@
 # Community chart calls
+- [x] Hide Swap until both selected assets are verified Solana tokens and add a one-time left-to-right Solana border shine; 9 tests passed, signed-in POPCAT/WIF and non-Solana visibility verified on desktop/mobile, reduced motion respected, no browser errors or mobile overflow.
 - [x] Prepare exact-ID Solana mint lookup and pair/amount Blink link generation; wire Start Swap and Drag-N-Swap to the same external link without in-app signing. Three regression tests passed; signed-in desktop/mobile missing-provider state verified with no overflow or runtime errors.
 - [ ] Publish, then open the swap Blink from the live site in a Solana wallet: TrenchView's own Jupiter swap Action is built and returns valid unsigned transactions locally, but Blink clients can only reach it on trenchview.app after publishing.
 - [x] Restore original uploaded swap UI with coin icons and animated hand, rename Drag-N-Swap, and anchor the button inside the chart pane; both modes and drag intent verified signed-in at 1009px, 393px and 320px with no browser errors. Live execution remains disconnected.

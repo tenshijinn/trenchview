@@ -199,6 +199,23 @@
     transition: border-color .15s, background .15s;
   }
   .chart-swap .toggle-btn:hover { border-color: var(--accent); }
+  .chart-swap .toggle-btn.swap-ready { position: relative; }
+  .chart-swap .toggle-btn.swap-ready::after {
+    content: "";
+    position: absolute; inset: -1px; padding: 1px; border-radius: inherit;
+    pointer-events: none; opacity: 0;
+    background: linear-gradient(90deg, transparent 35%, var(--solana-start) 45%, var(--solana-end) 55%, transparent 65%);
+    background-size: 300% 100%; background-position: 100% 0;
+    -webkit-mask: linear-gradient(var(--swap-on-accent) 0 0) content-box, linear-gradient(var(--swap-on-accent) 0 0);
+    mask: linear-gradient(var(--swap-on-accent) 0 0) content-box, linear-gradient(var(--swap-on-accent) 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: swap-ready-shine 1.25s ease-in-out both;
+  }
+  @keyframes swap-ready-shine {
+    0% { opacity: 0; background-position: 100% 0; }
+    15%, 85% { opacity: 1; }
+    100% { opacity: 0; background-position: 0% 0; }
+  }
   .chart-swap .toggle-btn .arrow { display: none; font-size: 11px; line-height: 1; color: var(--swap-on-accent); }
   .chart-swap .toggle-btn[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: var(--swap-on-accent); }
   .chart-swap .toggle-btn[aria-expanded="true"] .arrow { display: inline-block; }

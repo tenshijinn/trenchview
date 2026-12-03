@@ -5,6 +5,7 @@ import type { Token } from "@/lib/market";
 import { useServerFn } from "@tanstack/react-start";
 import { getSwapBlink } from "@/lib/swap-blink.functions";
 import { blinkUrl } from "@/lib/swap-blink";
+import { canShowSwap, type PreparedSwap } from "@/lib/swap-visibility";
 
 /** Opens TrenchView's Jupiter swap Blink; never derive a quote from a chart ratio or sign here. */
 export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
@@ -25,14 +26,14 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   const id = useId();
   const loadBlink = useServerFn(getSwapBlink);
   const pairKey = JSON.stringify([tokenA?.id, tokenB?.id]);
-  const [prepared, setPrepared] = useState<{ pair: string; actionUrl: string | null; error: string | null } | null>(null);
+  const [prepared, setPrepared] = useState<PreparedSwap | null>(null);
   const [retry, setRetry] = useState(0);
   const currentBlink = prepared?.pair === pairKey ? prepared : null;
   const validAmount = /^\d+(\.\d+)?$/.test(amount) && Number.isFinite(Number(amount)) && Number(amount) > 0;
   const valid = Boolean(currentBlink?.actionUrl && validAmount);
 
   useEffect(() => {
-    if (!open || !tokenA || !tokenB) return;
+    if (!tokenA || !tokenB || tokenA.id === tokenB.id || tokenA.id.startsWith("hl:") || tokenB.id.startsWith("hl:")) return;
     let cancelled = false;
     setPrepared(null);
     void loadBlink({ data: { tokenA: tokenA.id, tokenB: tokenB.id } }).then((result) => {
@@ -41,9 +42,9 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
       if (!cancelled) setPrepared({ pair: pairKey, actionUrl: null, error: "Couldn't prepare the Blink. Please retry." });
     });
     return () => { cancelled = true; };
-  }, [open, tokenA?.id, tokenB?.id, pairKey, retry, loadBlink]);
+  }, [tokenA?.id, tokenB?.id, pairKey, retry, loadBlink]);
 
-  useEffect(() => { setAmount(""); resetDrag(); }, [pairKey]);
+  useEffect(() => { setOpen(false); setAmount(""); resetDrag(); }, [pairKey]);
 
   useEffect(() => {
     const measure = () => setAxisWidth(priceScaleWidth() || 80);
@@ -99,11 +100,13 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
     </div>
   );
 
+  if (!canShowSwap(tokenA?.id, tokenB?.id, prepared)) return null;
+
   return (
     <div ref={wrapRef} data-chart-ui data-snapshot-exclude="true" className="chart-swap"
       style={{ right: axisWidth + 12, maxWidth: `calc(100% - ${axisWidth + 24}px)` }}
       onPointerMove={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
-      <Button variant="ghost" className="toggle-btn" aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
+      <Button key={pairKey} variant="ghost" className="toggle-btn swap-ready" aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
         Swap <span className="arrow" aria-hidden="true">▲</span>
       </Button>
       {open ? (

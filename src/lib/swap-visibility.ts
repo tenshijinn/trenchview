@@ -1,4 +1,4 @@
-export type PreparedSwap = { pair: string; actionUrl: string | null; error: string | null };
+export type PreparedSwap = { pair: string; actionUrl: string | null; inputMint: string | null; outputMint: string | null; error: string | null };
 
 /** Only the exact currently verified pair may expose the chart's swap controls. */
 export function canShowSwap(tokenA: string | undefined, tokenB: string | undefined, prepared: PreparedSwap | null): boolean {

@@ -6,6 +6,8 @@ const wif = "dogwifcoin";
 const verified: PreparedSwap = {
   pair: JSON.stringify([popcat, wif]),
   actionUrl: "https://trenchview.app/api/public/actions/swap/verified-input/verified-output",
+  inputMint: "verified-input",
+  outputMint: "verified-output",
   error: null,
 };
 
@@ -15,7 +17,7 @@ describe("chart swap visibility", () => {
     expect(canShowSwap(popcat, wif, verified)).toBe(true);
   });
   it("hides Swap for non-Solana pairs or failed verification", () => {
-    expect(canShowSwap("ritual", "memecoin-2", { pair: JSON.stringify(["ritual", "memecoin-2"]), actionUrl: null, error: "Both assets need verified Solana token addresses to swap." })).toBe(false);
+    expect(canShowSwap("ritual", "memecoin-2", { pair: JSON.stringify(["ritual", "memecoin-2"]), actionUrl: null, inputMint: null, outputMint: null, error: "Both assets need verified Solana token addresses to swap." })).toBe(false);
     expect(canShowSwap(popcat, wif, { ...verified, error: "Jupiter is busy" })).toBe(false);
     expect(canShowSwap("hl:perp:SOL", wif, { ...verified, pair: JSON.stringify(["hl:perp:SOL", wif]) })).toBe(false);
   });

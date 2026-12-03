@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { Token } from "@/lib/market";
 import { useServerFn } from "@tanstack/react-start";
-import { getSwapBlink } from "@/lib/swap-blink.functions";
+import { getSwapBlink, getSwapQuote } from "@/lib/swap-blink.functions";
 import { blinkUrl } from "@/lib/swap-blink";
 import { canShowSwap, type PreparedSwap } from "@/lib/swap-visibility";
 
@@ -25,12 +25,17 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   const dragStart = useRef<{ x: number; y: number } | null>(null);
   const id = useId();
   const loadBlink = useServerFn(getSwapBlink);
+  const loadQuote = useServerFn(getSwapQuote);
   const pairKey = JSON.stringify([tokenA?.id, tokenB?.id]);
   const [prepared, setPrepared] = useState<PreparedSwap | null>(null);
+  const [quote, setQuote] = useState<{ key: string; outputAmount: string | null; loading: boolean; error: string | null } | null>(null);
   const [retry, setRetry] = useState(0);
   const currentBlink = prepared?.pair === pairKey ? prepared : null;
   const validAmount = /^\d+(\.\d+)?$/.test(amount) && Number.isFinite(Number(amount)) && Number(amount) > 0;
   const valid = Boolean(currentBlink?.actionUrl && validAmount);
+  const quoteKey = JSON.stringify([pairKey, amount]);
+  const currentQuote = quote?.key === quoteKey ? quote : null;
+  const receiveAmount = !validAmount ? "—" : currentQuote?.loading ? "…" : currentQuote?.outputAmount ?? (currentQuote?.error ? "—" : "…");
 
   useEffect(() => {
     if (!tokenA || !tokenB || tokenA.id === tokenB.id || tokenA.id.startsWith("hl:") || tokenB.id.startsWith("hl:")) return;
@@ -39,12 +44,32 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
     void loadBlink({ data: { tokenA: tokenA.id, tokenB: tokenB.id } }).then((result) => {
       if (!cancelled) setPrepared({ pair: pairKey, ...result });
     }).catch(() => {
-      if (!cancelled) setPrepared({ pair: pairKey, actionUrl: null, error: "Couldn't prepare the Blink. Please retry." });
+      if (!cancelled) setPrepared({ pair: pairKey, actionUrl: null, inputMint: null, outputMint: null, error: "Couldn't prepare the Blink. Please retry." });
     });
     return () => { cancelled = true; };
   }, [tokenA?.id, tokenB?.id, pairKey, retry, loadBlink]);
 
-  useEffect(() => { setOpen(false); setAmount(""); resetDrag(); }, [pairKey]);
+  useEffect(() => { setOpen(false); setAmount(""); setQuote(null); resetDrag(); }, [pairKey]);
+
+  useEffect(() => {
+    const inputMint = currentBlink?.inputMint;
+    const outputMint = currentBlink?.outputMint;
+    if (!open || !validAmount || !inputMint || !outputMint) {
+      setQuote(null);
+      return;
+    }
+    let cancelled = false;
+    const key = quoteKey;
+    setQuote({ key, outputAmount: null, loading: true, error: null });
+    const timer = window.setTimeout(() => {
+      void loadQuote({ data: { inputMint, outputMint, amount } }).then((result) => {
+        if (!cancelled) setQuote({ key, ...result, loading: false });
+      }).catch(() => {
+        if (!cancelled) setQuote({ key, outputAmount: null, loading: false, error: "Live estimate unavailable. You can still open the Blink for a fresh quote." });
+      });
+    }, 350);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [open, amount, validAmount, quoteKey, currentBlink?.inputMint, currentBlink?.outputMint, loadQuote]);
 
   useEffect(() => {
     const measure = () => setAxisWidth(priceScaleWidth() || 80);
@@ -90,10 +115,10 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   const fields = (receive: boolean) => (
     <div className="section">
       <label htmlFor={`${id}-${receive ? "receive" : "pay"}`} className="label">
-        You {receive ? "Receive" : "Pay"} <span className="amt">{receive ? "—" : amount || "0"}</span> of {receive ? receiveSymbol : paySymbol}
+        You {receive ? "Receive" : "Pay"} <span className="amt">{receive ? receiveAmount : amount || "0"}</span> of {receive ? receiveSymbol : paySymbol}
       </label>
       <div className={`field${receive ? " readonly" : ""}`}>
-        {receive ? <input id={`${id}-receive`} aria-label="Amount to receive" value="—" readOnly tabIndex={-1} /> :
+        {receive ? <input id={`${id}-receive`} aria-label="Estimated amount to receive" value={receiveAmount} readOnly tabIndex={-1} /> :
           <input id={`${id}-pay`} aria-label="Amount to pay" type="number" inputMode="decimal" min="0" step="any" value={amount} placeholder="0.00" onChange={(event) => setAmount(event.target.value)} />}
         <span className="token" title={receive ? tokenB?.name : tokenA?.name}>{receive ? receiveSymbol : paySymbol}</span>
       </div>
@@ -176,7 +201,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
             ) : null}
             {fields(true)}
             <div aria-live="polite">
-              {!currentBlink ? <p className="text-xs text-muted-foreground">Preparing Blink…</p> : currentBlink.error ? <div className="flex items-center justify-between gap-2"><p className="text-xs text-destructive">{currentBlink.error}</p><Button variant="ghost" size="sm" onClick={() => setRetry(value => value + 1)}>Retry</Button></div> : null}
+              {!currentBlink ? <p className="text-xs text-muted-foreground">Preparing Blink…</p> : currentBlink.error ? <div className="flex items-center justify-between gap-2"><p className="text-xs text-destructive">{currentBlink.error}</p><Button variant="ghost" size="sm" onClick={() => setRetry(value => value + 1)}>Retry</Button></div> : currentQuote?.error ? <p className="text-xs text-muted-foreground">{currentQuote.error}</p> : null}
             </div>
             {mode === "standard" ? <div className="actions"><Button variant="ghost" className="btn-start" disabled={!valid} onClick={requestSwap}><span className="grad-text">Start Swap</span><sup className="blink-tag grad-text">ᴮᴸᴵᴺᴷ</sup></Button></div> : null}
           </div>

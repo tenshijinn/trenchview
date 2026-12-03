@@ -9,7 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Keep the chart swap UI in ChartSwapCard; it shows no chart-derived quotes and never connects a wallet or signs. Anchor its right edge using the chart’s measured price-scale width, because the axis changes with displayed prices.
+- Keep the chart swap UI in ChartSwapCard; its receive estimate comes from Jupiter for the exact mint pair, never chart ratios, and it never connects a wallet or signs. Anchor its right edge using the chart’s measured price-scale width, because the axis changes with displayed prices.
 - Verify swaps on pair selection, not card opening; gate rendering with exact-pair results via swap-visibility so stale results cannot expose another pair's controls.
 - Swap controls only open dial.to deep links to TrenchView's own Solana Action (`/api/public/actions/swap/<inputMint>/<outputMint>`, listed in `/actions.json`), which returns an unsigned Jupiter swap transaction quoted at request time via `swap-action.server.ts`; resolve mints by exact CoinGecko ID, never ticker, because signing must stay in the user's wallet and symbols are not asset identifiers.
 

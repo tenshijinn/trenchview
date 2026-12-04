@@ -24,6 +24,7 @@ import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as ApiPublicCronRunAlertsRouteImport } from './routes/api/public/cron/run-alerts'
+import { Route as ApiPublicOwnerMcpRouteImport } from './routes/api/public/owner/mcp'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as ApiPublicSocialCardRouteImport } from './routes/api/public/social/card'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
@@ -105,6 +106,11 @@ const ApiPublicCronRunAlertsRoute = ApiPublicCronRunAlertsRouteImport.update({
   path: '/api/public/cron/run-alerts',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicOwnerMcpRoute = ApiPublicOwnerMcpRouteImport.update({
+  id: '/api/public/owner/mcp',
+  path: '/api/public/owner/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPaymentsWebhookRoute =
   ApiPublicPaymentsWebhookRouteImport.update({
     id: '/api/public/payments/webhook',
@@ -149,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/docs/': typeof DocsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/cron/run-alerts': typeof ApiPublicCronRunAlertsRoute
+  '/api/public/owner/mcp': typeof ApiPublicOwnerMcpRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/social/card': typeof ApiPublicSocialCardRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
@@ -169,6 +176,7 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/cron/run-alerts': typeof ApiPublicCronRunAlertsRoute
+  '/api/public/owner/mcp': typeof ApiPublicOwnerMcpRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/social/card': typeof ApiPublicSocialCardRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
@@ -192,6 +200,7 @@ export interface FileRoutesById {
   '/docs/': typeof DocsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/cron/run-alerts': typeof ApiPublicCronRunAlertsRoute
+  '/api/public/owner/mcp': typeof ApiPublicOwnerMcpRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/social/card': typeof ApiPublicSocialCardRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
@@ -215,6 +224,7 @@ export interface FileRouteTypes {
     | '/docs/'
     | '/.lovable/oauth/consent'
     | '/api/public/cron/run-alerts'
+    | '/api/public/owner/mcp'
     | '/api/public/payments/webhook'
     | '/api/public/social/card'
     | '/api/public/telegram/webhook'
@@ -235,6 +245,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/.lovable/oauth/consent'
     | '/api/public/cron/run-alerts'
+    | '/api/public/owner/mcp'
     | '/api/public/payments/webhook'
     | '/api/public/social/card'
     | '/api/public/telegram/webhook'
@@ -257,6 +268,7 @@ export interface FileRouteTypes {
     | '/docs/'
     | '/.lovable/oauth/consent'
     | '/api/public/cron/run-alerts'
+    | '/api/public/owner/mcp'
     | '/api/public/payments/webhook'
     | '/api/public/social/card'
     | '/api/public/telegram/webhook'
@@ -277,6 +289,7 @@ export interface RootRouteChildren {
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPublicCronRunAlertsRoute: typeof ApiPublicCronRunAlertsRoute
+  ApiPublicOwnerMcpRoute: typeof ApiPublicOwnerMcpRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
   ApiPublicSocialCardRoute: typeof ApiPublicSocialCardRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
@@ -391,6 +404,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCronRunAlertsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/owner/mcp': {
+      id: '/api/public/owner/mcp'
+      path: '/api/public/owner/mcp'
+      fullPath: '/api/public/owner/mcp'
+      preLoaderRoute: typeof ApiPublicOwnerMcpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/payments/webhook': {
       id: '/api/public/payments/webhook'
       path: '/api/public/payments/webhook'
@@ -466,6 +486,7 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiPublicCronRunAlertsRoute: ApiPublicCronRunAlertsRoute,
+  ApiPublicOwnerMcpRoute: ApiPublicOwnerMcpRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
   ApiPublicSocialCardRoute: ApiPublicSocialCardRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,

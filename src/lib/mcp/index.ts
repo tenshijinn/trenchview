@@ -6,12 +6,15 @@ import getMembership from "./tools/get-membership";
 import listAlerts from "./tools/list-alerts";
 import createAlert from "./tools/create-alert";
 import deleteAlert from "./tools/delete-alert";
+import getDailySocialPost from "./tools/get-daily-social-post";
+import type { AppContext } from "./app-context";
+import { isOwnerEmail } from "./tokens";
 
 // The OAuth issuer must be the direct Supabase host; the project ref is the only
 // value that survives publish unchanged.
 const projectRef = import.meta.env['VITE_SUPABASE_PROJECT_ID'] ?? "project-ref-unset";
 
-export default defineMcp({
+export default defineMcp<AppContext>({
   name: "trenchorsview",
   title: "TrenchView",
   version: "0.1.0",
@@ -21,5 +24,7 @@ export default defineMcp({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",
   }),
-  tools: [listTopGainers, compareTokens, backtestStrategy, getMembership, listAlerts, createAlert, deleteAlert],
+  // Decides per caller which tools exist; the owner-only tool stays hidden from everyone else.
+  createAppContext: ({ auth }) => ({ isOwner: auth.isAuthenticated() && isOwnerEmail(auth.getUserEmail()) }),
+  tools: [listTopGainers, compareTokens, backtestStrategy, getMembership, listAlerts, createAlert, deleteAlert, getDailySocialPost],
 });

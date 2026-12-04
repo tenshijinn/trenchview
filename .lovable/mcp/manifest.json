@@ -311,6 +311,48 @@
           ]
         },
         "outputSchema": null
+      },
+      {
+        "name": "get_daily_social_post",
+        "title": "Get today's social post",
+        "description": "Owner only. Returns today's ready-to-post TrenchView tweet (always lowercase) with a chart image link. The format and topic rotate daily; pass `variation` for an alternative.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "date": {
+              "description": "UTC date (YYYY-MM-DD) to generate for. Defaults to today.",
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "variation": {
+              "default": 0,
+              "description": "0 for the day's main post; raise it for alternatives.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 500
+            },
+            "token_a": {
+              "description": "Optional token to feature, with token_b.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "token_b": {
+              "description": "Optional token to price token_a in.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        },
+        "outputSchema": null,
+        "conditional": true
       }
     ]
   }

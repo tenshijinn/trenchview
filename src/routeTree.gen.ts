@@ -25,6 +25,7 @@ import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as ApiPublicCronRunAlertsRouteImport } from './routes/api/public/cron/run-alerts'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
+import { Route as ApiPublicSocialCardRouteImport } from './routes/api/public/social/card'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 import { Route as ApiPublicOauthXReturnRouteImport } from './routes/api/public/oauth/x/return'
 import { Route as ApiPublicActionsSwapInputMintOutputMintRouteImport } from './routes/api/public/actions/swap/$inputMint/$outputMint'
@@ -110,6 +111,11 @@ const ApiPublicPaymentsWebhookRoute =
     path: '/api/public/payments/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicSocialCardRoute = ApiPublicSocialCardRouteImport.update({
+  id: '/api/public/social/card',
+  path: '/api/public/social/card',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTelegramWebhookRoute =
   ApiPublicTelegramWebhookRouteImport.update({
     id: '/api/public/telegram/webhook',
@@ -144,6 +150,7 @@ export interface FileRoutesByFullPath {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/cron/run-alerts': typeof ApiPublicCronRunAlertsRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/social/card': typeof ApiPublicSocialCardRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/oauth/x/return': typeof ApiPublicOauthXReturnRoute
   '/api/public/actions/swap/$inputMint/$outputMint': typeof ApiPublicActionsSwapInputMintOutputMintRoute
@@ -163,6 +170,7 @@ export interface FileRoutesByTo {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/cron/run-alerts': typeof ApiPublicCronRunAlertsRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/social/card': typeof ApiPublicSocialCardRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/oauth/x/return': typeof ApiPublicOauthXReturnRoute
   '/api/public/actions/swap/$inputMint/$outputMint': typeof ApiPublicActionsSwapInputMintOutputMintRoute
@@ -185,6 +193,7 @@ export interface FileRoutesById {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/cron/run-alerts': typeof ApiPublicCronRunAlertsRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/social/card': typeof ApiPublicSocialCardRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/oauth/x/return': typeof ApiPublicOauthXReturnRoute
   '/api/public/actions/swap/$inputMint/$outputMint': typeof ApiPublicActionsSwapInputMintOutputMintRoute
@@ -207,6 +216,7 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/api/public/cron/run-alerts'
     | '/api/public/payments/webhook'
+    | '/api/public/social/card'
     | '/api/public/telegram/webhook'
     | '/api/public/oauth/x/return'
     | '/api/public/actions/swap/$inputMint/$outputMint'
@@ -226,6 +236,7 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/api/public/cron/run-alerts'
     | '/api/public/payments/webhook'
+    | '/api/public/social/card'
     | '/api/public/telegram/webhook'
     | '/api/public/oauth/x/return'
     | '/api/public/actions/swap/$inputMint/$outputMint'
@@ -247,6 +258,7 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/api/public/cron/run-alerts'
     | '/api/public/payments/webhook'
+    | '/api/public/social/card'
     | '/api/public/telegram/webhook'
     | '/api/public/oauth/x/return'
     | '/api/public/actions/swap/$inputMint/$outputMint'
@@ -266,6 +278,7 @@ export interface RootRouteChildren {
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPublicCronRunAlertsRoute: typeof ApiPublicCronRunAlertsRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
+  ApiPublicSocialCardRoute: typeof ApiPublicSocialCardRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
   ApiPublicOauthXReturnRoute: typeof ApiPublicOauthXReturnRoute
   ApiPublicActionsSwapInputMintOutputMintRoute: typeof ApiPublicActionsSwapInputMintOutputMintRoute
@@ -385,6 +398,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPaymentsWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/social/card': {
+      id: '/api/public/social/card'
+      path: '/api/public/social/card'
+      fullPath: '/api/public/social/card'
+      preLoaderRoute: typeof ApiPublicSocialCardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telegram/webhook': {
       id: '/api/public/telegram/webhook'
       path: '/api/public/telegram/webhook'
@@ -447,6 +467,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiPublicCronRunAlertsRoute: ApiPublicCronRunAlertsRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
+  ApiPublicSocialCardRoute: ApiPublicSocialCardRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
   ApiPublicOauthXReturnRoute: ApiPublicOauthXReturnRoute,
   ApiPublicActionsSwapInputMintOutputMintRoute:

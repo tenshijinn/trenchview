@@ -12,6 +12,18 @@ const facts: PairFacts = {
 };
 
 describe("daily social post", () => {
+  it("rotates through every chart indicator except usd anchor as a subject", () => {
+    const subjects = new Set<string>();
+    for (let day = 0; day < TEMPLATES.length * TOPICS.length; day++) {
+      subjects.add(buildPost(day, 0, null).topic);
+    }
+    for (const key of ["ema", "sma", "bb", "supertrend", "vwap", "sr", "fib", "rsi", "macd", "adx"]) {
+      expect(subjects.has(key)).toBe(true);
+    }
+    expect(subjects.has("usd-anchor")).toBe(false);
+    expect(TOPICS.some((topic) => topic.key === "usd-anchor")).toBe(false);
+  });
+
   it("is always lowercase and within the tweet limit, for every format and topic", () => {
     const seen = new Set<string>();
     for (const f of [facts, { ...facts, a: "JUP", b: "WIF", strategyReturn: -40, buyHold: 12 }, null]) {

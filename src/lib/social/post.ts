@@ -169,8 +169,9 @@ export const dayNumber = (date: Date) => Math.floor(date.getTime() / 86_400_000)
  */
 export function buildPost(day: number, variation: number, facts: PairFacts | null): SocialPost {
   for (let i = 0; i < TEMPLATES.length; i++) {
-    const template = TEMPLATES[(((day + variation + i) % TEMPLATES.length) + TEMPLATES.length) % TEMPLATES.length]!;
-    const topic = TOPICS[(((day * 5 + variation * 3) % TOPICS.length) + TOPICS.length) % TOPICS.length]!;
+    const template = TEMPLATES[(((day + variation + i) % TEMPLATES.length) + TEMPLATES.length) % TEMPLATES.length];
+    const topic = TOPICS[(((day * 7 + variation * 3) % TOPICS.length) + TOPICS.length) % TOPICS.length];
+    if (!template || !topic) continue;
     const draft = template.build(topic, facts);
     if (!draft) continue;
     let text = draft.text.toLowerCase();

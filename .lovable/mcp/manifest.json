@@ -315,7 +315,7 @@
       {
         "name": "get_daily_social_post",
         "title": "Get today's social post",
-        "description": "Owner only. Returns today's ready-to-post TrenchView tweet (always lowercase) with a chart image link. The format and topic rotate daily; pass `variation` for an alternative.",
+        "description": "Owner only. Returns today's ready-to-post TrenchView tweet (always lowercase) with an image link: a product screenshot for feature posts, a chart card for live-number posts. The format and topic rotate daily; pass `variation` for an alternative.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,

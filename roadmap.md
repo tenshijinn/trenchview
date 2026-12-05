@@ -1,4 +1,6 @@
 # Community chart calls
+- [x] Remove unrelated market-pair facts from feature posts while preserving chart facts; 29 targeted tests pass. Republish for future live preparations; already published tweets remain unchanged.
+- [x] Provide /social-screenshots with all 122 images across 25 features, search and full-size viewing; verified as owner on desktop/mobile, signed-out denial, and clean browser/page checks. Live URL requires republishing.
 - [x] Secure private social preparations; database checks deny visitor/member reads, real owner retrieval and image download succeed, and 15 tests pass. Selected post finding cleared; Community's asset-ID false alarm dismissed without changing sharing. Republish to restore live Hermes pulls.
 - [x] Prepare alternating private social posts daily at 12:50 UTC (feature) and 17:50 UTC (chart); both managed schedules are saved, real encrypted preparations and the owner-key pull/image download verified. Republish before the live site can serve the new flow; Hermes's no-argument pulls stay unchanged.
 - [x] Give the daily social post a varied screenshot library: 122 screenshots across 25 feature topics, next image each time a topic recurs; 14 tests passed and the private entrance returned live-downloadable images. Publishing remains a user step.

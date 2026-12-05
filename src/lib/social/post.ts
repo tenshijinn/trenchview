@@ -175,19 +175,16 @@ export function buildPost(day: number, variation: number, facts: PairFacts | nul
     if (!template || !topic) continue;
     if (mode === "feature" && template.live) continue;
     if (mode === "chart" && !template.live) continue;
-    const draft = template.build(topic, facts);
+    const draft = template.build(topic, template.live ? facts : null);
     if (!draft) continue;
     let text = draft.text.toLowerCase();
     if (text.length > TWEET_LIMIT) continue;
     // A thread carries its own call to action in the last reply.
     if (!draft.thread) {
-      const proof = facts ? `\n\n$${facts.a}/$${facts.b} is ${pct(facts.chg30)} in 30 days.` : "";
-      const mentionsPair = facts ? text.includes(`$${facts.a}/$${facts.b}`.toLowerCase()) : true;
-      const withAll = `${text}${mentionsPair ? "" : proof}\n\n${CTA}`.toLowerCase();
       const withCta = `${text}\n\n${CTA}`;
       // Every post ends on the call to action; one that cannot fit it is skipped.
       if (withCta.length > TWEET_LIMIT) continue;
-      text = withAll.length <= TWEET_LIMIT ? withAll : withCta;
+      text = withCta;
     }
     return {
       tweet: text,

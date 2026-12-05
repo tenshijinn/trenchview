@@ -49,6 +49,28 @@ describe("feature screenshots", () => {
 });
 
 describe("daily social post", () => {
+  it("keeps feature posts independent of an unrelated ZEC/XRP market pair", () => {
+    const unrelated = { ...facts, a: "ZEC", b: "XRP", chg30: 27.5 };
+    for (let day = 0; day < TEMPLATES.length * TOPICS.length; day++) {
+      expect(buildPost(day, 0, unrelated, "feature")).toEqual(buildPost(day, 0, null, "feature"));
+      const automatic = buildPost(day, 0, unrelated);
+      if (automatic.topic !== "live-pair") {
+        expect(automatic).toEqual(buildPost(day, 0, null));
+      }
+    }
+  });
+
+  it("keeps chart posts dependent on their own exact pair facts", () => {
+    const zec = { ...facts, a: "ZEC", b: "XRP", chg30: 27.5 };
+    for (let day = 0; day < TEMPLATES.length; day++) {
+      const original = buildPost(day, 0, facts, "chart");
+      const changed = buildPost(day, 0, zec, "chart");
+      expect(original.topic).toBe("live-pair");
+      expect(changed.topic).toBe("live-pair");
+      expect(changed).not.toEqual(original);
+    }
+  });
+
   it("rotates through every chart indicator except usd anchor as a subject", () => {
     const subjects = new Set<string>();
     for (let day = 0; day < TEMPLATES.length * TOPICS.length; day++) {

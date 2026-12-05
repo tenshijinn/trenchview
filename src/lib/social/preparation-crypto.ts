@@ -12,7 +12,7 @@ function unhex(value: string) {
   return Uint8Array.from(value.match(/../g) ?? [], (byte) => parseInt(byte, 16));
 }
 
-/** Anonymous readers can only see ciphertext, never post text or signed URLs. */
+/** Defense in depth: server-only stored posts also remain encrypted at rest. */
 export async function sealPreparation(secret: string, context: string, payload: unknown): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const data = await crypto.subtle.encrypt(

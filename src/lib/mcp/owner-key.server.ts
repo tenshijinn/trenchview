@@ -33,7 +33,7 @@ const ownerMcp = defineMcp({
   title: "TrenchView",
   version: "0.1.0",
   instructions:
-    "Private TrenchView feed for the owner's posting agent. Call `get_daily_social_post` once a day and post the returned text exactly as written.",
+    "Private TrenchView feed for the owner's posting agent. Call `get_daily_social_post` with no arguments at the scheduled posting times. Attach the returned image and post text exactly as written. If the tool returns an error, skip posting and retry later; never reuse an old post.",
   tools: [
     defineTool({
       name: "get_daily_social_post",

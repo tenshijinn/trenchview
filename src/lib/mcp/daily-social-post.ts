@@ -6,11 +6,12 @@ import { buildPost, dayNumber, pairFacts } from "@/lib/social/post";
 import { freshFeaturedIds, loadPair, pickPair } from "@/lib/social/pair-data";
 import { cardUrl } from "@/lib/social/card-sign";
 import { shotFor } from "@/lib/social/feature-shots";
+import { readPreparedPost } from "@/lib/social/prepared-post.server";
 
 const SITE = "https://trenchview.app";
 
 export const DAILY_SOCIAL_POST_DESCRIPTION =
-  "Owner only. Returns today's ready-to-post TrenchView tweet (always lowercase) with an image link: a product screenshot for feature posts, a chart card for live-number posts. The format and topic rotate daily; pass `variation` for an alternative.";
+  "Owner only. With no arguments, returns the saved feature post prepared at 12:50 UTC or chart post prepared at 17:50 UTC for the current slot. Always lowercase with matching media. Explicit date, variation or pair arguments generate on-demand alternatives.";
 
 export const dailySocialPostInput = {
   date: z
@@ -18,7 +19,7 @@ export const dailySocialPostInput = {
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional()
     .describe("UTC date (YYYY-MM-DD) to generate for. Defaults to today."),
-  variation: z.number().int().min(0).max(500).default(0).describe("0 for the day's main post; raise it for alternatives."),
+  variation: z.number().int().min(0).max(500).optional().describe("Omit for the automatically scheduled post. Pass a number for an on-demand alternative."),
   token_a: z.string().min(1).max(80).optional().describe("Optional token to feature, with token_b."),
   token_b: z.string().min(1).max(80).optional().describe("Optional token to price token_a in."),
 };
@@ -35,7 +36,14 @@ export interface DailySocialPostInput {
  * this function performs no identity check of its own.
  */
 export async function dailySocialPostResult(input: DailySocialPostInput) {
-  const now = new Date();
+  if (input.date === undefined && input.variation === undefined && input.token_a === undefined && input.token_b === undefined) {
+    return readPreparedPost(new Date());
+  }
+  return generateDailySocialPostResult(input);
+}
+
+/** Called by the authenticated preparation job or owner-verified alternatives. */
+export async function generateDailySocialPostResult(input: DailySocialPostInput, mode?: "feature" | "chart", now = new Date()) {
   const date = input.date ? new Date(`${input.date}T00:00:00Z`) : now;
   if (Number.isNaN(date.getTime())) throw new ToolError("Invalid date; expected YYYY-MM-DD.");
   const day = dayNumber(date);
@@ -50,7 +58,7 @@ export async function dailySocialPostResult(input: DailySocialPostInput) {
     if (!b) throw new ToolError(`Unknown token: ${input.token_b}`);
     if (a.id === b.id) throw new ToolError("Pick two different tokens.");
     ids = [a.id, b.id];
-  } else {
+  } else if (mode !== "feature") {
     ids = pickPair(await freshFeaturedIds(db, now), day, variation);
   }
 
@@ -62,7 +70,8 @@ export async function dailySocialPostResult(input: DailySocialPostInput) {
     throw new ToolError("No recent daily price history for that pair. Open it on TrenchView once, then retry.");
   }
 
-  const post = buildPost(day, variation, facts);
+  if (mode === "chart" && !facts) throw new ToolError("No recent daily history for the scheduled chart post.");
+  const post = buildPost(day, variation, facts, mode);
   const secret = process.env["SOCIAL_CARD_SECRET"];
   // Feature posts carry a screenshot of that feature; posts quoting live pair
   // numbers carry the chart card drawn from the same candles.
@@ -70,6 +79,7 @@ export async function dailySocialPostResult(input: DailySocialPostInput) {
   const card =
     !shot && facts && ids && secret ? await cardUrl(SITE, secret, ids[0], ids[1], Math.floor(now.getTime() / 1000)) : null;
   const mediaUrl = shot ? `${SITE}${shot}` : card;
+  if (mode && !mediaUrl) throw new ToolError("The scheduled post has no matching image.");
   const chartUrl = ids && facts ? `${SITE}/app?a=${encodeURIComponent(ids[0])}&b=${encodeURIComponent(ids[1])}` : `${SITE}/app`;
 
   const text =

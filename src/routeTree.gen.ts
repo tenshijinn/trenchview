@@ -23,6 +23,7 @@ import { Route as AuthenticatedAlertsRouteImport } from './routes/_authenticated
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
+import { Route as ApiPublicCronPrepareSocialRouteImport } from './routes/api/public/cron/prepare-social'
 import { Route as ApiPublicCronRunAlertsRouteImport } from './routes/api/public/cron/run-alerts'
 import { Route as ApiPublicOwnerMcpRouteImport } from './routes/api/public/owner/mcp'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
@@ -101,6 +102,12 @@ const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCronPrepareSocialRoute =
+  ApiPublicCronPrepareSocialRouteImport.update({
+    id: '/api/public/cron/prepare-social',
+    path: '/api/public/cron/prepare-social',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicCronRunAlertsRoute = ApiPublicCronRunAlertsRouteImport.update({
   id: '/api/public/cron/run-alerts',
   path: '/api/public/cron/run-alerts',
@@ -154,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/docs/$slug': typeof DocsSlugRoute
   '/docs/': typeof DocsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/api/public/cron/prepare-social': typeof ApiPublicCronPrepareSocialRoute
   '/api/public/cron/run-alerts': typeof ApiPublicCronRunAlertsRoute
   '/api/public/owner/mcp': typeof ApiPublicOwnerMcpRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -175,6 +183,7 @@ export interface FileRoutesByTo {
   '/docs/$slug': typeof DocsSlugRoute
   '/docs': typeof DocsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/api/public/cron/prepare-social': typeof ApiPublicCronPrepareSocialRoute
   '/api/public/cron/run-alerts': typeof ApiPublicCronRunAlertsRoute
   '/api/public/owner/mcp': typeof ApiPublicOwnerMcpRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -199,6 +208,7 @@ export interface FileRoutesById {
   '/docs/$slug': typeof DocsSlugRoute
   '/docs/': typeof DocsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/api/public/cron/prepare-social': typeof ApiPublicCronPrepareSocialRoute
   '/api/public/cron/run-alerts': typeof ApiPublicCronRunAlertsRoute
   '/api/public/owner/mcp': typeof ApiPublicOwnerMcpRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -223,6 +233,7 @@ export interface FileRouteTypes {
     | '/docs/$slug'
     | '/docs/'
     | '/.lovable/oauth/consent'
+    | '/api/public/cron/prepare-social'
     | '/api/public/cron/run-alerts'
     | '/api/public/owner/mcp'
     | '/api/public/payments/webhook'
@@ -244,6 +255,7 @@ export interface FileRouteTypes {
     | '/docs/$slug'
     | '/docs'
     | '/.lovable/oauth/consent'
+    | '/api/public/cron/prepare-social'
     | '/api/public/cron/run-alerts'
     | '/api/public/owner/mcp'
     | '/api/public/payments/webhook'
@@ -267,6 +279,7 @@ export interface FileRouteTypes {
     | '/docs/$slug'
     | '/docs/'
     | '/.lovable/oauth/consent'
+    | '/api/public/cron/prepare-social'
     | '/api/public/cron/run-alerts'
     | '/api/public/owner/mcp'
     | '/api/public/payments/webhook'
@@ -288,6 +301,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
+  ApiPublicCronPrepareSocialRoute: typeof ApiPublicCronPrepareSocialRoute
   ApiPublicCronRunAlertsRoute: typeof ApiPublicCronRunAlertsRoute
   ApiPublicOwnerMcpRoute: typeof ApiPublicOwnerMcpRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
@@ -397,6 +411,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/prepare-social': {
+      id: '/api/public/cron/prepare-social'
+      path: '/api/public/cron/prepare-social'
+      fullPath: '/api/public/cron/prepare-social'
+      preLoaderRoute: typeof ApiPublicCronPrepareSocialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/run-alerts': {
       id: '/api/public/cron/run-alerts'
       path: '/api/public/cron/run-alerts'
@@ -485,6 +506,7 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
+  ApiPublicCronPrepareSocialRoute: ApiPublicCronPrepareSocialRoute,
   ApiPublicCronRunAlertsRoute: ApiPublicCronRunAlertsRoute,
   ApiPublicOwnerMcpRoute: ApiPublicOwnerMcpRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,

@@ -25,8 +25,9 @@ export type PairFacts = {
 /** Daily-candle facts for a pair; null when there is too little history to say anything. */
 export function pairFacts(symbolA: string, symbolB: string, candles: Candle[]): PairFacts | null {
   if (candles.length < 60) return null;
-  const last = candles[candles.length - 1]!;
-  const then = candles[candles.length - 31]!;
+  const last = candles[candles.length - 1];
+  const then = candles[candles.length - 31];
+  if (!last || !then) return null;
   if (!(then.close > 0) || !(last.close > 0)) return null;
   const bt = runBacktest(candles, ["supertrend"], true);
   return {
@@ -167,11 +168,13 @@ export const dayNumber = (date: Date) => Math.floor(date.getTime() / 86_400_000)
  * so every template meets every topic before a combination repeats. Text is
  * always lowercase (the owner's writing style) and never above the tweet limit.
  */
-export function buildPost(day: number, variation: number, facts: PairFacts | null): SocialPost {
+export function buildPost(day: number, variation: number, facts: PairFacts | null, mode?: "feature" | "chart"): SocialPost {
   for (let i = 0; i < TEMPLATES.length; i++) {
     const template = TEMPLATES[(((day + variation + i) % TEMPLATES.length) + TEMPLATES.length) % TEMPLATES.length];
     const topic = TOPICS[(((day * 7 + variation * 3) % TOPICS.length) + TOPICS.length) % TOPICS.length];
     if (!template || !topic) continue;
+    if (mode === "feature" && template.live) continue;
+    if (mode === "chart" && !template.live) continue;
     const draft = template.build(topic, facts);
     if (!draft) continue;
     let text = draft.text.toLowerCase();

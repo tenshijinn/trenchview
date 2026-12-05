@@ -315,7 +315,7 @@
       {
         "name": "get_daily_social_post",
         "title": "Get today's social post",
-        "description": "Owner only. Returns today's ready-to-post TrenchView tweet (always lowercase) with an image link: a product screenshot for feature posts, a chart card for live-number posts. The format and topic rotate daily; pass `variation` for an alternative.",
+        "description": "Owner only. With no arguments, returns the saved feature post prepared at 12:50 UTC or chart post prepared at 17:50 UTC for the current slot. Always lowercase with matching media. Explicit date, variation or pair arguments generate on-demand alternatives.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -331,8 +331,7 @@
               "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
             },
             "variation": {
-              "default": 0,
-              "description": "0 for the day's main post; raise it for alternatives.",
+              "description": "Omit for the automatically scheduled post. Pass a number for an on-demand alternative.",
               "type": "integer",
               "minimum": 0,
               "maximum": 500

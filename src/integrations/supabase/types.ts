@@ -328,6 +328,28 @@ export type Database = {
         }
         Relationships: []
       }
+      social_post_preparations: {
+        Row: {
+          envelope: string
+          post_date: string
+          prepared_at: string
+          slot: string
+        }
+        ComputedFields: never
+        Insert: {
+          envelope: string
+          post_date: string
+          prepared_at?: string
+          slot: string
+        }
+        Update: {
+          envelope?: string
+          post_date?: string
+          prepared_at?: string
+          slot?: string
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           created_at: string

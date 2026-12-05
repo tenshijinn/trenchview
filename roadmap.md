@@ -1,4 +1,5 @@
 # Community chart calls
+- [x] Prepare alternating private social posts daily at 12:50 UTC (feature) and 17:50 UTC (chart); both managed schedules are saved, real encrypted preparations and the owner-key pull/image download verified. Republish before the live site can serve the new flow; Hermes's no-argument pulls stay unchanged.
 - [x] Give the daily social post a varied screenshot library: 122 screenshots across 25 feature topics, next image each time a topic recurs; 14 tests passed and the private entrance returned live-downloadable images. Publishing remains a user step.
 - [x] Add a private key-only MCP entrance for Hermes; verified the saved key lists only the daily post tool, generates a lowercase post, and downloads its signed PNG, while missing/wrong keys return 404; publication and Hermes configuration remain user steps.
 - [x] Show a debounced live Jupiter receive estimate for the exact Solana mint pair with correct token decimals; signed-in SOL/JUP verified amount updates and clearing, 9 regression tests passed, build clean and no browser errors.

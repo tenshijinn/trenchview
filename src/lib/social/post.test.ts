@@ -4,12 +4,49 @@ import { TOPICS } from "./topics";
 import { signCard, verifyCard } from "./card-sign";
 import { pickPair } from "./pair-data";
 import { CARD_H, CARD_W, renderCard } from "./card-png";
+import { readdirSync } from "node:fs";
+import { FEATURE_SHOTS, shotFor } from "./feature-shots";
+import { SHOT_POINTERS } from "./feature-shot-pointers";
 import type { Candle } from "../indicators";
 
 const facts: PairFacts = {
   a: "SOL", b: "BTC", candles: 365, asOf: 1_800_000_000, ratioThen: 0.00151234, ratioNow: 0.00174321,
   chg30: 15.27, strategyReturn: 118.98, buyHold: -117.57, trades: 10, stopped: 8, winRate: 50, inTrade: true,
 };
+
+describe("feature screenshots", () => {
+  it("has several screenshots for every feature topic", () => {
+    for (const topic of TOPICS) {
+      expect(FEATURE_SHOTS[topic.key]?.length ?? 0, topic.key).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("never repeats an image when a feature comes round again", () => {
+    for (const topic of TOPICS) {
+      for (let day = 20000; day < 20000 + TOPICS.length * 12; day += TOPICS.length) {
+        const shot = shotFor(topic.key, day, 0);
+        expect(shot).toMatch(/^\/__l5e\/assets-v1\/.+\.jpg$/);
+        expect(shotFor(topic.key, day + TOPICS.length, 0)).not.toBe(shot);
+      }
+    }
+  });
+
+  it("uses every screenshot of a feature before starting over", () => {
+    const shots = FEATURE_SHOTS["drag-n-swap"]!;
+    const used = new Set(shots.map((_, i) => shotFor("drag-n-swap", 20000 + i * TOPICS.length, 0)));
+    expect(used.size).toBe(shots.length);
+    expect(shots.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("lists every uploaded screenshot", () => {
+    const files = readdirSync("src/assets/social").filter((f) => f.endsWith(".asset.json")).sort();
+    expect(SHOT_POINTERS.map(([file]) => file)).toEqual(files);
+  });
+
+  it("has no screenshot for the live-number posts", () => {
+    expect(shotFor("live-pair", 20000, 0)).toBeNull();
+  });
+});
 
 describe("daily social post", () => {
   it("rotates through every chart indicator except usd anchor as a subject", () => {

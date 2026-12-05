@@ -1,4 +1,5 @@
 # Community chart calls
+- [x] Give the daily social post a varied screenshot library: 122 screenshots across 25 feature topics, next image each time a topic recurs; 14 tests passed and the private entrance returned live-downloadable images. Publishing remains a user step.
 - [x] Add a private key-only MCP entrance for Hermes; verified the saved key lists only the daily post tool, generates a lowercase post, and downloads its signed PNG, while missing/wrong keys return 404; publication and Hermes configuration remain user steps.
 - [x] Show a debounced live Jupiter receive estimate for the exact Solana mint pair with correct token decimals; signed-in SOL/JUP verified amount updates and clearing, 9 regression tests passed, build clean and no browser errors.
 - [x] Hide Swap until both selected assets are verified Solana tokens and add a one-time left-to-right Solana border shine; 9 tests passed, signed-in POPCAT/WIF and non-Solana visibility verified on desktop/mobile, reduced motion respected, no browser errors or mobile overflow.

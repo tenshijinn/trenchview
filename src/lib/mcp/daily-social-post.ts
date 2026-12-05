@@ -5,11 +5,12 @@ import { resolveToken } from "./tokens";
 import { buildPost, dayNumber, pairFacts } from "@/lib/social/post";
 import { freshFeaturedIds, loadPair, pickPair } from "@/lib/social/pair-data";
 import { cardUrl } from "@/lib/social/card-sign";
+import { shotFor } from "@/lib/social/feature-shots";
 
 const SITE = "https://trenchview.app";
 
 export const DAILY_SOCIAL_POST_DESCRIPTION =
-  "Owner only. Returns today's ready-to-post TrenchView tweet (always lowercase) with a chart image link. The format and topic rotate daily; pass `variation` for an alternative.";
+  "Owner only. Returns today's ready-to-post TrenchView tweet (always lowercase) with an image link: a product screenshot for feature posts, a chart card for live-number posts. The format and topic rotate daily; pass `variation` for an alternative.";
 
 export const dailySocialPostInput = {
   date: z
@@ -63,8 +64,12 @@ export async function dailySocialPostResult(input: DailySocialPostInput) {
 
   const post = buildPost(day, variation, facts);
   const secret = process.env["SOCIAL_CARD_SECRET"];
-  const mediaUrl =
-    facts && ids && secret ? await cardUrl(SITE, secret, ids[0], ids[1], Math.floor(now.getTime() / 1000)) : null;
+  // Feature posts carry a screenshot of that feature; posts quoting live pair
+  // numbers carry the chart card drawn from the same candles.
+  const shot = post.topic === "live-pair" ? null : shotFor(post.topic, day, variation);
+  const card =
+    !shot && facts && ids && secret ? await cardUrl(SITE, secret, ids[0], ids[1], Math.floor(now.getTime() / 1000)) : null;
+  const mediaUrl = shot ? `${SITE}${shot}` : card;
   const chartUrl = ids && facts ? `${SITE}/app?a=${encodeURIComponent(ids[0])}&b=${encodeURIComponent(ids[1])}` : `${SITE}/app`;
 
   const text =
@@ -78,6 +83,7 @@ export async function dailySocialPostResult(input: DailySocialPostInput) {
       tweet: post.tweet,
       thread: post.thread,
       media_url: mediaUrl,
+      media_kind: shot ? "feature-screenshot" : card ? "chart-card" : null,
       chart_url: chartUrl,
       template: post.template,
       topic: post.topic,

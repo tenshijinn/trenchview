@@ -1,8 +1,8 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Menu, Moon, Search, Sun, X } from "lucide-react";
-import darkLogo from "@/assets/trenchorsview-dark-logo.png.asset.json";
-import lightLogo from "@/assets/trenchorsview-light-logo.png.asset.json";
+import darkLogo from "@/assets/tv-logo-dark.png.asset.json";
+import lightLogo from "@/assets/tv-logo-light.png.asset.json";
 import { DOCS } from "@/lib/docs-content";
 
 export const Route = createFileRoute("/docs")({ staticData: { sitemap: false }, component: DocsLayout });

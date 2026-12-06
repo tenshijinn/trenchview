@@ -1,22 +1,27 @@
 import type { ReactNode } from "react";
-import appFull from "@/assets/docs/app-full-v2.png.asset.json";
-import appLight from "@/assets/docs/app-light.png.asset.json";
-import appIndicators from "@/assets/docs/app-indicators.png.asset.json";
+import appFull from "@/assets/docs/app-full-v3.jpg.asset.json";
+import appLight from "@/assets/docs/app-light-v2.jpg.asset.json";
+import appIndicators from "@/assets/docs/app-indicators-v2.jpg.asset.json";
 import pricingShot from "@/assets/docs/pricing.png.asset.json";
-import toolbar from "@/assets/docs/toolbar-v2.png.asset.json";
-import headerControls from "@/assets/docs/header-controls.png.asset.json";
-import mobileShot from "@/assets/docs/mobile.png.asset.json";
-import mobileMore from "@/assets/docs/mobile-more.png.asset.json";
-import drawtools from "@/assets/docs/drawtools.png.asset.json";
-import cropTokens from "@/assets/docs/crop-tokenpicker.png.asset.json";
-import cropIndicators from "@/assets/docs/crop-indicators.png.asset.json";
-import cropTimeframes from "@/assets/docs/crop-timeframes.png.asset.json";
+import toolbar from "@/assets/docs/toolbar-v3.jpg.asset.json";
+import headerControls from "@/assets/docs/header-controls-v2.jpg.asset.json";
+import mobileShot from "@/assets/docs/mobile-v2.jpg.asset.json";
+import mobileMore from "@/assets/docs/mobile-more-v2.jpg.asset.json";
+import drawtools from "@/assets/docs/drawtools-v2.jpg.asset.json";
+import cropTokens from "@/assets/docs/crop-tokenpicker-v2.jpg.asset.json";
+import cropIndicators from "@/assets/docs/crop-indicators-v2.jpg.asset.json";
+import cropTimeframes from "@/assets/docs/crop-timeframes-v2.jpg.asset.json";
 import cropConnect from "@/assets/docs/crop-connectai.png.asset.json";
-import cropBacktest from "@/assets/docs/crop-backtest.png.asset.json";
-import shareCallPopup from "@/assets/docs/share-call-popup.png.asset.json";
-import addExistingPost from "@/assets/docs/add-existing-post.png.asset.json";
+import cropBacktest from "@/assets/docs/crop-backtest-v2.jpg.asset.json";
+import shareCallPopup from "@/assets/docs/share-call-popup-v2.jpg.asset.json";
+import addExistingPost from "@/assets/docs/add-existing-post-v2.jpg.asset.json";
 import communityPanel from "@/assets/docs/community-panel.png.asset.json";
 import chartCallPin from "@/assets/docs/chart-call-pin.png.asset.json";
+import toolbarTyrano from "@/assets/docs/toolbar-tyrano.jpg.asset.json";
+import mobilePair from "@/assets/docs/mobile-pair.jpg.asset.json";
+import swapCard from "@/assets/docs/swap-card.jpg.asset.json";
+import lpChart from "@/assets/docs/lp-chart.jpg.asset.json";
+import lpPicker from "@/assets/docs/lp-picker.jpg.asset.json";
 
 export type DocPage = {
   slug: string;
@@ -65,7 +70,7 @@ export const DOCS: DocPage[] = [
     body: <>
       <H id="what">What is TrenchView?</H>
       <P>TrenchView is a relative-strength charting platform for crypto. Instead of pricing a token in dollars, it charts <B>any token priced in any other token</B> — an A/B ratio — so you can see at a glance which of the two is stronger.</P>
-      <Shot src={appFull.url} alt="TrenchView chart page" caption="The chart page: the pair, its daily move and Post Your Call / Pin to Chart sit along the top of the chart." />
+      <Shot src={appFull.url} alt="TrenchView chart page" caption="The chart page: the pair, its move over the chart's timeframe and Post Your Call / Pin to Chart sit along the top of the chart." />
       <H id="why">Why ratio charts?</H>
       <P>When everything pumps or dumps together, a USD chart tells you little. The question traders actually ask is <em>"should I hold A or rotate into B?"</em>. A rising A/B line means A is outperforming B; a falling line means B is winning.</P>
       <UL items={["Skip comparing against fiat, stablecoins, ETH or SOL.", "Spot rotations early — when a ratio breaks trend, money is moving.", "Backtest indicator strategies directly on the ratio."]} />
@@ -87,6 +92,7 @@ export const DOCS: DocPage[] = [
       <H id="data">Market data</H>
       <P>Token discovery and rankings use <B>CoinGecko</B>, with additional <B>Hyperliquid spot, perpetual and HIP-3</B> markets available in the token pickers. For CoinGecko tokens, prices are checked in this order: <B>Binance → Hyperliquid spot → CoinGecko</B>. Exchange prices must match that exact token’s reference price. Hyperliquid instruments use their own market history: a HIP-3 stock perpetual is never merged with a tokenized stock or another deployer’s product. CoinMarketCap is no longer used.</P>
       <P>The small icons beside the chart tickers show the source of the loaded prices. Icons in search results show where the asset is listed; hover over an icon for its name. History is cached by source and timeframe, and ratio candles only cover dates when both assets have price data. Hyperliquid returns up to 5,000 recent candles; long timeframes depend on the instrument’s launch date.</P>
+      <P>In Tyrano mode, DEX pool figures and pool price history come from CoinGecko's on-chain (GeckoTerminal) data — see <a className="text-primary underline" href="/docs/tyrano-mode">Tyrano mode & LP charts</a>.</P>
       <UL items={["Rankings refresh every few minutes.", "Very new tokens may not have enough history for weekly or monthly views — you'll see a \"Not enough price history\" message."]} />
     </>,
   },
@@ -96,24 +102,26 @@ export const DOCS: DocPage[] = [
     headings: [{ id: "steps", text: "Steps" }, { id: "reading", text: "Reading the chart" }],
     body: <>
       <H id="steps">Steps</H>
-      <UL items={[<>Go to <a className="text-primary underline" href="/app">Launch Charts</a>.</>, "The top two 24h gainers load as Token A and Token B.", "Pick a different Token A or B from the toolbar below the chart.", "Change the timeframe (1D by default).", "Add indicators or run a backtest."]} />
-      <P>Theme and chart colours live at the top right: the <B>moon</B> button switches dark/light and the <B>chart</B> button cycles candle colours. When signed in, both sit at the top of your account menu.</P>
-      <Shot narrow src={headerControls.url} alt="Top right controls" caption="Connect AI, the moon (theme) and chart (colours) buttons, and Sign in." />
-      <Shot src={toolbar.url} alt="Chart toolbar" caption="The toolbar: Token A, switch assets, Token B, timeframe, Reset, Backtest and Indicators." />
+      <UL items={[<>Go to <a className="text-primary underline" href="/app">Launch Charts</a>.</>, "The top two 24h gainers load as Token A and Token B.", "Pick a different Token A or B from the toolbar below the chart (on phones, tap Pair).", "Change the timeframe (1D by default).", "Add indicators or run a backtest."]} />
+      <P>The whole chart page fits your screen — there is nothing to scroll. Panels such as the backtest open over the bottom and the chart makes room for them.</P>
+      <P>The top right holds the <B>Tyrano Trench</B> (dinosaur) switch and, once you are signed in, <B>Connect AI</B>. Theme and chart colours live there too: the <B>moon</B> button switches dark/light and the <B>chart</B> button cycles candle colours. When signed in, both sit at the top of your account menu.</P>
+      <Shot narrow src={headerControls.url} alt="Top right controls" caption="Signed out: Tyrano Trench, the moon (theme) and chart (colours) buttons, and Sign in. Connect AI appears after you sign in." />
+      <Shot src={toolbar.url} alt="Chart toolbar" caption="The toolbar: Token A, switch assets, Token B, timeframe, Reset, Backtest, Indicators and Add alert." />
       <H id="reading">Reading the chart</H>
-      <P>The line next to the pair name tells you in plain words who's winning over the last day (on phones it sits just above the chart). Up = Token A is stronger. Down = Token B is stronger.</P>
+      <P>The line next to the pair name tells you in plain words who's winning over the timeframe you have selected — for example <C>$SOL is up 0.37% vs $BTC over 1D</C>. On phones it is shortened to <C>▲ 0.37% vs $BTC</C> beside the large ratio. Up = Token A is stronger. Down = Token B is stronger.</P>
     </>,
   },
   {
     slug: "tokens-and-timeframes", section: "Using the chart", title: "Tokens & timeframes",
-    description: "Picking tokens, swapping the pair, timeframes and Reset.",
-    headings: [{ id: "pick", text: "Picking tokens" }, { id: "swap", text: "Swapping the pair" }, { id: "tf", text: "Timeframes" }, { id: "zoom", text: "Zoom & reset" }],
+    description: "Picking tokens, switching the pair, timeframes and Reset.",
+    headings: [{ id: "pick", text: "Picking tokens" }, { id: "swap", text: "Switching the pair" }, { id: "tf", text: "Timeframes" }, { id: "zoom", text: "Zoom & reset" }],
     body: <>
       <H id="pick">Picking tokens</H>
-      <P>Click Token A or Token B to open the list. Top 24h gainers appear first; type to search any token by name or ticker. Stablecoins and bridged tokens are hidden by default.</P>
-      <Shot narrow src={cropTokens.url} alt="Token picker" caption="Token list ranked by 24h gain. Free users can pick from the top 3." />
-      <H id="swap">Swapping the pair</H>
-      <P>The arrows button between Token A and Token B switches the two assets, so you see B priced in A instead.</P>
+      <P>Click Token A or Token B to open the list. Top 24h gainers appear first; type to search any token by name or ticker. Each row shows the token's <B>USD price</B>, <B>24h change</B> and <B>market cap</B> (on phones the rows are more compact). Stablecoins and bridged tokens are hidden by default.</P>
+      <Shot narrow src={cropTokens.url} alt="Token picker" caption="Token list ranked by 24h gain, with price, 24h change and market cap. Free users can pick from the top 3." />
+      <P>If a price provider removes a listing you have saved, the chart offers its replacement listing with one tap. A replacement is only offered when its price history matches the old listing — never just because the ticker is the same — and nothing changes until you confirm.</P>
+      <H id="swap">Switching the pair</H>
+      <P>The button with two opposite arrows, between Token A and Token B, switches the two assets, so you see B priced in A instead. To trade the pair, see <a className="text-primary underline" href="/docs/swap">Swap from the chart</a>.</P>
       <H id="tf">Timeframes</H>
       <P>Choose from 5m, 15m, 1H, 4H, 12H, 1D, 1W and 1M.</P>
       <Shot narrow src={cropTimeframes.url} alt="Timeframe menu" />
@@ -146,7 +154,7 @@ export const DOCS: DocPage[] = [
         ["ADX / DI (14)", "Pane", "Trend strength and direction."],
       ]} />
       <H id="usd-anchor">USD Anchor</H>
-      <P>Enable <B>USD Anchor</B> in Indicators (on mobile, open ⋯ first). The line tracks a basket initially split equally between Token A and Token B in USD, using the same underlying quotes and dates as the ratio candles. It starts at the first shared candle close: anchor = starting ratio × ((A USD / starting A USD + B USD / starting B USD) / 2).</P>
+      <P>Enable <B>USD Anchor</B> in Indicators. The line tracks a basket initially split equally between Token A and Token B in USD, using the same underlying quotes and dates as the ratio candles. It starts at the first shared candle close: anchor = starting ratio × ((A USD / starting A USD + B USD / starting B USD) / 2).</P>
       <P><B>Green</B> means the ratio has risen since that starting close and neither token has lost dollar value. <B>Red</B> means that condition is not met; it does not necessarily mean both tokens are falling. These colours override the selected candle palette while USD Anchor is enabled. The status shows each token's USD return, the combined basket return and whether both are gaining, losing or mixed.</P>
       <P>If BTC loses 5% and ETH loses 15%, BTC/ETH rises about 11.76% but the basket loses 10%: USD Anchor keeps the candles red. If BTC gains 15% and ETH gains 5%, the basket gains 10% and the ratio rises about 9.52%: the candles turn green, even if the ratio is below the anchor line. A ratio/anchor crossover alone cannot prove dollar profit.</P>
       <P>The basket holds fixed starting quantities; it is not continuously rebalanced. Changing the timeframe or available history resets the starting point; zooming does not. Returns are historical comparisons, not your personal trade PnL, and exclude fees. In a backtest, USD Anchor is also a rule: the strategy only holds Token A while the candle is green.</P>
@@ -158,7 +166,7 @@ export const DOCS: DocPage[] = [
     headings: [{ id: "draw", text: "Drawing tools" }, { id: "colours", text: "Chart colours" }, { id: "theme", text: "Dark & light mode" }],
     body: <>
       <H id="draw">Drawing tools</H>
-      <P>The left rail holds trend lines, horizontal lines, boxes, a measuring ruler, text and emoji notes. Below them: undo, clear all drawings and fit chart.</P>
+      <P>The left rail starts with the <B>cursor</B> (the mouse arrow) for moving around and selecting drawings, followed by trend lines, horizontal lines, boxes, a measuring ruler, text and emoji notes. Below them: undo, clear all drawings and fit chart. On phones the same tools open from the <B>Draw</B> button under the chart.</P>
       <Shot narrow src={drawtools.url} alt="Drawing tools" />
       <H id="colours">Chart colours</H>
       <P>Press the <B>chart</B> button at the top right (inside the account menu when signed in). Each press switches to the next palette: Classic, Trench, Ocean, Mono, Solar. Your choice is remembered.</P>
@@ -169,6 +177,60 @@ export const DOCS: DocPage[] = [
     </>,
   },
   {
+    slug: "swap", section: "Using the chart", title: "Swap from the chart",
+    description: "Drag-N-Swap: start a swap of the pair you are charting, with live quotes from each route.",
+    headings: [{ id: "when", text: "When Swap appears" }, { id: "card", text: "The swap card" }, { id: "routes", text: "Routes" }, { id: "wallet", text: "Your wallet" }],
+    body: <>
+      <H id="when">When Swap appears</H>
+      <P>A <B>Swap</B> button appears inside the chart when both tokens are verified Solana tokens — for example SOL and JUP. For any other pair the button is hidden.</P>
+      <H id="card">The swap card</H>
+      <P>Press <B>Swap</B> to open the card. Enter an amount under <B>You Pay</B>; <B>You Receive</B> shows a live estimate. Then either drag one coin onto the other (<B>Drag-N-Swap</B>) or switch to <B>Standard</B> and press <B>Start Swap</B>. Close the card with the ✕.</P>
+      <Shot src={swapCard.url} alt="Swap card on the chart" caption="The swap card: You Pay, You Receive, Swap via and Drag-N-Swap." />
+      <H id="routes">Routes</H>
+      <P>Under <B>Swap via</B> you can choose where the swap happens. Each estimate is that route's own live quote for the exact pair, not a number worked out from the chart.</P>
+      <Table head={["Route", "What happens"]} rows={[
+        ["Blink", "Opens the prepared swap for this pair and amount outside TrenchView. You review and approve it in your wallet."],
+        ["Jupiter", "Opens Jupiter with the pair selected. You connect your wallet there, enter the amount and confirm."],
+        ["Raydium", "Opens Raydium with the pair selected. You connect your wallet there, enter the amount and confirm."],
+      ]} />
+      <P>Left on <B>Auto · best rate</B>, the route with the highest estimate is picked for you. Tap a route to choose it yourself.</P>
+      <H id="wallet">Your wallet</H>
+      <Hint>TrenchView never connects to your wallet and never asks you to sign anything. Every swap is finished outside TrenchView, in your own wallet or on the DEX.</Hint>
+      <P>An estimate is not a guaranteed fill — the final amount is whatever your wallet or the DEX shows when you approve.</P>
+    </>,
+  },
+  {
+    slug: "tyrano-mode", section: "Using the chart", title: "Tyrano mode & LP charts",
+    description: "Switch on Tyrano Trench mode to chart one DEX liquidity pool against another.",
+    headings: [{ id: "on", text: "Turning it on" }, { id: "pools", text: "Picking pools" }, { id: "chart", text: "The LP chart" }, { id: "figures", text: "Pool figures" }, { id: "limits", text: "What it is not" }],
+    body: <>
+      <H id="on">Turning it on</H>
+      <P>Press the <B>dinosaur</B> button at the top of the chart page (labelled Tyrano Trench on wide screens). A <B>Tokens | LPs</B> switch appears beside the token pickers — on phones it sits at the top of the Pair card. <B>Tokens</B> works exactly as before; <B>LPs</B> swaps the two pickers for LP A and LP B. Your choice is remembered.</P>
+      <Shot src={toolbarTyrano.url} alt="Toolbar in Tyrano mode" caption="Tyrano mode on: the Tokens | LPs switch sits before the pickers." />
+      <H id="pools">Picking pools</H>
+      <P>Open <B>LP A</B> or <B>LP B</B> to see live DEX pools from all networks. Each row shows the pool, its DEX and network, 24h volume, fee APR and TVL.</P>
+      <Shot narrow src={lpPicker.url} alt="Pool picker" caption="Pools ordered by Trending, with Volume, TVL and Fee APR orders one tap away." />
+      <UL items={[
+        <>Order the list by <B>Trending</B>, <B>Volume</B>, <B>TVL</B> or <B>Fee APR</B>.</>,
+        "Members can search by pair, token or pool address.",
+        "Free users can chart the top 3 trending pools.",
+      ]} />
+      <H id="chart">The LP chart</H>
+      <P>The chart shows <B>pool A's price divided by pool B's price</B>, labelled <C>Pool price ratio</C>. Timeframes, indicators, drawing tools and backtesting all work on it the same way they do for tokens.</P>
+      <Shot src={lpChart.url} alt="LP chart" caption="Two pools charted against each other, with their figures above the chart." />
+      <H id="figures">Pool figures</H>
+      <P>A strip above the chart lists four figures for each pool. Hover over one for how it is worked out.</P>
+      <Table head={["Figure", "What it shows"]} rows={[
+        ["Vol / TVL", "24h trading volume divided by the pool's size. Higher means the pool's liquidity is being used more."],
+        ["Fee APR", "24h volume × the pool's fee × 365 ÷ TVL. It changes daily with volume, and shows — when the DEX does not publish the pool's fee rate."],
+        ["Volatility", "The typical daily move of the pool's own price."],
+        ["Range", "Where the latest price sits between the pool's recent low (0%) and high (100%)."],
+      ]} />
+      <H id="limits">What it is not</H>
+      <Hint tone="warn">LP charts show pool price only. They are not the return of an LP position: fees earned and impermanent loss are not included, and fee APR is a snapshot, not a promise. Backtests on LP charts test the pool price ratio, not a liquidity position.</Hint>
+    </>,
+  },
+  {
     slug: "watchlist", section: "Using the chart", title: "Watchlist",
     description: "Save pairs and check how they moved — members only.",
     headings: [{ id: "save", text: "Saving pairs" }, { id: "dock", text: "The watchlist panel" }],
@@ -176,7 +238,7 @@ export const DOCS: DocPage[] = [
       <H id="save">Saving pairs</H>
       <P>Click the ☆ star next to the pair name to save it. Members can save up to <B>50 pairs</B>.</P>
       <H id="dock">The watchlist panel</H>
-      <P>Open the Watchlist tab on the right edge of the chart. The tab you're on shows in purple; close the panel with the <B>✕</B>. Each row shows the pair and its 24h change; click a row to load it, or remove it with the delete button. The same panel has a <B>Community</B> tab — see <a className="text-primary underline" href="/docs/community-calls">Community calls</a>.</P>
+      <P>Open the Watchlist tab on the right edge of the chart (on phones: <B>More → Watchlist</B>). The tab you're on shows in purple; close the panel with the <B>✕</B>. Each row shows the pair and its 24h change; click a row to load it, or remove it with the delete button. The same panel has a <B>Community</B> tab — see <a className="text-primary underline" href="/docs/community-calls">Community calls</a>.</P>
       <Hint>The watchlist is a member feature.</Hint>
     </>,
   },
@@ -186,7 +248,7 @@ export const DOCS: DocPage[] = [
     headings: [{ id: "post", text: "Post your call" }, { id: "existing", text: "Add an existing post" }, { id: "pins", text: "Pins on the chart" }, { id: "feed", text: "The Community panel" }, { id: "rules", text: "How posts are matched" }],
     body: <>
       <H id="post">Post your call</H>
-      <P>Press <B>𝕏 Post Your Call</B> at the top right of the chart (below the chart on phones). The window opens like X's own composer with your text already written — <C>Watching $IRYS vs $ICNT on TrenchView.</C> — plus the chart link and a snapshot of the chart itself.</P>
+      <P>Press <B>𝕏 Post Your Call</B> at the top right of the chart (on phones: <B>More → Post your call</B>). The window opens like X's own composer with your text already written — <C>Watching $IRYS vs $ICNT on TrenchView.</C> — plus the chart link and a snapshot of the chart itself.</P>
       <Shot src={shareCallPopup.url} alt="Post Your Call window" caption="The Post Now tab: your text, the chart image and the Post Your Call button." />
       <UL items={[
         "Edit the text if you like — the small circle shows how close you are to 280 characters.",
@@ -203,7 +265,7 @@ export const DOCS: DocPage[] = [
       <Shot src={chartCallPin.url} alt="Pinned post on the chart" caption="An expanded call: the post text and +4.99% since it was made." />
       <P>The number tracks the pair on screen — Token A against Token B. Up is green, down is red. It's a record of the call, not a realised trade.</P>
       <H id="feed">The Community panel</H>
-      <P>Open the <B>Community</B> tab on the right edge of the chart, next to Watchlist. It lists every call members have added, across all pairs, newest first. Click any post to load that chart with the call in place.</P>
+      <P>Open the <B>Community</B> tab on the right edge of the chart, next to Watchlist (on phones: <B>More → Community</B>). It lists every call members have added, across all pairs, newest first. Click any post to load that chart with the call in place.</P>
       <Shot narrow src={communityPanel.url} alt="Community panel" caption="The Community tab: every call, its pair and the move since." />
       <UL items={[
         <><B>Show community</B> — on: everyone's pins appear on your chart; off: only your own.</>,
@@ -224,20 +286,24 @@ export const DOCS: DocPage[] = [
   {
     slug: "mobile", section: "Using the chart", title: "On your phone",
     description: "Where everything lives on the phone layout.",
-    headings: [{ id: "layout", text: "Layout" }, { id: "more", text: "The ⋯ menu" }, { id: "tools", text: "Drawing tools" }],
+    headings: [{ id: "layout", text: "Layout" }, { id: "dock", text: "The five buttons" }, { id: "more", text: "The More menu" }],
     body: <>
       <H id="layout">Layout</H>
-      <P>The logo, Connect AI and your menu share the top line, with the "up/down" line just below. The pair name, price and timeframe sit on one line inside the chart.</P>
-      <Shot narrow src={mobileShot.url} alt="Phone layout" caption="The chart on a phone." />
-      <UL items={[
-        "Below the chart: Post Your Call and Pin to Chart on the left, the watchlist star and Community icon on the right.",
-        "Bottom row: Token A, Token B, timeframe and the ⋯ button, all on one line.",
+      <P>The logo, the dinosaur (Tyrano Trench) switch and your menu share the top line. Inside the chart, the first line shows the pair with the watchlist star and a timeframe badge; the second shows the large ratio with <C>▲ / ▼ x% vs Token B</C>. The chart fills the rest of the screen — the page never scrolls.</P>
+      <Shot narrow src={mobileShot.url} alt="Phone layout" caption="The chart on a phone, with the five buttons along the bottom." />
+      <H id="dock">The five buttons</H>
+      <P>Everything else sits in five buttons under the chart. Tap one and a card slides up just above it; tap it again to close.</P>
+      <Table head={["Button", "What it opens"]} rows={[
+        ["Pair", "Token A, the switch-assets button and Token B. In Tyrano mode a Tokens | LPs switch sits at the top."],
+        ["Timeframe", "5m to 1M. The button itself shows the current timeframe."],
+        ["Indicators", "The indicator list. A small badge counts how many are on."],
+        ["Draw", "Cursor, trend line, horizontal line, rectangle, measure, text, sticker, undo, clear all and fit chart."],
+        ["More", "Sharing, backtest, alerts, watchlist and community — see below."],
       ]} />
-      <H id="more">The ⋯ menu</H>
-      <P>Tap <B>⋯</B> for <B>Invert pair</B>, <B>Reset</B>, <B>Backtest</B> and <B>Indicators</B>.</P>
-      <Shot narrow src={mobileMore.url} alt="More menu" caption="The ⋯ menu open." />
-      <H id="tools">Drawing tools</H>
-      <P>Drawing tools are tucked away on phones. Tap the small <B>›</B> arrow on the left of the chart to open them, and the arrow again to hide them.</P>
+      <Shot narrow src={mobilePair.url} alt="Pair card on a phone" caption="The Pair card in Tyrano mode, with the Tokens | LPs switch." />
+      <H id="more">The More menu</H>
+      <P>Tap <B>More</B> for <B>Post your call</B>, <B>Pin to chart</B>, <B>Backtest</B>, <B>Add alert</B>, <B>Watchlist</B>, <B>Community</B> and <B>Reset zoom</B>. <B>Connect AI</B> appears here once you are signed in.</P>
+      <Shot narrow src={mobileMore.url} alt="More menu" caption="The More menu open." />
     </>,
   },
   {
@@ -305,7 +371,7 @@ export const DOCS: DocPage[] = [
     body: <>
       <H id="what">What you can do</H>
       <P>Ask your AI assistant for today's top gainers, compare two tokens, check your membership, or create and remove alerts — all from a chat. This is a member feature.</P>
-      <Shot narrow src={cropConnect.url} alt="Connect AI popup" caption="Press Connect AI at the top of the chart page for setup steps." />
+      <Shot narrow src={cropConnect.url} alt="Connect AI popup" caption="Signed in, press Connect AI at the top of the chart page (on phones: More → Connect AI) for setup steps." />
       <H id="connect">Connecting</H>
       <P>Add TrenchView as a connector (remote MCP server) in your assistant's settings using this address — don't paste it into a chat message:</P>
       <Code>https://trenchview.app/mcp</Code>
@@ -327,7 +393,7 @@ export const DOCS: DocPage[] = [
     body: <>
       <H id="compare">Plans</H>
       <Table head={["", "Free", "Member — $15/month"]} rows={[
-        ["Tokens", "Top 3 gainers for A and B", "Every token"], ["Indicators, drawing, colours", "Yes", "Yes"],
+        ["Tokens", "Top 3 gainers for A and B", "Every token"], ["DEX pools (Tyrano mode LPs)", "Top 3 trending pools", "Every pool, with search"], ["Swap from the chart", "Yes", "Yes"], ["Indicators, drawing, colours", "Yes", "Yes"],
         ["Backtesting", "Yes", "Yes"], ["Watchlist", "—", "Up to 50 pairs"], ["Community calls & chart pins", "—", "Yes"], ["Email & Telegram alerts", "—", "Yes"], ["AI assistant connections", "—", "Yes"],
       ]} />
       <Shot src={pricingShot.url} alt="Pricing page" />
@@ -347,7 +413,11 @@ export const DOCS: DocPage[] = [
       <H id="faq">Questions</H>
       <P><B>Why can't I open some tokens?</B> Free users can chart the top 3 gainers. Become a member to unlock all tokens.</P>
       <P><B>A weekly chart says "Not enough price history".</B> The token is too new for that timeframe — try a shorter one.</P>
-      <P><B>I'm lost after zooming.</B> Press Reset (magnifying glass) in the toolbar, or in the ⋯ menu on phones.</P>
+      <P><B>I'm lost after zooming.</B> Press Reset (magnifying glass) in the toolbar, or More → Reset zoom on phones.</P>
+      <P><B>Why don't I see the Swap button?</B> It only appears when both tokens are verified Solana tokens. See <a className="text-primary underline" href="/docs/swap">Swap from the chart</a>.</P>
+      <P><B>Does TrenchView connect to my wallet?</B> No. Swaps open outside TrenchView and you approve them in your own wallet.</P>
+      <P><B>Is an LP chart my LP return?</B> No. It is the price of one pool against another; fees and impermanent loss are not included. See <a className="text-primary underline" href="/docs/tyrano-mode">Tyrano mode & LP charts</a>.</P>
+      <P><B>A saved pair says its listing was removed.</B> The price provider renamed or removed that asset. If a replacement with matching price history exists, the chart offers it with one tap.</P>
       <P><B>I didn't get an alert.</B> Use Send test on the Alerts page and check your spam folder or Telegram link.</P>
       <P><B>My post wasn't added to the chart.</B> The post must be public and available for embedding and you need to sign in with membership. No X account connection or developer credits are needed. See <a className="text-primary underline" href="/docs/community-calls">Community calls</a>.</P>
       <P><B>Can free users see community calls?</B> They can browse the chart, but adding posts and the community feed need a membership.</P>

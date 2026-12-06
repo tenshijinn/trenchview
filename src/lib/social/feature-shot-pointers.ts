@@ -58,69 +58,77 @@ import s55 from "@/assets/social/ema-03.jpg.asset.json";
 import s56 from "@/assets/social/fib-01.jpg.asset.json";
 import s57 from "@/assets/social/fib-02.jpg.asset.json";
 import s58 from "@/assets/social/fib-03.jpg.asset.json";
-import s59 from "@/assets/social/macd-01.jpg.asset.json";
-import s60 from "@/assets/social/macd-02.jpg.asset.json";
-import s61 from "@/assets/social/macd-03.jpg.asset.json";
-import s62 from "@/assets/social/markets-01.jpg.asset.json";
-import s63 from "@/assets/social/markets-02.jpg.asset.json";
-import s64 from "@/assets/social/markets-03.jpg.asset.json";
-import s65 from "@/assets/social/markets-05.jpg.asset.json";
-import s66 from "@/assets/social/markets-07.jpg.asset.json";
-import s67 from "@/assets/social/markets-09.jpg.asset.json";
-import s68 from "@/assets/social/mobile-01.jpg.asset.json";
-import s69 from "@/assets/social/mobile-02.jpg.asset.json";
-import s70 from "@/assets/social/mobile-03.jpg.asset.json";
-import s71 from "@/assets/social/mobile-04.jpg.asset.json";
-import s72 from "@/assets/social/mobile-05.jpg.asset.json";
-import s73 from "@/assets/social/mobile-06.jpg.asset.json";
-import s74 from "@/assets/social/ratio-charts-01.jpg.asset.json";
-import s75 from "@/assets/social/ratio-charts-02.jpg.asset.json";
-import s76 from "@/assets/social/ratio-charts-03.jpg.asset.json";
-import s77 from "@/assets/social/ratio-charts-04.jpg.asset.json";
-import s78 from "@/assets/social/ratio-charts-05.jpg.asset.json";
-import s79 from "@/assets/social/ratio-charts-06.jpg.asset.json";
-import s80 from "@/assets/social/ratio-charts-07.jpg.asset.json";
-import s81 from "@/assets/social/ratio-charts-08.jpg.asset.json";
-import s82 from "@/assets/social/rsi-01.jpg.asset.json";
-import s83 from "@/assets/social/rsi-02.jpg.asset.json";
-import s84 from "@/assets/social/rsi-03.jpg.asset.json";
-import s85 from "@/assets/social/share-chart-01.jpg.asset.json";
-import s86 from "@/assets/social/share-chart-02.jpg.asset.json";
-import s87 from "@/assets/social/share-chart-03.jpg.asset.json";
-import s88 from "@/assets/social/share-chart-04.jpg.asset.json";
-import s89 from "@/assets/social/sma-01.jpg.asset.json";
-import s90 from "@/assets/social/sma-02.jpg.asset.json";
-import s91 from "@/assets/social/sma-03.jpg.asset.json";
-import s92 from "@/assets/social/sr-01.jpg.asset.json";
-import s93 from "@/assets/social/sr-02.jpg.asset.json";
-import s94 from "@/assets/social/sr-03.jpg.asset.json";
-import s95 from "@/assets/social/supertrend-01.jpg.asset.json";
-import s96 from "@/assets/social/supertrend-02.jpg.asset.json";
-import s97 from "@/assets/social/supertrend-03.jpg.asset.json";
-import s98 from "@/assets/social/timeframes-01.jpg.asset.json";
-import s99 from "@/assets/social/timeframes-02.jpg.asset.json";
-import s100 from "@/assets/social/timeframes-03.jpg.asset.json";
-import s101 from "@/assets/social/timeframes-04.jpg.asset.json";
-import s102 from "@/assets/social/timeframes-05.jpg.asset.json";
-import s103 from "@/assets/social/timeframes-06.jpg.asset.json";
-import s104 from "@/assets/social/top-gainers-01.jpg.asset.json";
-import s105 from "@/assets/social/top-gainers-02.jpg.asset.json";
-import s106 from "@/assets/social/top-gainers-03.jpg.asset.json";
-import s107 from "@/assets/social/top-gainers-04.jpg.asset.json";
-import s108 from "@/assets/social/top-gainers-05.jpg.asset.json";
-import s109 from "@/assets/social/trailing-stop-01.jpg.asset.json";
-import s110 from "@/assets/social/trailing-stop-02.jpg.asset.json";
-import s111 from "@/assets/social/trailing-stop-03.jpg.asset.json";
-import s112 from "@/assets/social/trailing-stop-04.jpg.asset.json";
-import s113 from "@/assets/social/trailing-stop-05.jpg.asset.json";
-import s114 from "@/assets/social/trailing-stop-06.jpg.asset.json";
-import s115 from "@/assets/social/vwap-01.jpg.asset.json";
-import s116 from "@/assets/social/vwap-02.jpg.asset.json";
-import s117 from "@/assets/social/vwap-03.jpg.asset.json";
-import s118 from "@/assets/social/watchlist-01.jpg.asset.json";
-import s119 from "@/assets/social/watchlist-02.jpg.asset.json";
-import s120 from "@/assets/social/watchlist-03.jpg.asset.json";
-import s121 from "@/assets/social/watchlist-04.jpg.asset.json";
+import s59 from "@/assets/social/lp-charts-01.jpg.asset.json";
+import s60 from "@/assets/social/lp-charts-02.jpg.asset.json";
+import s61 from "@/assets/social/lp-charts-03.jpg.asset.json";
+import s62 from "@/assets/social/lp-charts-04.jpg.asset.json";
+import s63 from "@/assets/social/lp-charts-05.jpg.asset.json";
+import s64 from "@/assets/social/lp-charts-06.jpg.asset.json";
+import s65 from "@/assets/social/lp-charts-07.jpg.asset.json";
+import s66 from "@/assets/social/macd-01.jpg.asset.json";
+import s67 from "@/assets/social/macd-02.jpg.asset.json";
+import s68 from "@/assets/social/macd-03.jpg.asset.json";
+import s69 from "@/assets/social/markets-01.jpg.asset.json";
+import s70 from "@/assets/social/markets-02.jpg.asset.json";
+import s71 from "@/assets/social/markets-03.jpg.asset.json";
+import s72 from "@/assets/social/markets-04.jpg.asset.json";
+import s73 from "@/assets/social/markets-05.jpg.asset.json";
+import s74 from "@/assets/social/markets-06.jpg.asset.json";
+import s75 from "@/assets/social/mobile-01.jpg.asset.json";
+import s76 from "@/assets/social/mobile-02.jpg.asset.json";
+import s77 from "@/assets/social/mobile-03.jpg.asset.json";
+import s78 from "@/assets/social/mobile-04.jpg.asset.json";
+import s79 from "@/assets/social/mobile-05.jpg.asset.json";
+import s80 from "@/assets/social/mobile-06.jpg.asset.json";
+import s81 from "@/assets/social/mobile-07.jpg.asset.json";
+import s82 from "@/assets/social/ratio-charts-01.jpg.asset.json";
+import s83 from "@/assets/social/ratio-charts-02.jpg.asset.json";
+import s84 from "@/assets/social/ratio-charts-03.jpg.asset.json";
+import s85 from "@/assets/social/ratio-charts-04.jpg.asset.json";
+import s86 from "@/assets/social/ratio-charts-05.jpg.asset.json";
+import s87 from "@/assets/social/ratio-charts-06.jpg.asset.json";
+import s88 from "@/assets/social/ratio-charts-07.jpg.asset.json";
+import s89 from "@/assets/social/ratio-charts-08.jpg.asset.json";
+import s90 from "@/assets/social/rsi-01.jpg.asset.json";
+import s91 from "@/assets/social/rsi-02.jpg.asset.json";
+import s92 from "@/assets/social/rsi-03.jpg.asset.json";
+import s93 from "@/assets/social/share-chart-01.jpg.asset.json";
+import s94 from "@/assets/social/share-chart-02.jpg.asset.json";
+import s95 from "@/assets/social/share-chart-03.jpg.asset.json";
+import s96 from "@/assets/social/share-chart-04.jpg.asset.json";
+import s97 from "@/assets/social/sma-01.jpg.asset.json";
+import s98 from "@/assets/social/sma-02.jpg.asset.json";
+import s99 from "@/assets/social/sma-03.jpg.asset.json";
+import s100 from "@/assets/social/sr-01.jpg.asset.json";
+import s101 from "@/assets/social/sr-02.jpg.asset.json";
+import s102 from "@/assets/social/sr-03.jpg.asset.json";
+import s103 from "@/assets/social/supertrend-01.jpg.asset.json";
+import s104 from "@/assets/social/supertrend-02.jpg.asset.json";
+import s105 from "@/assets/social/supertrend-03.jpg.asset.json";
+import s106 from "@/assets/social/timeframes-01.jpg.asset.json";
+import s107 from "@/assets/social/timeframes-02.jpg.asset.json";
+import s108 from "@/assets/social/timeframes-03.jpg.asset.json";
+import s109 from "@/assets/social/timeframes-04.jpg.asset.json";
+import s110 from "@/assets/social/timeframes-05.jpg.asset.json";
+import s111 from "@/assets/social/timeframes-06.jpg.asset.json";
+import s112 from "@/assets/social/top-gainers-01.jpg.asset.json";
+import s113 from "@/assets/social/top-gainers-02.jpg.asset.json";
+import s114 from "@/assets/social/top-gainers-03.jpg.asset.json";
+import s115 from "@/assets/social/top-gainers-04.jpg.asset.json";
+import s116 from "@/assets/social/top-gainers-05.jpg.asset.json";
+import s117 from "@/assets/social/trailing-stop-01.jpg.asset.json";
+import s118 from "@/assets/social/trailing-stop-02.jpg.asset.json";
+import s119 from "@/assets/social/trailing-stop-03.jpg.asset.json";
+import s120 from "@/assets/social/trailing-stop-04.jpg.asset.json";
+import s121 from "@/assets/social/trailing-stop-05.jpg.asset.json";
+import s122 from "@/assets/social/trailing-stop-06.jpg.asset.json";
+import s123 from "@/assets/social/vwap-01.jpg.asset.json";
+import s124 from "@/assets/social/vwap-02.jpg.asset.json";
+import s125 from "@/assets/social/vwap-03.jpg.asset.json";
+import s126 from "@/assets/social/watchlist-01.jpg.asset.json";
+import s127 from "@/assets/social/watchlist-02.jpg.asset.json";
+import s128 from "@/assets/social/watchlist-03.jpg.asset.json";
+import s129 from "@/assets/social/watchlist-04.jpg.asset.json";
 
 /** [pointer file name, served path] for every feature screenshot. */
 export const SHOT_POINTERS: [string, string][] = [
@@ -183,67 +191,75 @@ export const SHOT_POINTERS: [string, string][] = [
   ["fib-01.jpg.asset.json", s56.url],
   ["fib-02.jpg.asset.json", s57.url],
   ["fib-03.jpg.asset.json", s58.url],
-  ["macd-01.jpg.asset.json", s59.url],
-  ["macd-02.jpg.asset.json", s60.url],
-  ["macd-03.jpg.asset.json", s61.url],
-  ["markets-01.jpg.asset.json", s62.url],
-  ["markets-02.jpg.asset.json", s63.url],
-  ["markets-03.jpg.asset.json", s64.url],
-  ["markets-05.jpg.asset.json", s65.url],
-  ["markets-07.jpg.asset.json", s66.url],
-  ["markets-09.jpg.asset.json", s67.url],
-  ["mobile-01.jpg.asset.json", s68.url],
-  ["mobile-02.jpg.asset.json", s69.url],
-  ["mobile-03.jpg.asset.json", s70.url],
-  ["mobile-04.jpg.asset.json", s71.url],
-  ["mobile-05.jpg.asset.json", s72.url],
-  ["mobile-06.jpg.asset.json", s73.url],
-  ["ratio-charts-01.jpg.asset.json", s74.url],
-  ["ratio-charts-02.jpg.asset.json", s75.url],
-  ["ratio-charts-03.jpg.asset.json", s76.url],
-  ["ratio-charts-04.jpg.asset.json", s77.url],
-  ["ratio-charts-05.jpg.asset.json", s78.url],
-  ["ratio-charts-06.jpg.asset.json", s79.url],
-  ["ratio-charts-07.jpg.asset.json", s80.url],
-  ["ratio-charts-08.jpg.asset.json", s81.url],
-  ["rsi-01.jpg.asset.json", s82.url],
-  ["rsi-02.jpg.asset.json", s83.url],
-  ["rsi-03.jpg.asset.json", s84.url],
-  ["share-chart-01.jpg.asset.json", s85.url],
-  ["share-chart-02.jpg.asset.json", s86.url],
-  ["share-chart-03.jpg.asset.json", s87.url],
-  ["share-chart-04.jpg.asset.json", s88.url],
-  ["sma-01.jpg.asset.json", s89.url],
-  ["sma-02.jpg.asset.json", s90.url],
-  ["sma-03.jpg.asset.json", s91.url],
-  ["sr-01.jpg.asset.json", s92.url],
-  ["sr-02.jpg.asset.json", s93.url],
-  ["sr-03.jpg.asset.json", s94.url],
-  ["supertrend-01.jpg.asset.json", s95.url],
-  ["supertrend-02.jpg.asset.json", s96.url],
-  ["supertrend-03.jpg.asset.json", s97.url],
-  ["timeframes-01.jpg.asset.json", s98.url],
-  ["timeframes-02.jpg.asset.json", s99.url],
-  ["timeframes-03.jpg.asset.json", s100.url],
-  ["timeframes-04.jpg.asset.json", s101.url],
-  ["timeframes-05.jpg.asset.json", s102.url],
-  ["timeframes-06.jpg.asset.json", s103.url],
-  ["top-gainers-01.jpg.asset.json", s104.url],
-  ["top-gainers-02.jpg.asset.json", s105.url],
-  ["top-gainers-03.jpg.asset.json", s106.url],
-  ["top-gainers-04.jpg.asset.json", s107.url],
-  ["top-gainers-05.jpg.asset.json", s108.url],
-  ["trailing-stop-01.jpg.asset.json", s109.url],
-  ["trailing-stop-02.jpg.asset.json", s110.url],
-  ["trailing-stop-03.jpg.asset.json", s111.url],
-  ["trailing-stop-04.jpg.asset.json", s112.url],
-  ["trailing-stop-05.jpg.asset.json", s113.url],
-  ["trailing-stop-06.jpg.asset.json", s114.url],
-  ["vwap-01.jpg.asset.json", s115.url],
-  ["vwap-02.jpg.asset.json", s116.url],
-  ["vwap-03.jpg.asset.json", s117.url],
-  ["watchlist-01.jpg.asset.json", s118.url],
-  ["watchlist-02.jpg.asset.json", s119.url],
-  ["watchlist-03.jpg.asset.json", s120.url],
-  ["watchlist-04.jpg.asset.json", s121.url],
+  ["lp-charts-01.jpg.asset.json", s59.url],
+  ["lp-charts-02.jpg.asset.json", s60.url],
+  ["lp-charts-03.jpg.asset.json", s61.url],
+  ["lp-charts-04.jpg.asset.json", s62.url],
+  ["lp-charts-05.jpg.asset.json", s63.url],
+  ["lp-charts-06.jpg.asset.json", s64.url],
+  ["lp-charts-07.jpg.asset.json", s65.url],
+  ["macd-01.jpg.asset.json", s66.url],
+  ["macd-02.jpg.asset.json", s67.url],
+  ["macd-03.jpg.asset.json", s68.url],
+  ["markets-01.jpg.asset.json", s69.url],
+  ["markets-02.jpg.asset.json", s70.url],
+  ["markets-03.jpg.asset.json", s71.url],
+  ["markets-04.jpg.asset.json", s72.url],
+  ["markets-05.jpg.asset.json", s73.url],
+  ["markets-06.jpg.asset.json", s74.url],
+  ["mobile-01.jpg.asset.json", s75.url],
+  ["mobile-02.jpg.asset.json", s76.url],
+  ["mobile-03.jpg.asset.json", s77.url],
+  ["mobile-04.jpg.asset.json", s78.url],
+  ["mobile-05.jpg.asset.json", s79.url],
+  ["mobile-06.jpg.asset.json", s80.url],
+  ["mobile-07.jpg.asset.json", s81.url],
+  ["ratio-charts-01.jpg.asset.json", s82.url],
+  ["ratio-charts-02.jpg.asset.json", s83.url],
+  ["ratio-charts-03.jpg.asset.json", s84.url],
+  ["ratio-charts-04.jpg.asset.json", s85.url],
+  ["ratio-charts-05.jpg.asset.json", s86.url],
+  ["ratio-charts-06.jpg.asset.json", s87.url],
+  ["ratio-charts-07.jpg.asset.json", s88.url],
+  ["ratio-charts-08.jpg.asset.json", s89.url],
+  ["rsi-01.jpg.asset.json", s90.url],
+  ["rsi-02.jpg.asset.json", s91.url],
+  ["rsi-03.jpg.asset.json", s92.url],
+  ["share-chart-01.jpg.asset.json", s93.url],
+  ["share-chart-02.jpg.asset.json", s94.url],
+  ["share-chart-03.jpg.asset.json", s95.url],
+  ["share-chart-04.jpg.asset.json", s96.url],
+  ["sma-01.jpg.asset.json", s97.url],
+  ["sma-02.jpg.asset.json", s98.url],
+  ["sma-03.jpg.asset.json", s99.url],
+  ["sr-01.jpg.asset.json", s100.url],
+  ["sr-02.jpg.asset.json", s101.url],
+  ["sr-03.jpg.asset.json", s102.url],
+  ["supertrend-01.jpg.asset.json", s103.url],
+  ["supertrend-02.jpg.asset.json", s104.url],
+  ["supertrend-03.jpg.asset.json", s105.url],
+  ["timeframes-01.jpg.asset.json", s106.url],
+  ["timeframes-02.jpg.asset.json", s107.url],
+  ["timeframes-03.jpg.asset.json", s108.url],
+  ["timeframes-04.jpg.asset.json", s109.url],
+  ["timeframes-05.jpg.asset.json", s110.url],
+  ["timeframes-06.jpg.asset.json", s111.url],
+  ["top-gainers-01.jpg.asset.json", s112.url],
+  ["top-gainers-02.jpg.asset.json", s113.url],
+  ["top-gainers-03.jpg.asset.json", s114.url],
+  ["top-gainers-04.jpg.asset.json", s115.url],
+  ["top-gainers-05.jpg.asset.json", s116.url],
+  ["trailing-stop-01.jpg.asset.json", s117.url],
+  ["trailing-stop-02.jpg.asset.json", s118.url],
+  ["trailing-stop-03.jpg.asset.json", s119.url],
+  ["trailing-stop-04.jpg.asset.json", s120.url],
+  ["trailing-stop-05.jpg.asset.json", s121.url],
+  ["trailing-stop-06.jpg.asset.json", s122.url],
+  ["vwap-01.jpg.asset.json", s123.url],
+  ["vwap-02.jpg.asset.json", s124.url],
+  ["vwap-03.jpg.asset.json", s125.url],
+  ["watchlist-01.jpg.asset.json", s126.url],
+  ["watchlist-02.jpg.asset.json", s127.url],
+  ["watchlist-03.jpg.asset.json", s128.url],
+  ["watchlist-04.jpg.asset.json", s129.url],
 ];

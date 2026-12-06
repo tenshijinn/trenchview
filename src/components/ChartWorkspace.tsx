@@ -1527,10 +1527,10 @@ export function ChartWorkspace({
         <div className="px-3 pb-1 pt-2 sm:hidden">
           <div className="flex items-center gap-1.5 text-[15px] font-bold">
             <span className="flex min-w-0 items-center gap-1.5">
-              {tokenA?.image ? <img src={tokenA.image} alt="" className="h-[18px] w-[18px] shrink-0 rounded-full" /> : null}
+              {tokenA?.image ? <img src={tokenA.image} alt="" data-snapshot-exclude="true" className="h-[18px] w-[18px] shrink-0 rounded-full" /> : null}
               <span className="truncate">{tokenA ? tag(tokenA.symbol) : lpMode ? "LP A" : "$Token A"}</span><MarketSourceIcon source={priceSources.a} />
               <span className="font-normal text-muted-foreground">{lpMode ? "vs" : "/"}</span>
-              {tokenB?.image ? <img src={tokenB.image} alt="" className="h-[18px] w-[18px] shrink-0 rounded-full" /> : null}
+              {tokenB?.image ? <img src={tokenB.image} alt="" data-snapshot-exclude="true" className="h-[18px] w-[18px] shrink-0 rounded-full" /> : null}
               <span className="truncate">{tokenB ? tag(tokenB.symbol) : lpMode ? "LP B" : "$Token B"}</span><MarketSourceIcon source={priceSources.b} />
             </span>
             <button

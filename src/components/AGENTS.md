@@ -1,1 +1,2 @@
 - On phones the chart toolbar becomes a five-tile dock with floating sheets, driven by `sheet` state in ChartWorkspace; the Pair sheet restyles the single desktop picker group with `max-sm:` classes (`sm:contents`) instead of mounting second pickers, so picker state is never duplicated. Sheets must not use transforms or backdrop filters, because picker popovers inside them are `fixed` on phones.
+- Remote token icons inside the chart snapshot area carry `data-snapshot-exclude`, because CoinGecko images have no CORS headers and one of them makes the share-image capture fail.

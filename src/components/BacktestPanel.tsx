@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { X } from "lucide-react";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
 import type { Candle } from "@/lib/indicators";
 import {
   isSignalKey,
@@ -83,6 +83,7 @@ function Toggle({ label, value, onChange, title }: { label: string; value: boole
 
 export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, onClose, stopLoss, onStopLossChange }: Props) {
   const [tab, setTab] = useState<"results" | "trades" | "combos">("results");
+  const [collapsed, setCollapsed] = useState(false);
   const keys = useMemo(() => active.filter(isSignalKey), [active]);
   const result = useMemo(() => runBacktest(candles, keys, stopLoss), [candles, keys, stopLoss]);
   const combos = useMemo(
@@ -108,7 +109,17 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
   ];
 
   return (
-    <div className="panel-frame flex max-h-[46vh] flex-col overflow-hidden">
+    <div className="panel-frame flex max-h-[46dvh] min-h-6 shrink flex-col overflow-hidden max-sm:max-h-[40dvh]">
+      <button
+        onClick={() => setCollapsed((c) => !c)}
+        aria-expanded={!collapsed}
+        aria-label={collapsed ? "Expand backtest" : "Collapse backtest"}
+        title={collapsed ? "Expand backtest" : "Collapse backtest"}
+        className="flex h-6 w-full shrink-0 items-center justify-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-panel hover:text-foreground"
+      >
+        {collapsed ? <>Backtest <ChevronUp className="h-4 w-4" /></> : <ChevronDown className="h-4 w-4" />}
+      </button>
+      {collapsed ? null : <>
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
         <span className="pr-1 text-sm font-bold">Backtest</span>
         {(["results", "trades", "combos"] as const).map((t) => (
@@ -251,6 +262,7 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
           ) : null}
         </div>
       )}
+      </>}
     </div>
   );
 }

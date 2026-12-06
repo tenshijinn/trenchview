@@ -99,7 +99,7 @@ export const DOCS: DocPage[] = [
       <UL items={[<>Go to <a className="text-primary underline" href="/app">Launch Charts</a>.</>, "The top two 24h gainers load as Token A and Token B.", "Pick a different Token A or B from the toolbar below the chart.", "Change the timeframe (1D by default).", "Add indicators or run a backtest."]} />
       <P>Theme and chart colours live at the top right: the <B>moon</B> button switches dark/light and the <B>chart</B> button cycles candle colours. When signed in, both sit at the top of your account menu.</P>
       <Shot narrow src={headerControls.url} alt="Top right controls" caption="Connect AI, the moon (theme) and chart (colours) buttons, and Sign in." />
-      <Shot src={toolbar.url} alt="Chart toolbar" caption="The toolbar: Token A, Token B, invert pair, timeframe, Reset, Backtest and Indicators." />
+      <Shot src={toolbar.url} alt="Chart toolbar" caption="The toolbar: Token A, switch assets, Token B, timeframe, Reset, Backtest and Indicators." />
       <H id="reading">Reading the chart</H>
       <P>The line next to the pair name tells you in plain words who's winning over the last day (on phones it sits just above the chart). Up = Token A is stronger. Down = Token B is stronger.</P>
     </>,
@@ -113,7 +113,7 @@ export const DOCS: DocPage[] = [
       <P>Click Token A or Token B to open the list. Top 24h gainers appear first; type to search any token by name or ticker. Stablecoins and bridged tokens are hidden by default.</P>
       <Shot narrow src={cropTokens.url} alt="Token picker" caption="Token list ranked by 24h gain. Free users can pick from the top 3." />
       <H id="swap">Swapping the pair</H>
-      <P>The arrows button next to Token B flips the pair, so you see B priced in A instead.</P>
+      <P>The arrows button between Token A and Token B switches the two assets, so you see B priced in A instead.</P>
       <H id="tf">Timeframes</H>
       <P>Choose from 5m, 15m, 1H, 4H, 12H, 1D, 1W and 1M.</P>
       <Shot narrow src={cropTimeframes.url} alt="Timeframe menu" />
@@ -246,7 +246,7 @@ export const DOCS: DocPage[] = [
     headings: [{ id: "run", text: "Running a backtest" }, { id: "rules", text: "Strategy rules" }, { id: "results", text: "Reading results" }, { id: "rank", text: "Rank Combos" }],
     body: <>
       <H id="run">Running a backtest</H>
-      <P>Tick at least one signal indicator, then press <B>Backtest</B>. Results open right under the toolbar, and buy/sell markers appear on the chart. A pulsing <B>See Backtest</B> button next to the chart title jumps you to the results.</P>
+      <P>Tick at least one signal indicator, then press <B>Backtest</B>. Results slide up from the bottom of the screen, and buy/sell markers appear on the chart. Use the down arrow at the top of the results to tuck them away, and the up arrow to bring them back.</P>
       <Shot src={cropBacktest.url} alt="Backtest results" caption="Results tab: strategy return vs buy & hold, win rate, trades, drawdown and equity curve." />
       <H id="rules">Strategy rules</H>
       <P>All strategies are long-only (you either hold Token A or stay in Token B). Entries and exits happen at the next candle's open. When you tick several indicators, all of them must agree to be in a trade.</P>

@@ -1,4 +1,5 @@
 # Community chart calls
+- [x] Lock the chart page to the screen with no page scrolling; backtest card opens upwards with a centre collapse arrow, flashing See Backtest removed, mouse-arrow cursor icon, and switch-assets button between the two tokens. Verified signed-out at 1382x837, 393x760 and 320x620: no scroll with backtest closed, open and collapsed.
 - [x] Remove unrelated market-pair facts from feature posts while preserving chart facts; 29 targeted tests pass. Republish for future live preparations; already published tweets remain unchanged.
 - [x] Provide /social-screenshots with all 122 images across 25 features, search and full-size viewing; verified as owner on desktop/mobile, signed-out denial, and clean browser/page checks. Live URL requires republishing.
 - [x] Secure private social preparations; database checks deny visitor/member reads, real owner retrieval and image download succeed, and 15 tests pass. Selected post finding cleared; Community's asset-ID false alarm dismissed without changing sharing. Republish to restore live Hermes pulls.

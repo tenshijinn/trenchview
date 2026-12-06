@@ -90,7 +90,7 @@ export function TokenPicker({
           <span className="max-w-24 truncate max-sm:max-w-14">{token ? token.symbol : label}</span>
           <MarketSourceIcon source={priceSource ?? token?.source ?? null} listing={!priceSource} />
         </span>
-        <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+        <ChevronDown className="h-3.5 w-3.5 text-muted-foreground max-sm:hidden" />
       </Button>
 
       <Popover open={open} onClose={() => setOpen(false)}>

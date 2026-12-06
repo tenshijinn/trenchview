@@ -4,11 +4,11 @@ import { useNavigate } from "@tanstack/react-router";
 import {
   Check,
   ChevronDown,
-  Crosshair,
+  MousePointer2,
   Eraser,
   Maximize2,
   Minus,
-  MoveDiagonal,
+  ArrowLeftRight,
   Ruler,
   Smile,
   Square,
@@ -18,7 +18,6 @@ import {
   FlaskConical,
   Search,
   Star,
-  ArrowDown,
   Ellipsis,
   ChevronLeft,
   ChevronRight,
@@ -109,7 +108,7 @@ const INDICATORS = [
 ] as const;
 
 const TOOLS = [
-  { k: "cursor", label: "Cursor", Icon: Crosshair },
+  { k: "cursor", label: "Cursor", Icon: MousePointer2 },
   { k: "trend", label: "Trend line", Icon: TrendingUp },
   { k: "hline", label: "Horizontal line", Icon: Minus },
   { k: "rect", label: "Rectangle", Icon: Square },
@@ -222,7 +221,6 @@ export function ChartWorkspace({
   const [backtestOpen, setBacktestOpen] = useState(false);
   const [alertOpen, setAlertOpen] = useState(false);
   const [stopLoss, setStopLoss] = useState(false);
-  const backtestRef = useRef<HTMLDivElement>(null);
   const resetZoom = () => {
     const c = chartRef.current;
     if (!c) return;
@@ -934,7 +932,14 @@ export function ChartWorkspace({
   useEffect(() => {
     const onResize = () => redraw();
     window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    // The page is locked to the screen, so panels opening below resize the pane without a window resize.
+    const pane = mainRef.current;
+    const observer = pane && typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
+    if (pane && observer) observer.observe(pane);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      observer?.disconnect();
+    };
   }, [redraw]);
 
   /* ---------- drawing persistence (per pair, this browser) ---------- */
@@ -1364,7 +1369,7 @@ export function ChartWorkspace({
           </>
   );
   return (
-    <div className="flex min-h-screen flex-col gap-3 p-3 sm:p-4">
+    <div className="flex h-dvh flex-col gap-3 overflow-hidden p-3 max-sm:gap-2 sm:p-4">
       <header className="flex flex-wrap items-center justify-between gap-2 px-1 sm:gap-3 sm:px-2">
         <a href="/" className="shrink-0" aria-label="TrenchView home">
           <img
@@ -1398,7 +1403,7 @@ export function ChartWorkspace({
         </div>
       </header>
 
-      <div ref={snapshotRef} className="panel-frame relative flex min-h-[62vh] flex-1 flex-col overflow-hidden">
+      <div ref={snapshotRef} className="panel-frame relative flex min-h-[220px] flex-1 flex-col overflow-hidden">
         <div className="flex items-center justify-between gap-3 px-5 pb-1.5 pt-3.5 max-sm:gap-2 max-sm:px-3 max-sm:pt-2.5">
           <div className="flex min-w-0 items-center gap-2 text-lg font-bold max-sm:gap-1.5 max-sm:text-sm">
             <span className="flex min-w-0 items-center gap-1.5">
@@ -1446,7 +1451,7 @@ export function ChartWorkspace({
             </> : <span className="text-muted-foreground">Aligned USD history unavailable</span>}
           </div>
         ) : null}
-        <div className="relative flex min-h-0 flex-1 max-sm:flex-wrap">
+        <div className="relative flex min-h-0 flex-1 max-sm:flex-col">
           {!toolsOpen ? (
             <button data-snapshot-exclude="true" onClick={() => setToolsOpen(true)} aria-label="Show drawing tools" title="Show drawing tools"
               className="absolute left-0 top-3 z-30 flex h-9 w-5 items-center justify-center rounded-r-lg border border-l-0 border-border bg-panel text-muted-foreground shadow sm:hidden">
@@ -1502,7 +1507,7 @@ export function ChartWorkspace({
             </button>
           </div>
 
-          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col max-sm:min-h-[400px] max-sm:basis-full" onPointerDownCapture={onAreaPointerDown} onPointerMove={onAreaHover} onDoubleClick={onAreaDoubleClick} onMouseDownCapture={(e) => { if (blockMouseRef.current) e.stopPropagation(); }} onTouchStartCapture={(e) => { if (blockMouseRef.current) e.stopPropagation(); }}>
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col" onPointerDownCapture={onAreaPointerDown} onPointerMove={onAreaHover} onDoubleClick={onAreaDoubleClick} onMouseDownCapture={(e) => { if (blockMouseRef.current) e.stopPropagation(); }} onTouchStartCapture={(e) => { if (blockMouseRef.current) e.stopPropagation(); }}>
             <div className="pointer-events-none absolute inset-0 z-[1] flex min-h-0 items-center justify-center overflow-hidden" aria-hidden="true">
               <img
                 src={dark ? darkWatermarkAsset.url : lightWatermarkAsset.url}
@@ -1581,7 +1586,7 @@ export function ChartWorkspace({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5 px-2 pb-2 max-sm:gap-1.5 max-sm:px-0">
+      <div className="flex shrink-0 flex-wrap items-center gap-2.5 px-2 max-sm:gap-1.5 max-sm:px-0">
         <TokenPicker
           label="Token A"
           token={tokenA}
@@ -1593,6 +1598,18 @@ export function ChartWorkspace({
           member={member}
           onSelect={setTokenA}
         />
+        <button
+          onClick={() => {
+            const a = tokenA;
+            setTokenA(tokenB);
+            setTokenB(a);
+          }}
+          title="Switch assets"
+          aria-label="Switch assets"
+          className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border-2 border-border bg-card transition-colors hover:border-primary max-sm:w-8"
+        >
+          <ArrowLeftRight className="h-4 w-4" />
+        </button>
         <TokenPicker
           label="Token B"
           token={tokenB}
@@ -1604,17 +1621,6 @@ export function ChartWorkspace({
           member={member}
           onSelect={setTokenB}
         />
-        <button
-          onClick={() => {
-            const a = tokenA;
-            setTokenA(tokenB);
-            setTokenB(a);
-          }}
-          title="Invert the pair"
-          className="flex h-[42px] w-[42px] items-center justify-center rounded-xl border-2 border-border bg-card transition-colors hover:border-primary max-sm:hidden"
-        >
-          <MoveDiagonal className="h-4 w-4" />
-        </button>
 
         <div className="relative">
           <button
@@ -1655,18 +1661,6 @@ export function ChartWorkspace({
           </button>
           <Popover open={menu === "more"} onClose={() => setMenu(null)} align="right" className="w-44">
             <div className="p-1.5">
-              <button
-                onClick={() => {
-                  const a = tokenA;
-                  setTokenA(tokenB);
-                  setTokenB(a);
-                  setMenu(null);
-                }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel"
-              >
-                <MoveDiagonal className="h-4 w-4" />
-                Invert pair
-              </button>
               <button
                 onClick={() => {
                   resetZoom();
@@ -1739,18 +1733,6 @@ export function ChartWorkspace({
           </button>
         </div>
 
-        {backtestOpen ? (
-          <button
-            onClick={() =>
-              backtestRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-            }
-            className="see-backtest flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold"
-          >
-            See Backtest
-            <ArrowDown className="h-4 w-4" />
-          </button>
-        ) : null}
-
         <div className="relative max-sm:hidden">
           <button
             onClick={() => setMenu((m) => (m === "ind" ? null : "ind"))}
@@ -1781,7 +1763,6 @@ export function ChartWorkspace({
       </div>
 
       {backtestOpen ? (
-        <div ref={backtestRef} className="scroll-mt-4">
         <BacktestPanel
                 stopLoss={stopLoss}
                 onStopLossChange={setStopLoss}
@@ -1794,7 +1775,6 @@ export function ChartWorkspace({
           }
           onClose={() => setBacktestOpen(false)}
         />
-        </div>
       ) : null}
       {user ? (
         <AddAlertDialog open={alertOpen} onClose={() => setAlertOpen(false)} member={member} tokenA={tokenA} tokenB={tokenB} tokens={universe} timeframe={tf} active={active} trailingStop={stopLoss} />

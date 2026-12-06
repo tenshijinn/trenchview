@@ -458,21 +458,6 @@
   background-size: 52px 52px;
 }
 
-/* Floating "See Backtest" button: purple/black pulse on dark, inverted on light */
-.see-backtest {
-  border-color: var(--primary);
-  animation: see-backtest-pulse 1.6s ease-in-out infinite;
-}
-@keyframes see-backtest-pulse {
-  0%, 100% { background-color: oklch(0 0 0); color: var(--primary); }
-  50% { background-color: var(--primary); color: oklch(0 0 0); }
-}
-.light .see-backtest { animation-name: see-backtest-pulse-light; }
-@keyframes see-backtest-pulse-light {
-  0%, 100% { background-color: oklch(1 0 0); color: var(--primary); }
-  50% { background-color: var(--primary); color: oklch(1 0 0); }
-}
-
 /* ---------- Landing (home) ---------- */
 .tv-stage{--tv-bg:#dcdfe6;--tv-ink:#16181c;--tv-muted:#5d626b;--tv-eyebrow:#7a6f6a;--tv-purple:oklch(66.4% .187 295);--tv-purple-deep:oklch(36% .2 291);--tv-down:oklch(57.7% .222 27);--tv-up:oklch(60% .17 147);
   position:relative;min-height:100svh;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:var(--tv-ink);-webkit-font-smoothing:antialiased;

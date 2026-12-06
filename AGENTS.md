@@ -41,3 +41,4 @@
 - Social post formats and endings are chosen by seeded hashes in `buildPost` (`formatOrder` reshuffles each run of formats; each template lists its own endings), never `Math.random`, because a slot's post must be reproducible and no format may repeat twice in a row.
 - Feature templates receive no pair facts or appended market proof, because static screenshots may show a different pair; only live-chart templates use the quoted pair facts.
 - The social screenshot gallery loads the shared screenshot pointers through an authenticated, server-verified owner-only function, because reviewing the private social collection must not expose the feed or duplicate its asset list.
+- The chart page is a fixed `h-dvh` column with no page scroll; the backtest card is an in-flow bottom panel that shrinks the chart, and the drawing canvas redraws from a ResizeObserver on the chart pane, because panel changes resize the pane without a window resize.

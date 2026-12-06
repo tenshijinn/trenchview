@@ -36,7 +36,7 @@ export function Popover({
   return (
     <div
       ref={ref}
-      className={`absolute z-50 flex max-h-[420px] w-80 flex-col overflow-hidden rounded-xl border-2 border-border bg-popover shadow-panel ${
+      className={`absolute z-50 flex max-h-[min(420px,calc(100dvh-90px))] w-80 flex-col overflow-hidden rounded-xl border-2 border-border bg-popover shadow-panel ${
         placement === "top"
           ? "bottom-[calc(100%+8px)]"
           : "top-[calc(100%+8px)]"

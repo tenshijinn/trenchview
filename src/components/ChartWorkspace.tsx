@@ -19,8 +19,8 @@ import {
   Search,
   Star,
   Ellipsis,
-  ChevronLeft,
-  ChevronRight,
+  Clock,
+  Users,
   SlidersHorizontal,
   BellPlus,
   Pencil,
@@ -124,6 +124,11 @@ const TOOLS = [
   { k: "emoji", label: "Sticker", Icon: Smile },
 ] as const;
 
+/** Phone-only floating cards that open above the bottom dock. */
+const SHEET_BOX = "max-sm:absolute max-sm:inset-x-0 max-sm:bottom-full max-sm:mb-2 max-sm:rounded-[22px] max-sm:border max-sm:border-border max-sm:bg-popover max-sm:p-3.5 max-sm:shadow-panel";
+const SHEET_TILE = "flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 text-[10px] font-medium";
+const SHEET_ROW = "flex h-[46px] min-w-0 items-center gap-2 rounded-[14px] border px-3 text-[13px] font-medium";
+
 /** Chart internals read hex mirrors of the design tokens (canvas can't parse oklch). */
 const themeColors = (dark: boolean) => CHART_THEME[dark ? "dark" : "light"];
 
@@ -155,7 +160,7 @@ export function ChartWorkspace({
 
   const [ready, setReady] = useState(false);
   const [dark, setDark] = useState(true);
-  const [toolsOpen, setToolsOpen] = useState(false);
+  const [sheet, setSheet] = useState<null | "pair" | "tf" | "ind" | "draw" | "more">(null);
   const [palette, setPalette] = useState("classic");
   const [universe, setUniverse] = useState<Token[]>([]);
   const [gainers, setGainers] = useState<Token[]>([]);
@@ -1369,6 +1374,7 @@ export function ChartWorkspace({
   const prev = candles.length >= 2 ? candles[candles.length - 2] : candles[0];
   const pct = last && prev ? ((last.close - prev.close) / prev.close) * 100 : null;
 
+  const tfLabel = TIMEFRAMES.find((t) => t.k === tf)?.label ?? tf;
   const headline = tokenA && tokenB && pct != null ? (
     <>
       <span className="text-primary">{tag(tokenA.symbol)}</span> is{" "}
@@ -1507,18 +1513,50 @@ export function ChartWorkspace({
             className="h-7 w-auto max-w-[200px] object-contain max-sm:hidden"
           />
         </a>
-        <p className="order-last basis-full text-sm font-semibold md:hidden">
+        <p className="order-last basis-full text-sm font-semibold max-sm:hidden md:hidden">
           {headline}
         </p>
         <div className="flex items-center gap-2">
           <TyranoToggle active={tyranoMode} onToggle={() => setTyranoMode(value => !value)} />
-          {user ? <McpConnectButton member={member} /> : null}
+          {user ? <span className="max-sm:hidden"><McpConnectButton member={member} /></span> : null}
           <AccountButton member={member} dark={dark} onToggleDark={() => setDark((d) => !d)} onCyclePalette={() => setPalette((cur) => PALETTES[(PALETTES.findIndex((p) => p.k === cur) + 1) % PALETTES.length]?.k ?? "classic")} />
         </div>
       </header>
 
       <div ref={snapshotRef} className="panel-frame relative flex min-h-[220px] flex-1 flex-col overflow-hidden">
-        <div className="flex items-center justify-between gap-3 px-5 pb-1.5 pt-3.5 max-sm:gap-2 max-sm:px-3 max-sm:pt-2.5">
+        <div className="px-3 pb-1 pt-2 sm:hidden">
+          <div className="flex items-center gap-1.5 text-[15px] font-bold">
+            <span className="flex min-w-0 items-center gap-1.5">
+              {tokenA?.image ? <img src={tokenA.image} alt="" className="h-[18px] w-[18px] shrink-0 rounded-full" /> : null}
+              <span className="truncate">{tokenA ? tag(tokenA.symbol) : lpMode ? "LP A" : "$Token A"}</span><MarketSourceIcon source={priceSources.a} />
+              <span className="font-normal text-muted-foreground">{lpMode ? "vs" : "/"}</span>
+              {tokenB?.image ? <img src={tokenB.image} alt="" className="h-[18px] w-[18px] shrink-0 rounded-full" /> : null}
+              <span className="truncate">{tokenB ? tag(tokenB.symbol) : lpMode ? "LP B" : "$Token B"}</span><MarketSourceIcon source={priceSources.b} />
+            </span>
+            <button
+              hidden={lpMode}
+              onClick={toggleStar}
+              title={saved ? "Remove from watchlist" : "Save to watchlist"}
+              aria-label={saved ? "Remove from watchlist" : "Save to watchlist"}
+              className="shrink-0 text-muted-foreground transition-colors hover:text-primary"
+            >
+              <Star className={`h-4 w-4 ${saved ? "fill-primary text-primary" : ""}`} />
+            </button>
+            <button onClick={() => setSheet("tf")} title="Timeframe" aria-label={`Timeframe ${tfLabel}`} className="ml-auto shrink-0 rounded-md border border-border px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
+              {tfLabel}
+            </button>
+          </div>
+          <div className="mt-0.5 flex items-baseline gap-2.5">
+            <span className="font-mono text-[26px] font-semibold leading-tight">{last ? last.close.toPrecision(5) : "—"}</span>
+            {pct != null && tokenB ? (
+              <span className={`min-w-0 truncate font-mono text-xs ${pct >= 0 ? "text-up" : "text-down"}`}>
+                {pct >= 0 ? "▲" : "▼"} {Math.abs(pct).toFixed(2)}% vs {tag(tokenB.symbol)}
+              </span>
+            ) : null}
+            {lpMode ? <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">Pool price ratio</span> : null}
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-3 px-5 pb-1.5 pt-3.5 max-sm:hidden">
           <div className="flex min-w-0 items-center gap-2 text-lg font-bold max-sm:gap-1.5 max-sm:text-sm">
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="truncate">{tokenA ? tag(tokenA.symbol) : lpMode ? "LP A" : "$Token A"}</span><MarketSourceIcon source={priceSources.a} /> <span className="text-muted-foreground">{lpMode ? "vs" : "/"}</span>
@@ -1572,17 +1610,7 @@ export function ChartWorkspace({
           </div>
         ) : null}
         <div className="relative flex min-h-0 flex-1 max-sm:flex-col">
-          {!toolsOpen ? (
-            <button data-snapshot-exclude="true" onClick={() => setToolsOpen(true)} aria-label="Show drawing tools" title="Show drawing tools"
-              className="absolute left-0 top-3 z-30 flex h-9 w-5 items-center justify-center rounded-r-lg border border-l-0 border-border bg-panel text-muted-foreground shadow sm:hidden">
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          ) : null}
-          <div data-snapshot-exclude="true" className={`flex w-[52px] shrink-0 flex-col items-center gap-1 border-r border-border bg-panel py-2.5 max-sm:absolute max-sm:left-0 max-sm:top-0 max-sm:z-30 max-sm:rounded-br-xl max-sm:border-b max-sm:shadow-lg ${toolsOpen ? "" : "max-sm:hidden"}`}>
-            <button onClick={() => setToolsOpen(false)} aria-label="Hide drawing tools" title="Hide drawing tools"
-              className="flex h-7 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-card sm:hidden">
-              <ChevronLeft className="h-4 w-4" />
-            </button>
+          <div data-snapshot-exclude="true" className="flex w-[52px] shrink-0 flex-col items-center gap-1 border-r border-border bg-panel py-2.5 max-sm:hidden">
             {TOOLS.map(({ k, label, Icon }) => (
               <button
                 key={k}
@@ -1686,12 +1714,6 @@ export function ChartWorkspace({
             onToggle={() => setDockOpen((o) => !o)}
             member={member}
             signedIn={!!user}
-            actions={
-              <div className={lpMode ? "hidden" : "flex gap-2 sm:hidden"}>
-                <Button variant="outline" size="sm" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon className="h-4 w-4 shrink-0" /> Post Your Call</Button>
-                <Button variant="outline" size="sm" title="Add an existing post" onClick={() => { setShareTab("existing"); setShareOpen(true); }} disabled={!tokenA || !tokenB}><XIcon className="h-4 w-4 shrink-0" /> Pin to Chart</Button>
-              </div>
-            }
             items={watch}
             onPick={pickWatch}
             onRemove={async (id) => { await removeWatch({ data: { id } }).catch(() => {}); loadWatch(); }}
@@ -1706,7 +1728,10 @@ export function ChartWorkspace({
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2.5 px-2 max-sm:gap-1.5 max-sm:px-0">
+      <div className="flex shrink-0 flex-wrap items-center gap-2.5 px-2 max-sm:relative max-sm:z-40 max-sm:order-last max-sm:block max-sm:px-0">
+        {sheet ? <button aria-label="Close menu" onClick={() => setSheet(null)} className="fixed inset-0 bg-background/50 sm:hidden" /> : null}
+        <div className={`sm:contents ${sheet === "pair" ? "max-sm:flex" : "max-sm:hidden"} ${SHEET_BOX} max-sm:flex-col max-sm:gap-2`}>
+        <p className="text-[13px] font-medium text-muted-foreground sm:hidden">{lpMode ? "Pools" : "Pair"}</p>
         {tyranoMode ? <AssetKindSwitch kind={assetKind} onChange={setAssetKind} /> : null}
         {lpMode ? <LpPicker label="LP A" pool={lpA} otherId={lpB?.id ?? null} pools={lpPools} loading={lpList.loading} error={lpList.error} member={member} onSelect={setLpA} /> : <TokenPicker
           label="Token A"
@@ -1732,9 +1757,9 @@ export function ChartWorkspace({
           }}
           title="Switch assets"
           aria-label="Switch assets"
-          className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border-2 border-border bg-card transition-colors hover:border-primary max-sm:w-8"
+          className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border-2 border-border bg-card transition-colors hover:border-primary max-sm:relative max-sm:z-10 max-sm:-my-4 max-sm:h-8 max-sm:w-8 max-sm:self-center max-sm:rounded-full"
         >
-          <ArrowLeftRight className="h-4 w-4" />
+          <ArrowLeftRight className="h-4 w-4 max-sm:rotate-90" />
         </button>
         {lpMode ? <LpPicker label="LP B" pool={lpB} otherId={lpA?.id ?? null} pools={lpPools} loading={lpList.loading} error={lpList.error} member={member} onSelect={setLpB} /> : <TokenPicker
           label="Token B"
@@ -1747,8 +1772,9 @@ export function ChartWorkspace({
           member={member}
           onSelect={setTokenB}
         />}
+        </div>
 
-        <div className="relative">
+        <div className="relative max-sm:hidden">
           <button
             onClick={() => setMenu((m) => (m === "tf" ? null : "tf"))}
             title="Timeframe"
@@ -1776,65 +1802,6 @@ export function ChartWorkspace({
           </Popover>
         </div>
 
-        <div className="relative sm:hidden">
-          <button
-            onClick={() => setMenu((m) => (m === "more" ? null : "more"))}
-            title="More actions"
-            aria-label="More actions"
-            className="flex h-[42px] w-9 items-center justify-center rounded-xl border-2 border-border bg-card transition-colors hover:border-primary"
-          >
-            <Ellipsis className="h-4 w-4" />
-          </button>
-          <Popover open={menu === "more"} onClose={() => setMenu(null)} align="right" className="w-44">
-            <div className="p-1.5">
-              <button
-                onClick={() => {
-                  resetZoom();
-                  setMenu(null);
-                }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel"
-              >
-                <Search className="h-4 w-4" />
-                Reset
-              </button>
-              <button
-                onClick={() => {
-                  setBacktestOpen((o) => !o);
-                  setMenu(null);
-                }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel"
-              >
-                <FlaskConical className="h-4 w-4" />
-                Backtest
-                {backtestOpen ? <Check className="ml-auto h-4 w-4 text-primary" /> : null}
-              </button>
-              <button
-                onClick={() => setMenu("ind-m")}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel"
-              >
-                <SlidersHorizontal className="h-4 w-4" />
-                Indicators
-                {active.length ? <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">{active.length}</span> : null}
-              </button>
-              <button
-                onClick={() => {
-                  setAlertOpen(true);
-                  setMenu(null);
-                }}
-                hidden={lpMode}
-                disabled={!tokenA || !tokenB}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel disabled:opacity-60"
-              >
-                <BellPlus className="h-4 w-4" />
-                Add alert
-              </button>
-            </div>
-          </Popover>
-          <Popover open={menu === "ind-m"} onClose={() => setMenu(null)} align="right" className="w-72">
-            {indicatorList}
-          </Popover>
-        </div>
-
         <button
           onClick={resetZoom}
           title="Reset"
@@ -1844,7 +1811,7 @@ export function ChartWorkspace({
           Reset
         </button>
 
-        <div className="flex-1" />
+        <div className="flex-1 max-sm:hidden" />
 
         <div className="relative max-sm:hidden">
           <button
@@ -1887,6 +1854,101 @@ export function ChartWorkspace({
           <BellPlus className="h-4 w-4" />
           Add alert
         </button>
+
+        {sheet === "tf" ? (
+          <div className={`${SHEET_BOX} sm:hidden`}>
+            <p className="mb-2 text-[13px] font-medium text-muted-foreground">Timeframe</p>
+            <div className="grid grid-cols-4 gap-1.5">
+              {TIMEFRAMES.map((t) => (
+                <button key={t.k} aria-pressed={tf === t.k} onClick={() => { setTf(t.k); setSheet(null); }}
+                  className={`h-10 rounded-xl border font-mono text-[13px] ${tf === t.k ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground"}`}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {sheet === "ind" ? (
+          <div className={`${SHEET_BOX} flex max-h-[55dvh] flex-col overflow-hidden max-sm:p-0! sm:hidden`}>{indicatorList}</div>
+        ) : null}
+        {sheet === "draw" ? (
+          <div className={`${SHEET_BOX} sm:hidden`}>
+            <p className="mb-2 text-[13px] font-medium text-muted-foreground">Draw</p>
+            <div className="grid grid-cols-4 gap-1.5">
+              {TOOLS.map(({ k, label, Icon }) => (
+                <button key={k} aria-pressed={tool === k}
+                  onClick={() => { pendingRef.current = null; draftRef.current = null; setSelectedId(null); setTool(k); redraw(); setSheet(null); }}
+                  className={`${SHEET_TILE} ${tool === k ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground"}`}>
+                  <Icon className="h-[18px] w-[18px]" />{label}
+                </button>
+              ))}
+              <button onClick={() => { setDrawings((d) => d.slice(0, -1)); setSelectedId(null); }} className={`${SHEET_TILE} border-border bg-card text-muted-foreground`}><Undo2 className="h-[18px] w-[18px]" />Undo</button>
+              <button onClick={() => { setDrawings([]); setSelectedId(null); setSheet(null); }} className={`${SHEET_TILE} border-border bg-card text-muted-foreground`}><Eraser className="h-[18px] w-[18px]" />Clear all</button>
+              <button onClick={() => { chartRef.current?.timeScale().fitContent(); setSheet(null); }} className={`${SHEET_TILE} border-border bg-card text-muted-foreground`}><Maximize2 className="h-[18px] w-[18px]" />Fit chart</button>
+            </div>
+          </div>
+        ) : null}
+        {sheet === "more" ? (
+          <div className={`${SHEET_BOX} sm:hidden`}>
+            <div className="grid grid-cols-2 gap-2">
+              {lpMode ? null : (
+                <button onClick={() => { setSheet(null); shareCall(); }} disabled={status !== "idle" || !candles.length}
+                  className={`${SHEET_ROW} col-span-2 justify-center border-primary bg-primary font-semibold text-primary-foreground disabled:opacity-60`}>
+                  <XIcon className="h-4 w-4 shrink-0" /> Post your call
+                </button>
+              )}
+              {lpMode ? null : (
+                <button onClick={() => { setSheet(null); setShareTab("existing"); setShareOpen(true); }} disabled={!tokenA || !tokenB} className={`${SHEET_ROW} border-border bg-card disabled:opacity-60`}>
+                  <XIcon className="h-4 w-4 shrink-0" /> Pin to chart
+                </button>
+              )}
+              <button onClick={() => { setSheet(null); setBacktestOpen((o) => !o); }} aria-pressed={backtestOpen} className={`${SHEET_ROW} ${backtestOpen ? "border-primary bg-primary/15" : "border-border bg-card"}`}>
+                <FlaskConical className="h-4 w-4 shrink-0" /> Backtest
+              </button>
+              {lpMode ? null : (
+                <button onClick={() => { setSheet(null); setAlertOpen(true); }} disabled={!tokenA || !tokenB} className={`${SHEET_ROW} border-border bg-card disabled:opacity-60`}>
+                  <BellPlus className="h-4 w-4 shrink-0" /> Add alert
+                </button>
+              )}
+              <button onClick={() => { setSheet(null); setDockTab("watchlist"); setDockOpen(true); }} className={`${SHEET_ROW} border-border bg-card`}>
+                <Star className="h-4 w-4 shrink-0" /> Watchlist
+              </button>
+              <button onClick={() => { setSheet(null); setDockTab("community"); setDockOpen(true); }} className={`${SHEET_ROW} border-border bg-card`}>
+                <Users className="h-4 w-4 shrink-0" /> Community
+              </button>
+              <button onClick={() => { setSheet(null); resetZoom(); }} className={`${SHEET_ROW} border-border bg-card`}>
+                <Search className="h-4 w-4 shrink-0" /> Reset zoom
+              </button>
+              {user ? <McpConnectButton member={member} className="h-[46px] w-full rounded-[14px] border" /> : null}
+            </div>
+          </div>
+        ) : null}
+        <nav aria-label="Chart controls" className="relative grid grid-cols-5 gap-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:hidden">
+          {([
+            ["pair", lpMode ? "Pools" : "Pair", <span key="i" className="flex h-5 items-center">
+              {tokenA?.image && tokenB?.image ? <>
+                <img src={tokenA.image} alt="" className="h-[18px] w-[18px] rounded-full" />
+                <img src={tokenB.image} alt="" className="-ml-1.5 h-[18px] w-[18px] rounded-full ring-2 ring-card" />
+              </> : <ArrowLeftRight className="h-5 w-5" />}
+            </span>],
+            ["tf", tfLabel, <Clock key="i" className="h-5 w-5" />],
+            ["ind", "Indicators", <span key="i" className="relative"><SlidersHorizontal className="h-5 w-5" />{active.length ? <span className="absolute -right-3 -top-1.5 rounded-full bg-primary px-1 text-[9px] font-semibold leading-[14px] text-primary-foreground">{active.length}</span> : null}</span>],
+            ["draw", "Draw", <Pencil key="i" className="h-5 w-5" />],
+            ["more", "More", <Ellipsis key="i" className="h-5 w-5" />],
+          ] as const).map(([k, label, icon]) => {
+            const on = sheet === k || (k === "draw" && !sheet && tool !== "cursor");
+            return (
+              <button key={k} aria-pressed={sheet === k} aria-label={k === "tf" ? `Timeframe ${label}` : label}
+                onClick={() => setSheet((cur) => (cur === k ? null : k))}
+                className={`flex h-[54px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border text-[10px] font-medium transition-all ${
+                  on ? "border-primary bg-primary/15 text-foreground ring-3 ring-primary/15 [&_svg]:text-primary" : "border-border bg-linear-to-b from-card to-panel text-muted-foreground"
+                }`}>
+                {icon}
+                <span className="max-w-full truncate px-1">{label}</span>
+              </button>
+            );
+          })}
+        </nav>
       </div>
 
       {backtestOpen ? (

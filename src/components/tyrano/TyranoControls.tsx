@@ -11,8 +11,8 @@ export function TyranoToggle({ active, onToggle }: { active: boolean; onToggle: 
 }
 
 export function AssetKindSwitch({ kind, onChange }: { kind: "tokens" | "lps"; onChange: (kind: "tokens" | "lps") => void }) {
-  return <div role="group" aria-label="Asset type" className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-card p-0.5">
-    <Button size="sm" variant={kind === "tokens" ? "default" : "ghost"} aria-pressed={kind === "tokens"} onClick={() => onChange("tokens")} className="h-8 px-2.5 max-sm:px-1.5 max-sm:text-xs">Tokens</Button>
-    <Button size="sm" variant={kind === "lps" ? "default" : "ghost"} aria-pressed={kind === "lps"} onClick={() => onChange("lps")} className="h-8 px-2.5 max-sm:px-1.5 max-sm:text-xs">LPs</Button>
+  return <div role="group" aria-label="Asset type" className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border bg-card p-0.5 max-sm:w-full max-sm:rounded-full max-sm:p-1">
+    <Button size="sm" variant={kind === "tokens" ? "default" : "ghost"} aria-pressed={kind === "tokens"} onClick={() => onChange("tokens")} className="h-8 px-2.5 max-sm:h-9 max-sm:flex-1 max-sm:rounded-full">Tokens</Button>
+    <Button size="sm" variant={kind === "lps" ? "default" : "ghost"} aria-pressed={kind === "lps"} onClick={() => onChange("lps")} className="h-8 px-2.5 max-sm:h-9 max-sm:flex-1 max-sm:rounded-full">LPs</Button>
   </div>;
 }

@@ -87,19 +87,19 @@ export function TokenPicker({
     <div className="relative">
       <Button variant="outline"
         onClick={() => setOpen((o) => !o)}
-        className="flex min-w-0 items-center justify-between gap-2 rounded-xl border-2 border-border bg-card px-3 py-2.5 max-sm:gap-1 max-sm:px-2 text-sm font-semibold transition-colors hover:border-primary sm:min-w-[148px] sm:px-4"
+        className="flex min-w-0 items-center justify-between gap-2 rounded-xl border-2 border-border bg-card px-3 py-2.5 max-sm:h-12 max-sm:w-full text-sm font-semibold transition-colors hover:border-primary sm:min-w-[148px] sm:px-4"
       >
         <span className="flex min-w-0 items-center gap-1.5">
           {token?.image ? (
             <img src={token.image} alt="" className="h-[18px] w-[18px] rounded-full" />
           ) : null}
-          <span className="max-w-24 truncate max-sm:max-w-14">{token ? token.symbol : label}</span>
+          <span className="max-w-24 truncate max-sm:max-w-[60vw]">{token ? token.symbol : label}</span>
           <MarketSourceIcon source={priceSource ?? token?.source ?? null} listing={!priceSource} />
         </span>
-        <ChevronDown className="h-3.5 w-3.5 text-muted-foreground max-sm:hidden" />
+        <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
       </Button>
 
-      <Popover open={open} onClose={() => setOpen(false)} className="sm:w-[520px]">
+      <Popover open={open} onClose={() => setOpen(false)} className="max-sm:fixed max-sm:inset-x-2 max-sm:bottom-2 max-sm:w-auto max-sm:max-w-none sm:w-[520px]">
         <div className="border-b border-border p-2.5">
           <div className="mb-2 flex items-baseline justify-between gap-2 text-xs text-muted-foreground max-sm:hidden">
             <b className="text-[13px] font-semibold text-foreground">Select {label}</b>

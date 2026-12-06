@@ -81,7 +81,7 @@ function StepList({ children }: { children: ReactNode[] }) {
   );
 }
 
-export function McpConnectButton({ member }: { member: boolean }) {
+export function McpConnectButton({ member, className = "h-10 w-[132px] rounded-xl border-2" }: { member: boolean; className?: string }) {
   const [open, setOpen] = useState(false);
   const [platformIndex, setPlatformIndex] = useState(0);
 
@@ -103,7 +103,7 @@ export function McpConnectButton({ member }: { member: boolean }) {
       <DialogTrigger asChild>
         <Button
           variant="outline"
-          className="h-10 w-[132px] justify-between rounded-xl border-2 bg-card px-3 hover:border-primary hover:bg-card"
+          className={`${className} justify-between bg-card px-3 hover:border-primary hover:bg-card`}
         >
           <span>Connect AI</span>
           <span key={platformIndex} className="animate-in fade-in zoom-in-95 duration-300">

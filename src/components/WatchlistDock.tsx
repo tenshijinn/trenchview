@@ -43,7 +43,7 @@ export function WatchlistDock({
     `${w.symbol_a}/${w.symbol_b}`.toLowerCase().includes(q.trim().toLowerCase()),
   );
   return (
-    <div data-snapshot-exclude="true" className={`relative flex shrink-0 border-l border-border bg-panel max-sm:w-full max-sm:border-l-0 max-sm:border-t ${open ? "w-[300px] sm:w-[340px] max-sm:h-[55%]" : "w-10 max-sm:h-10"}`}>
+    <div data-snapshot-exclude="true" className={`relative flex shrink-0 border-l border-border bg-panel max-sm:w-full max-sm:border-l-0 max-sm:border-t ${open ? "w-[300px] sm:w-[340px] max-sm:h-[55%]" : "w-10 max-sm:hidden"}`}>
       {open ? (
         <div className="absolute inset-0 flex min-h-0 shrink-0 flex-col">
           <div className="flex items-center justify-between gap-1 border-b border-border p-2">

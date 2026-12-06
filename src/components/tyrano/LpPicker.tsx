@@ -68,14 +68,14 @@ export function LpPicker({ label, pool, otherId, pools, loading, error, member, 
   const cols = "grid grid-cols-[22px_minmax(0,1fr)_56px_52px] items-center gap-2 sm:grid-cols-[26px_minmax(0,1fr)_72px_64px_72px]";
   return <div className="relative">
     <Button variant="outline" onClick={() => setOpen((o) => !o)} aria-label={pool ? `${label}: ${pool.name}` : `Select ${label}`}
-      className="flex min-w-0 items-center justify-between gap-2 rounded-xl border-2 border-border bg-card px-3 py-2.5 text-sm font-semibold transition-colors hover:border-primary max-sm:gap-1 max-sm:px-2 sm:min-w-[148px] sm:px-4">
+      className="flex min-w-0 items-center justify-between gap-2 rounded-xl border-2 border-border bg-card px-3 py-2.5 text-sm font-semibold transition-colors hover:border-primary max-sm:h-12 max-sm:w-full sm:min-w-[148px] sm:px-4">
       <span className="flex min-w-0 items-center gap-1.5">
         <PoolIcon pool={pool} size="h-[18px] w-[18px]" />
-        <span className="max-w-32 truncate max-sm:max-w-[58px]">{pool ? pool.name.replace(/\s+/g, "") : label}</span>
+        <span className="max-w-32 truncate max-sm:max-w-[60vw]">{pool ? pool.name.replace(/\s+/g, "") : label}</span>
       </span>
-      <ChevronDown className="h-3.5 w-3.5 text-muted-foreground max-sm:hidden" />
+      <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
     </Button>
-    <Popover open={open} onClose={() => setOpen(false)} className="sm:w-[520px]">
+    <Popover open={open} onClose={() => setOpen(false)} className="max-sm:fixed max-sm:inset-x-2 max-sm:bottom-2 max-sm:w-auto max-sm:max-w-none sm:w-[520px]">
       <div className="border-b border-border p-2.5">
         <div className="mb-2 flex items-baseline justify-between gap-2 text-xs text-muted-foreground">
           <b className="text-[13px] font-semibold text-foreground">Select {label}</b>

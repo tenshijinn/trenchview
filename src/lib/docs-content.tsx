@@ -81,7 +81,7 @@ export const DOCS: DocPage[] = [
     body: <>
       <H id="ratio">Ratio candles</H>
       <P>For every candle, TrenchView divides Token A's price by Token B's price. The result is a candlestick chart of A measured in B. Green candles mean A gained on B during that period.</P>
-      <Hint>Example: "$IRYS is down 1.68% against $ICNT in the last day" means IRYS lost 1.68% of its value <em>measured in ICNT</em>.</Hint>
+      <Hint>Example: "$IRYS is down 1.68% vs $ICNT over 1D" means IRYS lost 1.68% of its value <em>measured in ICNT</em>.</Hint>
       <H id="gainers">24h top gainers</H>
       <P>The token lists are ranked by 24-hour % gain, after filtering out stablecoins, wrapped/bridged tokens and very low volume or market cap coins. When you open the chart, the #1 and #2 gainers load automatically so there's always something live to look at.</P>
       <H id="data">Market data</H>

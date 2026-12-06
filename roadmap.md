@@ -1,7 +1,9 @@
 # Community chart calls
 - [x] Add the dinosaur mode toggle and Tokens | LPs selector, preserving normal token selection; provide the separate LP screen with compact factual metrics and no mock returns.
 - [x] Show compact market-cap and price fields in both token pickers; unavailable values remain blank rather than invented.
-- [ ] Connect the future Tyrano/LP API, trending pool data and genuine LP position histories for indicators/backtests (API and position methodology deferred by user).
+- [x] Connect live DEX pools to Tyrano LPs: trending/volume/TVL/fee-APR ordering, pool search, LP A vs LP B pool-price chart with indicators and backtest, and a pool figures strip; verified signed-in with Orca vs Raydium SOL/USDC on desktop and phone.
+- [ ] LP position value (fees plus impermanent loss) as a chart series: the current provider has no historical TVL, so it needs another data source or an agreed estimate from the user.
+- [x] Desktop token dropdowns use the wide Token · Price · 24h · Mcap table, phones keep compact rows; headline reads "$A is up x% vs $B over 1D"; Connect AI hidden when signed out.
 - [x] Complete Google Search Console for trenchview.app: published verification tag checked live, Google verification succeeded, root property listed with owner access, and existing 19-page sitemap submitted successfully through Wayne's Google Search Console.
 - [x] Lock the chart page to the screen with no page scrolling; backtest card opens upwards with a centre collapse arrow, flashing See Backtest removed, mouse-arrow cursor icon, and switch-assets button between the two tokens. Verified signed-out at 1382x837, 393x760 and 320x620: no scroll with backtest closed, open and collapsed.
 - [x] Remove unrelated market-pair facts from feature posts while preserving chart facts; 29 targeted tests pass. Republish for future live preparations; already published tweets remain unchanged.

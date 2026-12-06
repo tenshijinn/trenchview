@@ -1,2 +1,4 @@
 - Keep experimental mode controls and LP presentation isolated here so the normal chart remains unchanged when disabled.
-- LP charts and backtests require genuine standardized position-value history including fees and divergence; never substitute token prices, APR ratios or generated candles for LP returns.
+- LP charts and backtests use genuine on-chain pool candles (CoinGecko on-chain OHLCV by exact `<network>:<address>`) through the shared ratio builder and are labelled as pool price, because the provider has no historical TVL: never present pool price, token prices, APR ratios or generated candles as an LP position's return.
+- Fee APR is shown only when the provider publishes the pool's fee tier; unknown values stay blank rather than assumed.
+- In LP mode ChartWorkspace derives its two chart assets from the selected pools (`lp:`-prefixed display tokens), so token-only features (watchlist, alerts, swap, posts, relink) must stay hidden or skipped there.

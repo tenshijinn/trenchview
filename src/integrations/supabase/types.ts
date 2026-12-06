@@ -276,6 +276,7 @@ export type Database = {
           image: string
           market_cap: number | null
           name: string
+          price: number | null
           rank: number | null
           symbol: string
           total_volume: number | null
@@ -288,6 +289,7 @@ export type Database = {
           image?: string
           market_cap?: number | null
           name: string
+          price?: number | null
           rank?: number | null
           symbol: string
           total_volume?: number | null
@@ -299,6 +301,7 @@ export type Database = {
           image?: string
           market_cap?: number | null
           name?: string
+          price?: number | null
           rank?: number | null
           symbol?: string
           total_volume?: number | null

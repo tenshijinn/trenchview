@@ -1,0 +1,2 @@
+- Tyrano LP data comes from CoinGecko's on-chain endpoints in `lp.server.ts` (exact `<network>:<address>` pool IDs, maths in `lp.ts`), and LP charts reuse `buildRatio` on pool USD closes; the free plan mirrors tokens (first trending pools only, checked again in `getLpChart`), because list locking alone is not access control.
+- `market_tokens.price` is written from the same CoinGecko markets row as the 24h change; pickers show a blank rather than a derived price when it is missing.

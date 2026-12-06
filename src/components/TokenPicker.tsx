@@ -99,8 +99,12 @@ export function TokenPicker({
         <ChevronDown className="h-3.5 w-3.5 text-muted-foreground max-sm:hidden" />
       </Button>
 
-      <Popover open={open} onClose={() => setOpen(false)}>
+      <Popover open={open} onClose={() => setOpen(false)} className="sm:w-[520px]">
         <div className="border-b border-border p-2.5">
+          <div className="mb-2 flex items-baseline justify-between gap-2 text-xs text-muted-foreground max-sm:hidden">
+            <b className="text-[13px] font-semibold text-foreground">Select {label}</b>
+            <span>top 24h gainers first</span>
+          </div>
           <input
             ref={searchRef}
             value={q}
@@ -133,7 +137,10 @@ export function TokenPicker({
           </a>
         ) : null}
 
-        <div className="overflow-y-auto p-1.5">
+        <div className={`${ROW_GRID} px-4 pb-1 pt-2 font-mono text-[10px] uppercase tracking-wide text-muted-foreground max-sm:hidden`}>
+          <span /><span>Token</span><span className="text-right">Price</span><span className="text-right">24h</span><span className="text-right">Mcap</span>
+        </div>
+        <div className="overflow-y-auto p-1.5 sm:pt-0.5">
           {top.length === 0 && base.length === 0 && remote.length === 0 ? (
             <div className="p-5 text-center text-xs text-muted-foreground">
               {universe.length ? "No matches" : "Loading tokens…"}
@@ -198,38 +205,44 @@ export function TokenPicker({
   );
 }
 
+/** Desktop rows are a five-column table; phones keep the compact single line. */
+const ROW_GRID = "sm:grid sm:grid-cols-[26px_minmax(0,1fr)_84px_60px_72px] sm:items-center sm:gap-2";
+const compactUsd = (v: number) => `$${Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(v)}`;
+
 function Row({ c, rank, onClick }: { c: Token; rank?: number; onClick: () => void }) {
   const locked = c.locked === true;
+  const mcap = typeof c.mcap === "number" ? compactUsd(c.mcap) : "—";
   return (
     <Button variant="ghost"
       onClick={locked ? undefined : onClick}
       disabled={locked}
       aria-disabled={locked}
-      className={`flex h-auto w-full items-center justify-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${
+      className={`flex h-auto w-full items-center justify-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-normal transition-colors ${ROW_GRID} ${
         locked ? "pointer-events-none select-none blur-[3px] opacity-70" : "hover:bg-panel"
       }`}
     >
       {rank ? (
-        <span className="w-4 shrink-0 text-right font-mono text-[11px] text-muted-foreground">
+        <span className="w-4 shrink-0 text-right font-mono text-[11px] text-muted-foreground sm:hidden">
           {rank}
         </span>
       ) : null}
       {c.image ? <img src={c.image} alt="" className="h-[22px] w-[22px] shrink-0 rounded-full bg-panel" /> : <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-panel"><MarketSourceIcon source={c.source ?? null} listing /></span>}
 
       <span className="min-w-0 flex-1 text-left">
-        <span className="flex min-w-0 items-center gap-1.5 font-bold leading-tight"><span className="truncate">{c.symbol}</span><MarketSourceIcon source={c.source ?? null} listing /></span>
-        <span className="block truncate text-xs text-muted-foreground">{c.name}</span>
-        <span className="block truncate font-mono text-[10px] text-muted-foreground">Mcap {typeof c.mcap === "number" ? `$${Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(c.mcap)}` : "—"}</span>
-      </span>
-      <span className="shrink-0 text-right font-mono text-[11px] text-muted-foreground" title="USD price">{typeof c.price === "number" ? `$${Intl.NumberFormat("en", { maximumSignificantDigits: 4 }).format(c.price)}` : "—"}</span>
-      {typeof c.chg === "number" ? (
-        <span
-          className={`ml-auto shrink-0 font-mono text-xs font-semibold ${c.chg >= 0 ? "text-up" : "text-down"}`}
-        >
-          {c.chg >= 0 ? "+" : ""}
-          {c.chg.toFixed(1)}%
+        <span className="flex min-w-0 items-center gap-1.5 font-bold leading-tight">
+          <span className="truncate">{c.symbol}</span><MarketSourceIcon source={c.source ?? null} listing />
+          {rank ? <span className={`shrink-0 rounded px-1 font-mono text-[9.5px] font-bold max-sm:hidden ${rank <= 3 ? "bg-primary/15 text-primary" : "text-muted-foreground"}`}>{rank <= 3 ? `TOP #${rank}` : `#${rank}`}</span> : null}
         </span>
-      ) : null}
+        <span className="block truncate text-xs text-muted-foreground">{c.name}</span>
+        <span className="block truncate font-mono text-[10px] text-muted-foreground sm:hidden">Mcap {mcap}</span>
+      </span>
+      <span className="shrink-0 text-right font-mono text-[11px] text-muted-foreground sm:text-[11.5px] sm:text-foreground" title="USD price">{typeof c.price === "number" ? `$${Intl.NumberFormat("en", { maximumSignificantDigits: 4 }).format(c.price)}` : "—"}</span>
+      <span
+        className={`ml-auto shrink-0 text-right font-mono text-xs font-semibold sm:ml-0 sm:text-[11.5px] ${typeof c.chg !== "number" ? "text-muted-foreground max-sm:hidden" : c.chg >= 0 ? "text-up" : "text-down"}`}
+      >
+        {typeof c.chg === "number" ? `${c.chg >= 0 ? "+" : ""}${c.chg.toFixed(1)}%` : "—"}
+      </span>
+      <span className="text-right font-mono text-[11.5px] max-sm:hidden" title="Market cap">{mcap}</span>
     </Button>
   );
 }

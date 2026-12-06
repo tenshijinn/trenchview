@@ -15,6 +15,7 @@ type MarketRow = {
   price_change_percentage_24h: number | null;
   total_volume: number | null;
   market_cap: number | null;
+  current_price?: number | null;
 };
 
 function dedupeMarketRows(rows: MarketRow[]): MarketRow[] {
@@ -29,6 +30,7 @@ type TokenRow = {
   chg_24h: number | null;
   total_volume: number | null;
   market_cap: number | null;
+  price?: number | null;
   rank: number | null;
 };
 
@@ -50,6 +52,7 @@ const rowToToken = (r: TokenRow): Token => ({
   chg: r.chg_24h,
   volume: r.total_volume,
   mcap: r.market_cap,
+  price: r.price ?? null,
   rank: r.rank,
   source: r.id.startsWith("hl:") ? "hyperliquid" : "coingecko",
 });
@@ -100,6 +103,7 @@ async function refreshTokens(): Promise<void> {
         chg_24h: r.price_change_percentage_24h,
         total_volume: r.total_volume,
         market_cap: r.market_cap,
+        price: r.current_price ?? null,
         rank: ranks.get(r.id) ?? null,
         updated_at: now,
       })),
@@ -109,7 +113,7 @@ async function refreshTokens(): Promise<void> {
     if (hl.length) {
       const saved = await db.from("market_tokens").upsert(hl.map(token => ({
         id: token.id, symbol: token.symbol, name: token.name, image: "",
-        chg_24h: token.chg, total_volume: token.volume, market_cap: null,
+        chg_24h: token.chg, total_volume: token.volume, market_cap: null, price: token.price > 0 ? token.price : null,
         rank: null, updated_at: now,
       })), { onConflict: "id" });
       if (saved.error) console.error("Hyperliquid catalog cache failed", saved.error.message);
@@ -128,7 +132,7 @@ export const getMarketTokens = createServerFn({ method: "GET" }).handler(
   async (): Promise<MarketTokens> => {
     const db = await readDb();
     const read = async () => {
-      const cols = "id,symbol,name,image,chg_24h,total_volume,market_cap,rank,updated_at";
+      const cols = "id,symbol,name,image,chg_24h,total_volume,market_cap,price,rank,updated_at";
       // Ranked gainers are read separately so low-cap runners aren't cut by the market-cap limit.
       const [ranked, top, hyper] = await Promise.all([
         db.from("market_tokens").select(cols).not("image", "like", "%coinmarketcap.com%").not("rank", "is", null).order("rank").limit(300),

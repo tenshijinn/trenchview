@@ -30,7 +30,10 @@ import {
 import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
 import { AssetKindSwitch, TyranoToggle } from "./tyrano/TyranoControls";
-import { LpWorkspace } from "./tyrano/LpWorkspace";
+import { LpPicker } from "./tyrano/LpPicker";
+import { LpStatsStrip } from "./tyrano/LpStatsStrip";
+import type { LpPool, LpStats } from "@/lib/lp";
+import { getLpChart, getLpPools } from "@/lib/lp.functions";
 import { MarketSourceIcon } from "./MarketSourceIcon";
 import { coinGeckoId, type MarketSource } from "@/lib/market-sources";
 import { AccountButton } from "./AccountButton";
@@ -52,7 +55,7 @@ import { listWatchlist, addWatch, removeWatch, type WatchItem } from "@/lib/watc
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
-import { cachedMarket, storeMarket, TF_WORDS, TIMEFRAMES, type Token } from "@/lib/market";
+import { cachedMarket, storeMarket, TIMEFRAMES, type Token } from "@/lib/market";
 import { getMarketTokens, getRatioCandles } from "@/lib/market.functions";
 import { applyFeedRelink, checkFeedRelink } from "@/lib/feed-relink.functions";
 import type { FeedRelink } from "@/lib/feed-relink";
@@ -175,8 +178,42 @@ export function ChartWorkspace({
   }, [tyranoMode, assetKind, modeRestored]);
 
   const [hideBridged, setHideBridged] = useState(true);
-  const [tokenA, setTokenA] = useState<Token | null>(null);
-  const [tokenB, setTokenB] = useState<Token | null>(null);
+  const [pickA, setTokenA] = useState<Token | null>(null);
+  const [pickB, setTokenB] = useState<Token | null>(null);
+  /* ---------- Tyrano LPs: the chart reads the selected pools as its two assets ---------- */
+  const [lpA, setLpA] = useState<LpPool | null>(null);
+  const [lpB, setLpB] = useState<LpPool | null>(null);
+  const [lpPools, setLpPools] = useState<LpPool[]>([]);
+  const [lpList, setLpList] = useState<{ loading: boolean; error: string | null }>({ loading: false, error: null });
+  const [lpStats, setLpStats] = useState<{ a: LpStats | null; b: LpStats | null }>({ a: null, b: null });
+  const lpToken = (p: LpPool | null): Token | null =>
+    p ? { id: `lp:${p.id}`, symbol: p.name.replace(/\s+/g, ""), name: `${p.dex} · ${p.network}`, image: p.image, chg: p.chg24h } : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const tokenA = useMemo(() => (lpMode ? lpToken(lpA) : pickA), [lpMode, lpA?.id, pickA]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const tokenB = useMemo(() => (lpMode ? lpToken(lpB) : pickB), [lpMode, lpB?.id, pickB]);
+  /** Tokens are cashtags; pools are plain pair names. */
+  const tag = (symbol: string) => (lpMode ? symbol : `$${symbol}`);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("tv-tyrano-lps") ?? "null") as { a?: LpPool | null; b?: LpPool | null } | null;
+      if (saved?.a?.id) setLpA(saved.a);
+      if (saved?.b?.id) setLpB(saved.b);
+    } catch { /* Optional preference. */ }
+  }, []);
+  useEffect(() => {
+    if (!lpA && !lpB) return;
+    try { localStorage.setItem("tv-tyrano-lps", JSON.stringify({ a: lpA, b: lpB })); } catch { /* Optional preference. */ }
+  }, [lpA, lpB]);
+  useEffect(() => {
+    if (!lpMode) return;
+    let cancelled = false;
+    setLpList({ loading: true, error: null });
+    getLpPools()
+      .then((r) => { if (!cancelled) { setLpPools(r.pools); setLpList({ loading: false, error: r.error }); } })
+      .catch(() => { if (!cancelled) setLpList({ loading: false, error: "Pool data is unavailable right now." }); });
+    return () => { cancelled = true; };
+  }, [lpMode, member]);
   const { user } = useAuth();
   const [watch, setWatch] = useState<WatchItem[]>([]);
   const [dockOpen, setDockOpen] = useState(false);
@@ -371,6 +408,14 @@ export function ChartWorkspace({
 
   /* ---------- data ---------- */
   useEffect(() => {
+    if (lpMode && (!lpA || !lpB)) {
+      // Never leave the previous token chart under an incomplete pool selection.
+      setCandles([]);
+      setPriceSources({ a: null, b: null });
+      setLpStats({ a: null, b: null });
+      setStatus("idle");
+      return;
+    }
     if (!tokenA || !tokenB || tokenA.id === tokenB.id) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -378,9 +423,22 @@ export function ChartWorkspace({
     setCandles([]);
     setPriceSources({ a: null, b: null });
     setDelistedIds([]);
+    setLpStats({ a: null, b: null });
+
+    const request = lpMode && lpA && lpB
+      ? () => getLpChart({ data: { a: lpA.id, b: lpB.id, tf } }).then((r) => {
+          if (!cancelled) {
+            setLpStats(r.stats);
+            // Refresh the saved pools' TVL and volume without changing which pools are selected.
+            if (r.pools.a) setLpA(r.pools.a);
+            if (r.pools.b) setLpB(r.pools.b);
+          }
+          return { candles: r.candles, sourceA: null, sourceB: null, delistedIds: [] as string[] };
+        })
+      : () => getRatioCandles({ data: { a: tokenA.id, b: tokenB.id, tf } });
 
     const load = (attempt: number) => {
-      getRatioCandles({ data: { a: tokenA.id, b: tokenB.id, tf } })
+      request()
         .then((result) => {
           const c = result.candles;
           if (cancelled) return;
@@ -413,20 +471,21 @@ export function ChartWorkspace({
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [tokenA, tokenB, tf]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tokenA, tokenB, tf, lpMode]);
 
   /* ---------- removed listings: offer the price-verified successor ---------- */
   const lastCandleTime = candles[candles.length - 1]?.time;
   const feedStopped = status === "empty" || (status === "idle" && lastCandleTime !== undefined && Date.now() / 1000 - lastCandleTime > 3 * 86400);
   useEffect(() => {
     setRelinks([]);
-    if (!feedStopped || !member || !tokenA || !tokenB) return;
+    if (!feedStopped || !member || lpMode || !tokenA || !tokenB) return;
     let cancelled = false;
     checkFeedRelink({ data: { assets: [tokenA, tokenB].map(t => ({ id: t.id, symbol: t.symbol })) } })
       .then(found => { if (!cancelled) setRelinks(found); })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [feedStopped, member, tokenA, tokenB]);
+  }, [feedStopped, member, lpMode, tokenA, tokenB]);
   const applyRelink = async (relink: FeedRelink) => {
     setRelinking(true);
     try {
@@ -1310,6 +1369,19 @@ export function ChartWorkspace({
   const prev = candles.length >= 2 ? candles[candles.length - 2] : candles[0];
   const pct = last && prev ? ((last.close - prev.close) / prev.close) * 100 : null;
 
+  const headline = tokenA && tokenB && pct != null ? (
+    <>
+      <span className="text-primary">{tag(tokenA.symbol)}</span> is{" "}
+      <span className={pct >= 0 ? "text-up" : "text-down"}>
+        {pct >= 0 ? "up" : "down"} {Math.abs(pct).toFixed(2)}%
+      </span>{" "}
+      vs <span className="text-primary">{tag(tokenB.symbol)}</span> over{" "}
+      <span className="text-muted-foreground">{TIMEFRAMES.find((t) => t.k === tf)?.label ?? tf}</span>
+    </>
+  ) : (
+    <span className="text-muted-foreground">{lpMode ? "Select two pools to compare…" : "Select two tokens to compare…"}</span>
+  );
+
   const saved = tokenA && tokenB
     ? watch.find((w) => w.token_a === tokenA.id && w.token_b === tokenB.id)
     : undefined;
@@ -1335,6 +1407,7 @@ export function ChartWorkspace({
   const pickWatch = (w: WatchItem) => {
     const find = (id: string, sym: string, delisted: boolean): Token =>
       ({ ...(universe.find((t) => t.id === id) ?? { id, symbol: sym, name: sym, image: "", chg: null, remote: true }), delisted });
+    setAssetKind("tokens");
     setTokenA(find(w.token_a, w.symbol_a, w.delisted_a === true));
     setTokenB(find(w.token_b, w.symbol_b, w.delisted_b === true));
   };
@@ -1434,36 +1507,25 @@ export function ChartWorkspace({
             className="h-7 w-auto max-w-[200px] object-contain max-sm:hidden"
           />
         </a>
-        <p className={`order-last basis-full text-sm font-semibold md:hidden ${lpMode ? "hidden" : ""}`}>
-          {tokenA && tokenB && pct != null ? (
-            <>
-              <span className="text-primary">${tokenA.symbol}</span> is{" "}
-              <span className={pct >= 0 ? "text-up" : "text-down"}>
-                {pct >= 0 ? "up" : "down"} {Math.abs(pct).toFixed(2)}%
-              </span>{" "}
-              against <span className="text-primary">${tokenB.symbol}</span> in the last{" "}
-              <span className="text-muted-foreground">{TF_WORDS[tf]}</span>
-            </>
-          ) : (
-            <span className="text-muted-foreground">Select two tokens to compare…</span>
-          )}
+        <p className="order-last basis-full text-sm font-semibold md:hidden">
+          {headline}
         </p>
         <div className="flex items-center gap-2">
           <TyranoToggle active={tyranoMode} onToggle={() => setTyranoMode(value => !value)} />
-          <McpConnectButton member={member} />
+          {user ? <McpConnectButton member={member} /> : null}
           <AccountButton member={member} dark={dark} onToggleDark={() => setDark((d) => !d)} onCyclePalette={() => setPalette((cur) => PALETTES[(PALETTES.findIndex((p) => p.k === cur) + 1) % PALETTES.length]?.k ?? "classic")} />
         </div>
       </header>
 
-      {lpMode ? <LpWorkspace controls={<AssetKindSwitch kind={assetKind} onChange={setAssetKind} />} /> : null}
-      <div ref={snapshotRef} className={`panel-frame relative min-h-[220px] flex-1 flex-col overflow-hidden ${lpMode ? "hidden" : "flex"}`}>
+      <div ref={snapshotRef} className="panel-frame relative flex min-h-[220px] flex-1 flex-col overflow-hidden">
         <div className="flex items-center justify-between gap-3 px-5 pb-1.5 pt-3.5 max-sm:gap-2 max-sm:px-3 max-sm:pt-2.5">
           <div className="flex min-w-0 items-center gap-2 text-lg font-bold max-sm:gap-1.5 max-sm:text-sm">
             <span className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate">${tokenA?.symbol ?? "Token A"}</span><MarketSourceIcon source={priceSources.a} /> <span className="text-muted-foreground">/</span>
-              <span className="truncate">${tokenB?.symbol ?? "Token B"}</span><MarketSourceIcon source={priceSources.b} />
+              <span className="truncate">{tokenA ? tag(tokenA.symbol) : lpMode ? "LP A" : "$Token A"}</span><MarketSourceIcon source={priceSources.a} /> <span className="text-muted-foreground">{lpMode ? "vs" : "/"}</span>
+              <span className="truncate">{tokenB ? tag(tokenB.symbol) : lpMode ? "LP B" : "$Token B"}</span><MarketSourceIcon source={priceSources.b} />
             </span>
             <button
+              hidden={lpMode}
               onClick={toggleStar}
               title={saved ? "Remove from watchlist" : "Save to watchlist"}
               aria-label={saved ? "Remove from watchlist" : "Save to watchlist"}
@@ -1472,23 +1534,13 @@ export function ChartWorkspace({
               <Star className={`h-[18px] w-[18px] max-sm:h-4 max-sm:w-4 ${saved ? "fill-primary text-primary" : ""}`} />
             </button>
         <p className="ml-3 hidden text-sm font-semibold md:block">
-          {tokenA && tokenB && pct != null ? (
-            <>
-              <span className="text-primary">${tokenA.symbol}</span> is{" "}
-              <span className={pct >= 0 ? "text-up" : "text-down"}>
-                {pct >= 0 ? "up" : "down"} {Math.abs(pct).toFixed(2)}%
-              </span>{" "}
-              against <span className="text-primary">${tokenB.symbol}</span> in the last{" "}
-              <span className="text-muted-foreground">{TF_WORDS[tf]}</span>
-            </>
-          ) : (
-            <span className="text-muted-foreground">Select two tokens to compare…</span>
-          )}
+          {headline}
         </p>
           </div>
-          <div className="flex shrink-0 items-center justify-end gap-2 text-xs text-muted-foreground max-sm:text-[10px]"><span className="whitespace-nowrap">{last ? `${last.close.toPrecision(5)} · ` : ""}TrenchView · {TIMEFRAMES.find(t => t.k === tf)?.label}</span><Button variant="outline" size="sm" className="max-sm:hidden" data-snapshot-exclude="true" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon className="h-4 w-4 shrink-0" /> Post Your Call</Button><Button variant="outline" size="sm" className="max-sm:hidden" data-snapshot-exclude="true" title="Add an existing post" onClick={() => { setShareTab("existing"); setShareOpen(true); }} disabled={!tokenA || !tokenB}><XIcon className="h-4 w-4 shrink-0" /> Pin to Chart</Button></div>
+          <div className="flex shrink-0 items-center justify-end gap-2 text-xs text-muted-foreground max-sm:text-[10px]"><span className="whitespace-nowrap">{last ? `${last.close.toPrecision(5)} · ` : ""}{lpMode ? "Pool price ratio · " : ""}TrenchView · {TIMEFRAMES.find(t => t.k === tf)?.label}</span><Button variant="outline" size="sm" className={lpMode ? "hidden" : "max-sm:hidden"} data-snapshot-exclude="true" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon className="h-4 w-4 shrink-0" /> Post Your Call</Button><Button variant="outline" size="sm" className={lpMode ? "hidden" : "max-sm:hidden"} data-snapshot-exclude="true" title="Add an existing post" onClick={() => { setShareTab("existing"); setShareOpen(true); }} disabled={!tokenA || !tokenB}><XIcon className="h-4 w-4 shrink-0" /> Pin to Chart</Button></div>
         </div>
 
+        {lpMode ? <LpStatsStrip a={lpA} b={lpB} stats={lpStats} /> : null}
         {relinks.map(relink => (
           <div key={relink.id} role="status" data-snapshot-exclude="true" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-5 py-1.5 text-xs max-sm:px-3">
             <span className="min-w-0 flex-1 basis-52">
@@ -1514,7 +1566,7 @@ export function ChartWorkspace({
             {anchorLast ? <>
               <span className={anchorLast.state === "Both gaining USD" ? "text-up" : anchorLast.state === "Both losing USD" ? "text-down" : "text-muted-foreground"}>{anchorLast.state}</span>
               <span className="text-muted-foreground">50/50 USD <span className={anchorLast.basketReturn >= 0 ? "text-up" : "text-down"}>{anchorLast.basketReturn >= 0 ? "+" : ""}{anchorLast.basketReturn.toFixed(2)}%</span></span>
-              <span className="text-muted-foreground">${tokenA?.symbol} {anchorLast.aReturn >= 0 ? "+" : ""}{anchorLast.aReturn.toFixed(2)}% · ${tokenB?.symbol} {anchorLast.bReturn >= 0 ? "+" : ""}{anchorLast.bReturn.toFixed(2)}%</span>
+              <span className="text-muted-foreground">{tag(tokenA?.symbol ?? "A")} {anchorLast.aReturn >= 0 ? "+" : ""}{anchorLast.aReturn.toFixed(2)}% · {tag(tokenB?.symbol ?? "B")} {anchorLast.bReturn >= 0 ? "+" : ""}{anchorLast.bReturn.toFixed(2)}%</span>
               <span className="text-muted-foreground">Since {new Date((candles[0]?.usdTime ?? candles[0]?.time ?? 0) * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC</span>
             </> : <span className="text-muted-foreground">Aligned USD history unavailable</span>}
           </div>
@@ -1584,7 +1636,7 @@ export function ChartWorkspace({
               />
             </div>
             <div ref={mainRef} className="relative z-[2] min-h-0 flex-1" />
-            <ChartSwapCard key={`${tokenA?.id ?? ""}:${tokenB?.id ?? ""}`} tokenA={tokenA} tokenB={tokenB} priceScaleWidth={() => chartRef.current?.priceScale("right").width() ?? 80} />
+            <ChartSwapCard key={`${tokenA?.id ?? ""}:${tokenB?.id ?? ""}`} tokenA={lpMode ? null : tokenA} tokenB={lpMode ? null : tokenB} priceScaleWidth={() => chartRef.current?.priceScale("right").width() ?? 80} />
             {ready && status === "idle" ? <ChartCallPins chart={chartRef.current} series={seriesRef.current} candles={candles} calls={visibleCalls} bucket={TIMEFRAMES.find(t => t.k === tf)?.bucket ?? 86400} expandAll={expandCalls} focused={focusedCall} onFocus={setFocusedCall} /> : null}
             <canvas
               ref={canvasRef}
@@ -1624,8 +1676,8 @@ export function ChartWorkspace({
                   : status === "empty"
                   ? delistedSymbols ? `${delistedSymbols} is delisted on Hyperliquid. No historical data is available for this timeframe.` : relinks.length ? `${relinks.map(r => r.symbol).join(" / ")} is no longer listed on CoinGecko, so this pair has no price feed.` : "Not enough price history for this timeframe — try a shorter one."
                   : status === "error"
-                    ? "Couldn't load this pair from either market feed. Wait a moment and retry."
-                    : "Pick two tokens below to load the ratio chart."}
+                    ? lpMode ? "Couldn't load these pools right now. Wait a moment and retry." : "Couldn't load this pair from either market feed. Wait a moment and retry."
+                    : lpMode ? "Pick two pools below to chart LP A against LP B." : "Pick two tokens below to load the ratio chart."}
               </div>
             ) : null}
           </div>
@@ -1635,7 +1687,7 @@ export function ChartWorkspace({
             member={member}
             signedIn={!!user}
             actions={
-              <div className="flex gap-2 sm:hidden">
+              <div className={lpMode ? "hidden" : "flex gap-2 sm:hidden"}>
                 <Button variant="outline" size="sm" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon className="h-4 w-4 shrink-0" /> Post Your Call</Button>
                 <Button variant="outline" size="sm" title="Add an existing post" onClick={() => { setShareTab("existing"); setShareOpen(true); }} disabled={!tokenA || !tokenB}><XIcon className="h-4 w-4 shrink-0" /> Pin to Chart</Button>
               </div>
@@ -1655,9 +1707,8 @@ export function ChartWorkspace({
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2.5 px-2 max-sm:gap-1.5 max-sm:px-0">
-        {tyranoMode && !lpMode ? <AssetKindSwitch kind={assetKind} onChange={setAssetKind} /> : null}
-        <div className={lpMode ? "hidden" : "contents"}>
-        <TokenPicker
+        {tyranoMode ? <AssetKindSwitch kind={assetKind} onChange={setAssetKind} /> : null}
+        {lpMode ? <LpPicker label="LP A" pool={lpA} otherId={lpB?.id ?? null} pools={lpPools} loading={lpList.loading} error={lpList.error} member={member} onSelect={setLpA} /> : <TokenPicker
           label="Token A"
           token={tokenA}
           priceSource={priceSources.a}
@@ -1667,9 +1718,14 @@ export function ChartWorkspace({
           onHideBridgedChange={setHideBridged}
           member={member}
           onSelect={setTokenA}
-        />
+        />}
         <button
           onClick={() => {
+            if (lpMode) {
+              setLpA(lpB);
+              setLpB(lpA);
+              return;
+            }
             const a = tokenA;
             setTokenA(tokenB);
             setTokenB(a);
@@ -1680,7 +1736,7 @@ export function ChartWorkspace({
         >
           <ArrowLeftRight className="h-4 w-4" />
         </button>
-        <TokenPicker
+        {lpMode ? <LpPicker label="LP B" pool={lpB} otherId={lpA?.id ?? null} pools={lpPools} loading={lpList.loading} error={lpList.error} member={member} onSelect={setLpB} /> : <TokenPicker
           label="Token B"
           token={tokenB}
           priceSource={priceSources.b}
@@ -1690,7 +1746,7 @@ export function ChartWorkspace({
           onHideBridgedChange={setHideBridged}
           member={member}
           onSelect={setTokenB}
-        />
+        />}
 
         <div className="relative">
           <button
@@ -1765,6 +1821,7 @@ export function ChartWorkspace({
                   setAlertOpen(true);
                   setMenu(null);
                 }}
+                hidden={lpMode}
                 disabled={!tokenA || !tokenB}
                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-panel disabled:opacity-60"
               >
@@ -1825,15 +1882,14 @@ export function ChartWorkspace({
         <button
           onClick={() => setAlertOpen(true)}
           disabled={!tokenA || !tokenB}
-          className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary disabled:opacity-60 max-sm:hidden"
+          className={`items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary disabled:opacity-60 max-sm:hidden ${lpMode ? "hidden" : "flex"}`}
         >
           <BellPlus className="h-4 w-4" />
           Add alert
         </button>
-        </div>
       </div>
 
-      {backtestOpen && !lpMode ? (
+      {backtestOpen ? (
         <BacktestPanel
                 stopLoss={stopLoss}
                 onStopLossChange={setStopLoss}

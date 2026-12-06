@@ -1,0 +1,1 @@
+ALTER TABLE public.market_tokens ADD COLUMN IF NOT EXISTS price double precision;

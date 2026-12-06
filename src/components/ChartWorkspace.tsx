@@ -29,6 +29,8 @@ import {
 } from "lucide-react";
 import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
+import { AssetKindSwitch, TyranoToggle } from "./tyrano/TyranoControls";
+import { LpWorkspace } from "./tyrano/LpWorkspace";
 import { MarketSourceIcon } from "./MarketSourceIcon";
 import { coinGeckoId, type MarketSource } from "@/lib/market-sources";
 import { AccountButton } from "./AccountButton";
@@ -155,6 +157,22 @@ export function ChartWorkspace({
   const [universe, setUniverse] = useState<Token[]>([]);
   const [gainers, setGainers] = useState<Token[]>([]);
   const [member, setMember] = useState(false);
+  const [tyranoMode, setTyranoMode] = useState(false);
+  const [assetKind, setAssetKind] = useState<"tokens" | "lps">("tokens");
+  const [modeRestored, setModeRestored] = useState(false);
+  const lpMode = tyranoMode && assetKind === "lps";
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("tv-tyrano-mode");
+      setTyranoMode(saved === "tokens" || saved === "lps");
+      setAssetKind(saved === "lps" ? "lps" : "tokens");
+    } catch { /* Storage can be unavailable in private browsers. */ }
+    setModeRestored(true);
+  }, []);
+  useEffect(() => {
+    if (!modeRestored) return;
+    try { localStorage.setItem("tv-tyrano-mode", tyranoMode ? assetKind : "off"); } catch { /* Optional preference. */ }
+  }, [tyranoMode, assetKind, modeRestored]);
 
   const [hideBridged, setHideBridged] = useState(true);
   const [tokenA, setTokenA] = useState<Token | null>(null);
@@ -1416,7 +1434,7 @@ export function ChartWorkspace({
             className="h-7 w-auto max-w-[200px] object-contain max-sm:hidden"
           />
         </a>
-        <p className="order-last basis-full text-sm font-semibold md:hidden">
+        <p className={`order-last basis-full text-sm font-semibold md:hidden ${lpMode ? "hidden" : ""}`}>
           {tokenA && tokenB && pct != null ? (
             <>
               <span className="text-primary">${tokenA.symbol}</span> is{" "}
@@ -1431,12 +1449,14 @@ export function ChartWorkspace({
           )}
         </p>
         <div className="flex items-center gap-2">
+          <TyranoToggle active={tyranoMode} onToggle={() => setTyranoMode(value => !value)} />
           <McpConnectButton member={member} />
-          <AccountButton member={member} dark={dark} onToggleDark={() => setDark((d) => !d)} onCyclePalette={() => setPalette((cur) => PALETTES[(PALETTES.findIndex((p) => p.k === cur) + 1) % PALETTES.length]!.k)} />
+          <AccountButton member={member} dark={dark} onToggleDark={() => setDark((d) => !d)} onCyclePalette={() => setPalette((cur) => PALETTES[(PALETTES.findIndex((p) => p.k === cur) + 1) % PALETTES.length]?.k ?? "classic")} />
         </div>
       </header>
 
-      <div ref={snapshotRef} className="panel-frame relative flex min-h-[220px] flex-1 flex-col overflow-hidden">
+      {lpMode ? <LpWorkspace controls={<AssetKindSwitch kind={assetKind} onChange={setAssetKind} />} /> : null}
+      <div ref={snapshotRef} className={`panel-frame relative min-h-[220px] flex-1 flex-col overflow-hidden ${lpMode ? "hidden" : "flex"}`}>
         <div className="flex items-center justify-between gap-3 px-5 pb-1.5 pt-3.5 max-sm:gap-2 max-sm:px-3 max-sm:pt-2.5">
           <div className="flex min-w-0 items-center gap-2 text-lg font-bold max-sm:gap-1.5 max-sm:text-sm">
             <span className="flex min-w-0 items-center gap-1.5">
@@ -1635,6 +1655,8 @@ export function ChartWorkspace({
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2.5 px-2 max-sm:gap-1.5 max-sm:px-0">
+        {tyranoMode && !lpMode ? <AssetKindSwitch kind={assetKind} onChange={setAssetKind} /> : null}
+        <div className={lpMode ? "hidden" : "contents"}>
         <TokenPicker
           label="Token A"
           token={tokenA}
@@ -1808,9 +1830,10 @@ export function ChartWorkspace({
           <BellPlus className="h-4 w-4" />
           Add alert
         </button>
+        </div>
       </div>
 
-      {backtestOpen ? (
+      {backtestOpen && !lpMode ? (
         <BacktestPanel
                 stopLoss={stopLoss}
                 onStopLossChange={setStopLoss}

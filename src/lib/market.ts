@@ -9,6 +9,7 @@ export type Token = {
   chg: number | null;
   volume?: number | null;
   mcap?: number | null;
+  price?: number | null;
   rank?: number | null;
   remote?: boolean;
   source?: MarketSource;

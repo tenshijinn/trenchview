@@ -219,7 +219,9 @@ function Row({ c, rank, onClick }: { c: Token; rank?: number; onClick: () => voi
       <span className="min-w-0 flex-1 text-left">
         <span className="flex min-w-0 items-center gap-1.5 font-bold leading-tight"><span className="truncate">{c.symbol}</span><MarketSourceIcon source={c.source ?? null} listing /></span>
         <span className="block truncate text-xs text-muted-foreground">{c.name}</span>
+        <span className="block truncate font-mono text-[10px] text-muted-foreground">Mcap {typeof c.mcap === "number" ? `$${Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(c.mcap)}` : "—"}</span>
       </span>
+      <span className="shrink-0 text-right font-mono text-[11px] text-muted-foreground" title="USD price">{typeof c.price === "number" ? `$${Intl.NumberFormat("en", { maximumSignificantDigits: 4 }).format(c.price)}` : "—"}</span>
       {typeof c.chg === "number" ? (
         <span
           className={`ml-auto shrink-0 font-mono text-xs font-semibold ${c.chg >= 0 ? "text-up" : "text-down"}`}

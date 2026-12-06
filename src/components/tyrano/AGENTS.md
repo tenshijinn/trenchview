@@ -1,0 +1,2 @@
+- Keep experimental mode controls and LP presentation isolated here so the normal chart remains unchanged when disabled.
+- LP charts and backtests require genuine standardized position-value history including fees and divergence; never substitute token prices, APR ratios or generated candles for LP returns.

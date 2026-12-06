@@ -64,3 +64,15 @@ export async function jupiterSwapTransaction(quoteResponse: unknown, account: st
   const result = await jupiter("/swap/v1/swap", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   return z.object({ swapTransaction: z.string().min(1) }).parse(result).swapTransaction;
 }
+
+/** Raydium's own estimate for the exact mint pair, in output base units; null when Raydium has no route. */
+export async function raydiumQuote(inputMint: string, outputMint: string, units: string): Promise<string | null> {
+  try {
+    const res = await fetch(`https://transaction-v1.raydium.io/compute/swap-base-in?inputMint=${inputMint}&outputMint=${outputMint}&amount=${units}&slippageBps=100&txVersion=V0`, { signal: AbortSignal.timeout(8_000) });
+    if (!res.ok) return null;
+    const parsed = z.object({ success: z.literal(true), data: z.object({ outputAmount: z.string().regex(/^\d+$/) }) }).safeParse(await res.json());
+    return parsed.success ? parsed.data.data.outputAmount : null;
+  } catch {
+    return null;
+  }
+}

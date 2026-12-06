@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { cgFetch } from "./market-feed.server";
-import { JupiterBusyError, jupiterQuote, jupiterToken } from "./swap-action.server";
+import { JupiterBusyError, jupiterQuote, jupiterToken, raydiumQuote } from "./swap-action.server";
 import { actionOrigin, fromBaseUnits, isSolanaAddress, isSwapAmount, solanaMint, swapActionUrl, toBaseUnits } from "./swap-blink";
 
 const assetId = z.string().min(1).max(160).regex(/^[a-zA-Z0-9:_-]+$/);
@@ -33,25 +33,27 @@ export const getSwapBlink = createServerFn({ method: "GET" })
     }
   });
 
-/** Live Jupiter estimate for the exact verified mint pair; chart prices are never used. */
+/** Live estimates per route for the exact verified mint pair; chart prices are never used. */
 export const getSwapQuote = createServerFn({ method: "GET" })
   .inputValidator(z.object({ inputMint: mintId, outputMint: mintId, amount: swapAmount }))
-  .handler(async ({ data }): Promise<{ outputAmount: string | null; error: string | null }> => {
-    if (data.inputMint === data.outputMint) return { outputAmount: null, error: "Choose two different Solana assets." };
+  .handler(async ({ data }): Promise<{ outputAmount: string | null; raydiumAmount: string | null; error: string | null }> => {
+    const none = (error: string) => ({ outputAmount: null, raydiumAmount: null, error });
+    if (data.inputMint === data.outputMint) return none("Choose two different Solana assets.");
     try {
       const [input, output] = await Promise.all([jupiterToken(data.inputMint), jupiterToken(data.outputMint)]);
-      if (!input || !output) return { outputAmount: null, error: "Jupiter doesn't list one of these tokens." };
+      if (!input || !output) return none("Jupiter doesn't list one of these tokens.");
       const units = toBaseUnits(data.amount, input.decimals);
-      if (!units) return { outputAmount: null, error: `Enter at least one ${input.symbol} base unit (the token has ${input.decimals} decimals).` };
-      const quote = await jupiterQuote(data.inputMint, data.outputMint, units);
-      return { outputAmount: fromBaseUnits(quote.outAmount, output.decimals), error: null };
+      if (!units) return none(`Enter at least one ${input.symbol} base unit (the token has ${input.decimals} decimals).`);
+      const [jupiter, raydium] = await Promise.allSettled([jupiterQuote(data.inputMint, data.outputMint, units), raydiumQuote(data.inputMint, data.outputMint, units)]);
+      if (jupiter.status === "rejected") console.error("getSwapQuote: Jupiter quote failed", jupiter.reason);
+      const outputAmount = jupiter.status === "fulfilled" ? fromBaseUnits(jupiter.value.outAmount, output.decimals) : null;
+      const raydiumAmount = raydium.status === "fulfilled" && raydium.value ? fromBaseUnits(raydium.value, output.decimals) : null;
+      if (outputAmount || raydiumAmount) return { outputAmount, raydiumAmount, error: null };
+      return none(jupiter.status === "rejected" && jupiter.reason instanceof JupiterBusyError
+        ? "Jupiter is busy, so the live estimate is unavailable. You can still swap; the route quotes again when it opens."
+        : "Live estimate unavailable. You can still swap; the route quotes again when it opens.");
     } catch (error) {
       console.error("getSwapQuote failed", error);
-      return {
-        outputAmount: null,
-        error: error instanceof JupiterBusyError
-          ? "Jupiter is busy, so the live estimate is unavailable. You can still open the Blink for a fresh quote."
-          : "Live estimate unavailable. You can still open the Blink for a fresh quote.",
-      };
+      return none("Live estimate unavailable. You can still swap; the route quotes again when it opens.");
     }
   });

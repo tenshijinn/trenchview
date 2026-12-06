@@ -156,6 +156,15 @@
   --swap-solana-halo: rgba(153,69,255,.25);
   --swap-solana-green-halo: rgba(20,241,149,.15);
   --swap-blink-gradient: linear-gradient(90deg, #43b4ca, #14f195);
+  --swap-route-top: #212125;
+  --swap-route-pressed: #0c0c0e;
+  --swap-route-hover: #46464d;
+  --swap-out: #ff8a8a;
+  --swap-overlay: rgba(0,0,0,.6);
+  --swap-route-lip: rgba(0,0,0,.45);
+  --swap-route-shine: rgba(255,255,255,.05);
+  --swap-route-inset: rgba(0,0,0,.7);
+  --swap-accent-ring: rgba(167,124,246,.14);
   --swap-sol-gradient: linear-gradient(90deg, #9945ff, #14f195);
 }
 .chart-swap {
@@ -428,6 +437,100 @@
     background: var(--swap-blink-gradient);
     -webkit-background-clip: text; background-clip: text;
   }
+
+  /* ---------- Route picker (Blink / DEXs) ---------- */
+  .chart-swap .routes, .chart-swap .drag-section { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+  .chart-swap .routes-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+  .chart-swap .routes-head .title { font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .chart-swap .routes-head .status { font-family: "IBM Plex Mono", monospace; font-size: 10.5px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chart-swap .routes-head .status button {
+    font: inherit; color: var(--accent); background: none; border: none;
+    cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 2px;
+  }
+  .chart-swap .route-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .chart-swap .route {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    padding: 14px 6px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, var(--swap-route-top) 0%, var(--surface-2) 100%);
+    box-shadow: inset 0 1px 0 var(--swap-route-shine), 0 2px 0 var(--swap-route-lip);
+    color: var(--text);
+    font-family: inherit;
+    text-align: center;
+    cursor: pointer;
+    transition: transform .1s, box-shadow .15s, border-color .15s, background .15s;
+  }
+  .chart-swap .route:hover { border-color: var(--swap-route-hover); }
+  .chart-swap .route .logo { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; display: block; }
+  .chart-swap .route .meta { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
+  .chart-swap .route .wallet-name { font-size: 10px; color: var(--muted); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .chart-swap .route:disabled { opacity: .45; cursor: not-allowed; }
+  .chart-swap .route:disabled:hover { border-color: var(--border); }
+  .chart-swap .route .name { font-size: 13px; font-weight: 500; }
+  .chart-swap .route .fee { font-family: "IBM Plex Mono", monospace; font-size: 10.5px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chart-swap .route[aria-pressed="true"] {
+    transform: translateY(2px);
+    background: var(--swap-route-pressed);
+    border-color: var(--accent);
+    box-shadow: inset 0 2px 6px var(--swap-route-inset), 0 0 0 3px var(--swap-accent-ring);
+  }
+  .chart-swap .route[aria-pressed="true"] .fee { color: var(--text); }
+  .chart-swap .route .badge {
+    position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+    font-family: "IBM Plex Mono", monospace; font-size: 8.5px; font-weight: 600;
+    letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+    padding: 2px 6px; border-radius: 999px;
+    background: var(--green); color: var(--swap-confirm-ink);
+    display: none;
+  }
+  .chart-swap .route.best .badge { display: block; }
+  .chart-swap .drag-section .coin-row { margin-top: 18px; margin-bottom: 4px; }
+  .chart-swap .routes-note { margin-top: 10px; font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .chart-swap .route-tag {
+    position: absolute; top: 4px; right: 7px;
+    font-size: 7.5px; line-height: 1; letter-spacing: .08em; text-transform: uppercase;
+    background: var(--swap-blink-gradient);
+    background-clip: text; color: transparent;
+  }
+
+  /* ---------- "Continue on DEX" sheet ---------- */
+  .chart-swap .wallet-overlay {
+    position: fixed; inset: 0; z-index: 50;
+    background: var(--swap-overlay);
+    backdrop-filter: blur(3px);
+    display: grid; place-items: center; padding: 12px;
+  }
+  .chart-swap .wallet {
+    width: min(320px, 100%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 24px 70px var(--swap-route-inset);
+  }
+  .chart-swap .wallet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .chart-swap .wallet-head h3 { font-size: 17px; font-weight: 600; }
+  .chart-swap .wallet-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 16px; }
+  .chart-swap .wallet-rows { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); padding: 4px 14px; margin-bottom: 18px; }
+  .chart-swap .wallet-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; font-size: 13px; }
+  .chart-swap .wallet-row + .wallet-row { border-top: 1px solid var(--border); }
+  .chart-swap .wallet-row .k { color: var(--muted); white-space: nowrap; }
+  .chart-swap .wallet-row .v { font-family: "IBM Plex Mono", monospace; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+  .chart-swap .wallet-row .v.out { color: var(--swap-out); }
+  .chart-swap .wallet-row .v.in { color: var(--green); }
+  .chart-swap .wallet-row .v.route-v { color: var(--accent); }
+  .chart-swap .wallet-actions { display: flex; gap: 10px; }
+  .chart-swap .wallet-actions button {
+    flex: 1;
+    font-size: 14px; font-weight: 600;
+    padding: 11px 0; border-radius: 12px; cursor: pointer;
+    transition: filter .15s;
+  }
+  .chart-swap .wallet-actions .btn-reject { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .chart-swap .wallet-actions .btn-approve { background: var(--accent); color: var(--swap-on-accent); border: 1px solid var(--accent); }
+  .chart-swap .wallet-actions button:hover { filter: brightness(1.1); }
 
 .chart-swap button { height: auto; box-shadow: none; gap: 0; }
 .chart-swap .toggle-btn { gap: 8px; }

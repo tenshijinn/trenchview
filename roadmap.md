@@ -34,3 +34,4 @@
 - [x] Move posting/import into popup tabs and keep the Community dock dedicated to posts; verified signed-in desktop and mobile layouts, with all 12 community regression tests passing.
 - [x] Document community calls in /docs: new Community section page with popup, import, pin and panel screenshots; membership table, watchlist and FAQ updated.
 - [x] Relink removed CoinGecko listings: price-verified successor notice on the chart with one-tap favorites/alerts update; STONK favorite moved to its current listing and old `stonk-fun` links aliased; verified signed-in on desktop and phone.
+- [x] Hide the TradingView mark on charts and indicator panes; update the swap card with the Blink / Jupiter / Raydium route picker, wallet detection and in-wallet signing (no TrenchView fee); verified with a simulated wallet, not a real swap.

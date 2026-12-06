@@ -9,9 +9,9 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Keep the chart swap UI in ChartSwapCard; its receive estimate comes from Jupiter for the exact mint pair, never chart ratios, and it never connects a wallet or signs. Anchor its right edge using the chart’s measured price-scale width, because the axis changes with displayed prices.
+- Keep the chart swap UI in ChartSwapCard; route estimates come from each route's own quote (Jupiter, Raydium) for the exact mint pair, never chart ratios. Anchor its right edge using the chart’s measured price-scale width and cap its height to the chart pane, because the axis and pane change size.
 - Verify swaps on pair selection, not card opening; gate rendering with exact-pair results via swap-visibility so stale results cannot expose another pair's controls.
-- Swap controls only open dial.to deep links to TrenchView's own Solana Action (`/api/public/actions/swap/<inputMint>/<outputMint>`, listed in `/actions.json`), which returns an unsigned Jupiter swap transaction quoted at request time via `swap-action.server.ts`; resolve mints by exact CoinGecko ID, never ticker, because signing must stay in the user's wallet and symbols are not asset identifiers.
+- Swap routes are config-driven in `swap-routes.ts` (auto-pick = most output, ties prefer the Blink). The Blink route connects the first Wallet Standard wallet (`solana-wallet.ts`) only on the swap gesture, to sign the unsigned transaction from TrenchView's Solana Action (`/api/public/actions/swap/<inputMint>/<outputMint>`, in `/actions.json`); DEX routes only open the DEX page for the exact mints. Resolve mints by exact CoinGecko ID, never ticker, because keys must stay in the user's wallet and symbols are not asset identifiers.
 
 - Community calls preserve exact token IDs and cashtags; never normalize wrapped/synthetic tickers, because their price feeds are independent.
 - X actions use per-user App User Connector credentials, encrypted in server-only storage, because posting must use the caller's own X account.

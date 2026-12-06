@@ -434,6 +434,7 @@ export function ChartWorkspace({
         // Keep the chart canvas transparent so the branded watermark remains
         // behind the bars while the surrounding workspace supplies the surface.
         background: { color: "transparent" },
+        attributionLogo: false,
         textColor: t.dim,
         fontFamily: "IBM Plex Mono, monospace",
       },

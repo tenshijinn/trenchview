@@ -4,10 +4,26 @@ import { Button } from "@/components/ui/button";
 import type { Token } from "@/lib/market";
 import { useServerFn } from "@tanstack/react-start";
 import { getSwapBlink, getSwapQuote } from "@/lib/swap-blink.functions";
-import { blinkUrl } from "@/lib/swap-blink";
+import { SWAP_ACTION_PATH } from "@/lib/swap-blink";
 import { canShowSwap, type PreparedSwap } from "@/lib/swap-visibility";
+import { SWAP_ROUTES, routeAmounts, selectRoute, type SwapRouteId } from "@/lib/swap-routes";
+import { SwapCancelled, swapWithWallet, watchSolanaWallets, type SolanaWallet } from "@/lib/solana-wallet";
+import jupiterLogo from "@/assets/swap-jupiter.png.asset.json";
+import raydiumLogo from "@/assets/swap-raydium.png.asset.json";
 
-/** Opens TrenchView's Jupiter swap Blink; never derive a quote from a chart ratio or sign here. */
+const LOGOS: Record<SwapRouteId, string | null> = { blink: null, jupiter: jupiterLogo.url, raydium: raydiumLogo.url };
+const WalletGlyph = () => (
+  <svg className="logo" viewBox="0 0 30 30" aria-hidden="true">
+    <circle cx="15" cy="15" r="15" fill="var(--surface-2)" />
+    <rect x="7" y="9.5" width="16" height="12" rx="2.5" fill="none" stroke="var(--accent)" strokeWidth="1.6" />
+    <path d="M18 15.5h5" stroke="var(--accent)" strokeWidth="1.6" strokeLinecap="round" /><circle cx="19.5" cy="15.5" r=".9" fill="var(--accent)" />
+  </svg>
+);
+
+/**
+ * Chart swap card. Estimates come from each route's own quote for the exact mint pair, never chart ratios.
+ * The Blink route has the detected wallet sign TrenchView's unsigned Solana Action transaction; DEX routes open the DEX.
+ */
 export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   tokenA: Token | null | undefined;
   tokenB: Token | null | undefined;
@@ -17,25 +33,39 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   const [mode, setMode] = useState<"drag" | "standard">("drag");
   const [amount, setAmount] = useState("");
   const [axisWidth, setAxisWidth] = useState(80);
+  const [paneHeight, setPaneHeight] = useState(0);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [overTarget, setOverTarget] = useState(false);
+  const [shake, setShake] = useState(false);
+  const [wallets, setWallets] = useState<SolanaWallet[]>([]);
+  const [scanned, setScanned] = useState(false);
+  const [manualRoute, setManualRoute] = useState<SwapRouteId | null>(null);
+  const [phase, setPhase] = useState<"idle" | "pending" | "sent">("idle");
+  const [sheet, setSheet] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const targetRef = useRef<HTMLDivElement>(null);
   const coinRef = useRef<HTMLButtonElement>(null);
   const dragStart = useRef<{ x: number; y: number } | null>(null);
+  const sheetOpen = useRef(false);
   const id = useId();
   const loadBlink = useServerFn(getSwapBlink);
   const loadQuote = useServerFn(getSwapQuote);
   const pairKey = JSON.stringify([tokenA?.id, tokenB?.id]);
   const [prepared, setPrepared] = useState<PreparedSwap | null>(null);
-  const [quote, setQuote] = useState<{ key: string; outputAmount: string | null; loading: boolean; error: string | null } | null>(null);
+  const [quote, setQuote] = useState<{ key: string; jupiter: string | null; raydium: string | null; loading: boolean; error: string | null } | null>(null);
   const [retry, setRetry] = useState(0);
   const currentBlink = prepared?.pair === pairKey ? prepared : null;
   const validAmount = /^\d+(\.\d+)?$/.test(amount) && Number.isFinite(Number(amount)) && Number(amount) > 0;
-  const valid = Boolean(currentBlink?.actionUrl && validAmount);
+  const valid = Boolean(currentBlink?.inputMint && currentBlink.outputMint && validAmount);
   const quoteKey = JSON.stringify([pairKey, amount]);
   const currentQuote = quote?.key === quoteKey ? quote : null;
-  const receiveAmount = !validAmount ? "—" : currentQuote?.loading ? "…" : currentQuote?.outputAmount ?? (currentQuote?.error ? "—" : "…");
+  const amounts = routeAmounts(currentQuote && !currentQuote.loading ? currentQuote : null);
+  const wallet = wallets[0] ?? null;
+  const pick = selectRoute(amounts, Boolean(wallet), manualRoute);
+  const route = SWAP_ROUTES.find((entry) => entry.id === pick.selected) ?? SWAP_ROUTES[1]!;
+  const quoted = Boolean(currentQuote && !currentQuote.loading && !currentQuote.error);
+  const receiveAmount = !validAmount ? "—" : !currentQuote || currentQuote.loading ? "…" : amounts[route.id] ?? "—";
+  const locked = phase !== "idle";
 
   useEffect(() => {
     if (!tokenA || !tokenB || tokenA.id === tokenB.id || tokenA.id.startsWith("hl:") || tokenB.id.startsWith("hl:")) return;
@@ -44,12 +74,20 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
     void loadBlink({ data: { tokenA: tokenA.id, tokenB: tokenB.id } }).then((result) => {
       if (!cancelled) setPrepared({ pair: pairKey, ...result });
     }).catch(() => {
-      if (!cancelled) setPrepared({ pair: pairKey, actionUrl: null, inputMint: null, outputMint: null, error: "Couldn't prepare the Blink. Please retry." });
+      if (!cancelled) setPrepared({ pair: pairKey, actionUrl: null, inputMint: null, outputMint: null, error: "Couldn't prepare this swap. Please retry." });
     });
     return () => { cancelled = true; };
   }, [tokenA?.id, tokenB?.id, pairKey, retry, loadBlink]);
 
-  useEffect(() => { setOpen(false); setAmount(""); setQuote(null); resetDrag(); }, [pairKey]);
+  useEffect(() => { setOpen(false); setAmount(""); setQuote(null); setManualRoute(null); setPhase("idle"); setSheet(false); resetDrag(); }, [pairKey]);
+  useEffect(() => { sheetOpen.current = sheet; }, [sheet]);
+
+  // Wallets announce themselves through the Wallet Standard; the scan is "done" shortly after the page asks.
+  useEffect(() => {
+    const stop = watchSolanaWallets(setWallets);
+    const timer = window.setTimeout(() => setScanned(true), 600);
+    return () => { stop(); window.clearTimeout(timer); };
+  }, []);
 
   useEffect(() => {
     const inputMint = currentBlink?.inputMint;
@@ -60,19 +98,23 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
     }
     let cancelled = false;
     const key = quoteKey;
-    setQuote({ key, outputAmount: null, loading: true, error: null });
+    setQuote({ key, jupiter: null, raydium: null, loading: true, error: null });
     const timer = window.setTimeout(() => {
       void loadQuote({ data: { inputMint, outputMint, amount } }).then((result) => {
-        if (!cancelled) setQuote({ key, ...result, loading: false });
+        if (!cancelled) setQuote({ key, jupiter: result.outputAmount, raydium: result.raydiumAmount, error: result.error, loading: false });
       }).catch(() => {
-        if (!cancelled) setQuote({ key, outputAmount: null, loading: false, error: "Live estimate unavailable. You can still open the Blink for a fresh quote." });
+        if (!cancelled) setQuote({ key, jupiter: null, raydium: null, loading: false, error: "Live estimate unavailable. You can still swap; the route quotes again when it opens." });
       });
     }, 350);
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [open, amount, validAmount, quoteKey, currentBlink?.inputMint, currentBlink?.outputMint, loadQuote]);
 
   useEffect(() => {
-    const measure = () => setAxisWidth(priceScaleWidth() || 80);
+    const measure = () => {
+      setAxisWidth(priceScaleWidth() || 80);
+      // The card must fit the chart pane, which shrinks when the backtest panel opens.
+      setPaneHeight(wrapRef.current?.parentElement?.clientHeight ?? 0);
+    };
     measure();
     // The axis can change width after a price update, without a container resize.
     const timer = window.setInterval(measure, 250);
@@ -84,7 +126,10 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
     const outside = (event: PointerEvent) => {
       if (event.target instanceof Node && !wrapRef.current?.contains(event.target)) setOpen(false);
     };
-    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (sheetOpen.current) { setSheet(false); setPhase("idle"); } else setOpen(false);
+    };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
     return () => {
@@ -93,21 +138,42 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
     };
   }, [open]);
 
-  const requestSwap = () => {
-    if (!valid || !currentBlink?.actionUrl) return;
-    const action = new URL(currentBlink.actionUrl);
-    action.searchParams.set("amount", amount);
-    // Synchronous user gesture: the wallet connects and signs inside the Blink, not in this app.
-    const link = document.createElement("a");
-    link.href = blinkUrl(action.toString());
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.click();
-  };
   const resetDrag = () => {
     dragStart.current = null;
     setDrag(null);
     setOverTarget(false);
+  };
+  const cancelSwap = () => { setSheet(false); setPhase("idle"); toast.info("Swap cancelled"); };
+  const openDex = () => {
+    const { inputMint, outputMint } = currentBlink ?? {};
+    if (!route.link || !inputMint || !outputMint) return;
+    // Synchronous user gesture: the wallet connects and signs on the DEX, not in this app.
+    const link = document.createElement("a");
+    link.href = route.link(inputMint, outputMint);
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.click();
+    setSheet(false);
+    setPhase("idle");
+    toast.info(`${route.name} opened in a new tab. Finish the swap there.`);
+  };
+  const requestSwap = () => {
+    const { inputMint, outputMint } = currentBlink ?? {};
+    if (!valid || locked || !inputMint || !outputMint) return;
+    setPhase("pending");
+    if (route.kind === "dex") { setSheet(true); return; }
+    if (!wallet) { setPhase("idle"); return; }
+    void swapWithWallet(wallet, `${SWAP_ACTION_PATH}/${inputMint}/${outputMint}?amount=${encodeURIComponent(amount)}`).then((signature) => {
+      setPhase("sent");
+      toast.success(`Swap sent from ${wallet.name}: ${amount} ${paySymbol} for ${receiveSymbol}`, {
+        action: { label: "View", onClick: () => window.open(`https://solscan.io/tx/${signature}`, "_blank", "noopener,noreferrer") },
+      });
+      window.setTimeout(() => setPhase((current) => (current === "sent" ? "idle" : current)), 2600);
+    }).catch((error: unknown) => {
+      setPhase("idle");
+      if (error instanceof SwapCancelled) toast.info("Swap cancelled");
+      else toast.error(error instanceof Error ? error.message : "The swap didn't go through. Please try again.");
+    });
   };
   const symbol = (token: Token | null | undefined, fallback: string) => token?.symbol ?? fallback;
   const paySymbol = symbol(tokenA, "Token A");
@@ -119,13 +185,19 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
       </label>
       <div className={`field${receive ? " readonly" : ""}`}>
         {receive ? <input id={`${id}-receive`} aria-label="Estimated amount to receive" value={receiveAmount} readOnly tabIndex={-1} /> :
-          <input id={`${id}-pay`} aria-label="Amount to pay" type="number" inputMode="decimal" min="0" step="any" value={amount} placeholder="0.00" onChange={(event) => setAmount(event.target.value)} />}
+          <input id={`${id}-pay`} aria-label="Amount to pay" type="number" inputMode="decimal" min="0" step="any" value={amount} placeholder="0.00" disabled={locked} onChange={(event) => setAmount(event.target.value)} />}
         <span className="token" title={receive ? tokenB?.name : tokenA?.name}>{receive ? receiveSymbol : paySymbol}</span>
       </div>
     </div>
   );
 
   if (!canShowSwap(tokenA?.id, tokenB?.id, prepared)) return null;
+
+  const swapped = locked && mode === "drag";
+  const pendingLabel = route.kind === "wallet" ? "Pending…" : `Pending · ${route.name}`;
+  const routeNote = route.kind === "wallet" && wallet
+    ? `Signs directly in ${wallet.name} via a Solana Blink — no redirect.`
+    : `Opens ${route.name} in a new tab with ${paySymbol} → ${receiveSymbol} selected. Enter the amount there.`;
 
   return (
     <div ref={wrapRef} data-chart-ui data-snapshot-exclude="true" className="chart-swap"
@@ -135,25 +207,67 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
         Swap <span className="arrow" aria-hidden="true">▲</span>
       </Button>
       {open ? (
-        <section id={id} aria-label="Blinks swap" className="card" style={{ "--swap-axis-width": `${axisWidth}px` } as CSSProperties}>
+        <section id={id} aria-label="Swap" className="card" style={{ "--swap-axis-width": `${axisWidth}px`, ...(paneHeight ? { maxHeight: Math.max(220, paneHeight - 76) } : {}) } as CSSProperties}>
           <div className="card-head">
             <div className="mode-switch" role="group" aria-label="Swap mode">
               {(["drag", "standard"] as const).map((value) => (
-                <Button key={value} variant="ghost" aria-pressed={mode === value} onClick={() => { setMode(value); resetDrag(); }}>
+                <Button key={value} variant="ghost" aria-pressed={mode === value} disabled={locked} onClick={() => { setMode(value); resetDrag(); }}>
                   {value === "drag" ? "Drag-N-Swap" : "Standard"}
                 </Button>
               ))}
             </div>
           </div>
-          <div className="mode-body">
-            {fields(false)}
-            {mode === "drag" ? (
-              <div className={`coin-row${drag ? " active" : ""}`}>
-                <div className={`coin-slot pos-left${drag ? " dragging" : ""}`} style={{ transform: drag ? `translate(${drag.x}px, ${drag.y}px)` : undefined }}>
-                  <Button ref={coinRef} variant="ghost" className="coin" data-token="A" aria-label={`Swap ${paySymbol} for ${receiveSymbol}`} title="Drag onto the other coin to swap"
+          {fields(false)}
+          {fields(true)}
+          <div aria-live="polite">
+            {!currentBlink ? <p className="routes-note">Preparing swap…</p> : currentBlink.error ? <div className="flex items-center justify-between gap-2"><p className="text-xs text-destructive">{currentBlink.error}</p><Button variant="ghost" size="sm" onClick={() => setRetry(value => value + 1)}>Retry</Button></div> : currentQuote?.error ? <p className="routes-note">{currentQuote.error}</p> : null}
+          </div>
+
+          <div className="routes">
+            <div className="routes-head">
+              <span className="title">Swap via</span>
+              <span className="status">
+                {pick.manual ? <>Manual · <button type="button" disabled={locked} onClick={() => setManualRoute(null)}>use best rate</button></> : "Auto · best rate"}
+              </span>
+            </div>
+            <div className="route-list" role="group" aria-label="Swap route">
+              {SWAP_ROUTES.map((entry) => {
+                const isWallet = entry.kind === "wallet";
+                const logo = isWallet ? wallet?.icon ?? null : LOGOS[entry.id];
+                const unavailable = (isWallet && !wallet) || (quoted && amounts[entry.id] === null);
+                return (
+                  <button key={entry.id} type="button" className={`route${quoted && entry.id === pick.best ? " best" : ""}`} aria-pressed={entry.id === pick.selected}
+                    disabled={unavailable || locked} title={isWallet ? (wallet ? `Blink — signs in ${wallet.name}` : "No Solana wallet detected in this browser") : `Swap on ${entry.name}`}
+                    onClick={() => setManualRoute(entry.id)}>
+                    <span className="badge">Best rate</span>
+                    {logo ? <img className="logo" src={logo} alt="" width={30} height={30} /> : <WalletGlyph />}
+                    <span className="meta">
+                      <span className="name">{entry.name}</span>
+                      {isWallet ? <span className="wallet-name">{wallet ? wallet.name : scanned ? "No wallet found" : "Detecting…"}</span> : null}
+                      <span className="fee" title={amounts[entry.id] ? `Estimated ${receiveSymbol} received` : undefined}>
+                        {!validAmount ? "—" : !currentQuote || currentQuote.loading ? "…" : amounts[entry.id] ? `≈ ${amounts[entry.id]}` : quoted ? "No route" : "—"}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="routes-note">{routeNote}</p>
+          </div>
+
+          {mode === "drag" ? (
+            <div className="drag-section">
+              <div className="routes-head">
+                <span className="title">Drag-n-Swap</span>
+                <span className="status">drag {paySymbol} onto {receiveSymbol}</span>
+              </div>
+              <div className={`coin-row${drag ? " active" : ""}${locked ? " locked" : ""}`}>
+                <div className={`coin-slot ${swapped ? "pos-right" : "pos-left"}${drag ? " dragging" : ""}`} style={{ transform: drag ? `translate(${drag.x}px, ${drag.y}px)` : undefined }}>
+                  <Button ref={coinRef} variant="ghost" className={`coin${shake ? " shake" : ""}`} data-token="A" aria-label={`Swap ${paySymbol} for ${receiveSymbol}`} title="Drag onto the other coin to swap"
+                    disabled={locked} onAnimationEnd={() => setShake(false)}
                     onPointerDown={(event) => {
-                      if (event.button !== 0) return;
-                      if (!valid) { toast.info(currentBlink?.error || (currentBlink?.actionUrl ? "Enter an amount to pay first" : "Preparing Blink…")); return; }
+                      if (event.button !== 0 || locked) return;
+                      if (!valid) { setShake(true); toast.info(currentBlink?.error || (currentBlink ? "Enter an amount to pay first" : "Preparing swap…")); return; }
                       dragStart.current = { x: event.clientX, y: event.clientY };
                       event.currentTarget.setPointerCapture(event.pointerId);
                       setDrag({ x: 0, y: 0 });
@@ -172,7 +286,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
                         setOverTarget(Math.hypot(currentX - target.left - target.width / 2, currentY - target.top - target.height / 2) < target.width / 2 * 1.1);
                       }
                     }}
-                    onPointerUp={() => { if (overTarget) requestSwap(); resetDrag(); }} onPointerCancel={resetDrag}
+                    onPointerUp={() => { const hit = overTarget; resetDrag(); if (hit) requestSwap(); }} onPointerCancel={resetDrag}
                     onClick={(event) => { if (event.detail === 0) requestSwap(); }}>
                     {tokenA?.image ? <img src={tokenA.image} alt="" draggable={false} /> : <span>$</span>}
                   </Button>
@@ -191,21 +305,43 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
                   </svg>
                   <div className="trail" /><span className="txt">Drag to swap</span>
                 </div>
-                <div className="coin-slot pos-right">
-                  <div ref={targetRef} className={`coin${overTarget ? " target" : ""}`} data-token="B">
+                <div className={`coin-slot ${swapped ? "pos-left" : "pos-right"}`}>
+                  <div ref={targetRef} className={`coin${overTarget ? " target" : ""}${phase === "pending" ? " pending" : ""}${phase === "sent" ? " confirmed" : ""}`} data-token="B">
                     {tokenB?.image ? <img src={tokenB.image} alt="" draggable={false} /> : <span>$</span>}
                   </div>
-                  <div className="coin-name" title={receiveSymbol}>{receiveSymbol}</div>
+                  <div className={`coin-name${phase === "pending" ? " pending" : ""}${phase === "sent" ? " confirmed" : ""}`} title={receiveSymbol} aria-live="polite">
+                    {phase === "pending" ? pendingLabel : phase === "sent" ? "Sent" : receiveSymbol}
+                  </div>
                 </div>
               </div>
-            ) : null}
-            {fields(true)}
-            <div aria-live="polite">
-              {!currentBlink ? <p className="text-xs text-muted-foreground">Preparing Blink…</p> : currentBlink.error ? <div className="flex items-center justify-between gap-2"><p className="text-xs text-destructive">{currentBlink.error}</p><Button variant="ghost" size="sm" onClick={() => setRetry(value => value + 1)}>Retry</Button></div> : currentQuote?.error ? <p className="text-xs text-muted-foreground">{currentQuote.error}</p> : null}
             </div>
-            {mode === "standard" ? <div className="actions"><Button variant="ghost" className="btn-start" disabled={!valid} onClick={requestSwap}><span className="grad-text">Start Swap</span><sup className="blink-tag grad-text">ᴮᴸᴵᴺᴷ</sup></Button></div> : null}
-          </div>
+          ) : (
+            <div className="actions">
+              <Button variant="ghost" className="btn-start" disabled={!valid || locked} onClick={requestSwap}>
+                <span className="grad-text">{phase === "pending" ? "Pending…" : phase === "sent" ? "Sent" : "Start Swap"}</span>
+                <sup className="route-tag">{route.name}</sup>
+              </Button>
+            </div>
+          )}
         </section>
+      ) : null}
+      {sheet && route.kind === "dex" ? (
+        <div className="wallet-overlay" onPointerDown={(event) => { if (event.target === event.currentTarget) cancelSwap(); }}>
+          <div className="wallet" role="dialog" aria-modal="true" aria-labelledby={`${id}-sheet`}>
+            <div className="wallet-head"><h3 id={`${id}-sheet`}>Continue on {route.name}</h3></div>
+            <p className="wallet-sub">{route.name} opens with this pair selected. Connect your wallet there, enter the amount and confirm.</p>
+            <div className="wallet-rows">
+              <div className="wallet-row"><span className="k">You pay</span><span className="v out">−{amount} {paySymbol}</span></div>
+              <div className="wallet-row"><span className="k">You receive</span><span className="v in">{amounts[route.id] ? `≈ ${amounts[route.id]} ${receiveSymbol}` : `${receiveSymbol}, quoted on ${route.name}`}</span></div>
+              <div className="wallet-row"><span className="k">Route</span><span className="v route-v">{route.name}</span></div>
+              <div className="wallet-row"><span className="k">Network</span><span className="v">Solana</span></div>
+            </div>
+            <div className="wallet-actions">
+              <button type="button" className="btn-reject" onClick={cancelSwap}>Cancel</button>
+              <button type="button" className="btn-approve" onClick={openDex}>Open {route.name}</button>
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );

@@ -23,6 +23,7 @@ test("native HIP-3 assets never use a same-ticker Binance or CoinGecko asset", a
 });
 test("known CMC slug uses exact CoinGecko identity without changing synthetic IDs", () => {
   expect(coinGeckoId("momentum-token")).toBe("momentum-3");
+  expect(coinGeckoId("stonk-fun")).toBe("stonk-3");
   expect(coinGeckoId("amd-xstock")).toBe("amd-xstock");
 });
 test("Hyperliquid closes use actual timestamps and reject other instruments", () => {

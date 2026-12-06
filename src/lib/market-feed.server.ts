@@ -94,6 +94,19 @@ export async function cgFetch<T>(path: string, ttlMs: number): Promise<T> {
   return task;
 }
 
+/** False only when CoinGecko explicitly reports the listing as removed; null when unknown. */
+export async function cgCoinExists(id: string): Promise<boolean | null> {
+  try {
+    await cgFetch<unknown>(
+      `/coins/${encodeURIComponent(id)}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false`,
+      30 * 60 * 1000,
+    );
+    return true;
+  } catch (e) {
+    return e instanceof Error && e.message === "CoinGecko error 404" ? false : null;
+  }
+}
+
 /* ------------------------------------------------------------------ *
  * Backend cache. Market data is stored in our own database so the app
  * reads from us instead of hitting CoinGecko on every page load.

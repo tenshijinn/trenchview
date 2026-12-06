@@ -33,3 +33,4 @@
 - [x] Replace paid existing-post verification with public X embeds, cache missing exact assets, and verify the user's real AMDx/NVDAX post through signed-in import and chart read-back; no public test post was published.
 - [x] Move posting/import into popup tabs and keep the Community dock dedicated to posts; verified signed-in desktop and mobile layouts, with all 12 community regression tests passing.
 - [x] Document community calls in /docs: new Community section page with popup, import, pin and panel screenshots; membership table, watchlist and FAQ updated.
+- [x] Relink removed CoinGecko listings: price-verified successor notice on the chart with one-tap favorites/alerts update; STONK favorite moved to its current listing and old `stonk-fun` links aliased; verified signed-in on desktop and phone.

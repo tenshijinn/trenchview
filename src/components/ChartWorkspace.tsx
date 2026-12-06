@@ -52,6 +52,8 @@ import { toast } from "sonner";
 import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
 import { cachedMarket, storeMarket, TF_WORDS, TIMEFRAMES, type Token } from "@/lib/market";
 import { getMarketTokens, getRatioCandles } from "@/lib/market.functions";
+import { applyFeedRelink, checkFeedRelink } from "@/lib/feed-relink.functions";
+import type { FeedRelink } from "@/lib/feed-relink";
 import darkLogoAsset from "@/assets/tv-logo-dark.png.asset.json";
 import lightLogoAsset from "@/assets/tv-logo-light.png.asset.json";
 import darkIconAsset from "@/assets/tv-icon-dark.png.asset.json";
@@ -193,6 +195,8 @@ export function ChartWorkspace({
   const [delistedIds, setDelistedIds] = useState<string[]>([]);
   const delistedSymbols = [tokenA, tokenB].filter(t => t && (t.delisted || delistedIds.includes(t.id))).map(t => t?.symbol).join(" / ");
   const [loadedChart, setLoadedChart] = useState("");
+  const [relinks, setRelinks] = useState<FeedRelink[]>([]);
+  const [relinking, setRelinking] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "error" | "empty">("idle");
   const [active, setActive] = useState<string[]>([]);
   const [indicatorPreferencesLoaded, setIndicatorPreferencesLoaded] = useState(false);
@@ -392,6 +396,34 @@ export function ChartWorkspace({
       if (timer) clearTimeout(timer);
     };
   }, [tokenA, tokenB, tf]);
+
+  /* ---------- removed listings: offer the price-verified successor ---------- */
+  const lastCandleTime = candles[candles.length - 1]?.time;
+  const feedStopped = status === "empty" || (status === "idle" && lastCandleTime !== undefined && Date.now() / 1000 - lastCandleTime > 3 * 86400);
+  useEffect(() => {
+    setRelinks([]);
+    if (!feedStopped || !member || !tokenA || !tokenB) return;
+    let cancelled = false;
+    checkFeedRelink({ data: { assets: [tokenA, tokenB].map(t => ({ id: t.id, symbol: t.symbol })) } })
+      .then(found => { if (!cancelled) setRelinks(found); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [feedStopped, member, tokenA, tokenB]);
+  const applyRelink = async (relink: FeedRelink) => {
+    setRelinking(true);
+    try {
+      const { replacement } = await applyFeedRelink({ data: { id: relink.id, symbol: relink.symbol } });
+      const next = universe.find(t => t.id === replacement.id) ?? replacement;
+      if (tokenA?.id === relink.id) setTokenA(next);
+      if (tokenB?.id === relink.id) setTokenB(next);
+      loadWatch();
+      toast.success(`${relink.symbol} now uses its current listing`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't update this asset");
+    } finally {
+      setRelinking(false);
+    }
+  };
 
   /* ---------- theme / palette options ---------- */
   function themeOptions() {
@@ -1436,6 +1468,21 @@ export function ChartWorkspace({
           <div className="flex shrink-0 items-center justify-end gap-2 text-xs text-muted-foreground max-sm:text-[10px]"><span className="whitespace-nowrap">{last ? `${last.close.toPrecision(5)} · ` : ""}TrenchView · {TIMEFRAMES.find(t => t.k === tf)?.label}</span><Button variant="outline" size="sm" className="max-sm:hidden" data-snapshot-exclude="true" onClick={shareCall} disabled={status !== "idle" || !candles.length}><XIcon className="h-4 w-4 shrink-0" /> Post Your Call</Button><Button variant="outline" size="sm" className="max-sm:hidden" data-snapshot-exclude="true" title="Add an existing post" onClick={() => { setShareTab("existing"); setShareOpen(true); }} disabled={!tokenA || !tokenB}><XIcon className="h-4 w-4 shrink-0" /> Pin to Chart</Button></div>
         </div>
 
+        {relinks.map(relink => (
+          <div key={relink.id} role="status" data-snapshot-exclude="true" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-5 py-1.5 text-xs max-sm:px-3">
+            <span className="min-w-0 flex-1 basis-52">
+              <strong className="text-down">Listing removed · {relink.symbol}</strong>{" — "}
+              {relink.replacement
+                ? `CoinGecko replaced this listing. The same asset is now listed as ${relink.replacement.name === relink.replacement.symbol ? relink.replacement.symbol : `${relink.replacement.name} (${relink.replacement.symbol})`}; its prices matched on ${relink.matchedDays} days.`
+                : "CoinGecko no longer lists it and no replacement could be verified. Pick the asset again from the token list."}
+            </span>
+            {relink.replacement ? (
+              <Button size="sm" disabled={relinking} onClick={() => applyRelink(relink)} className="h-7 shrink-0 px-2.5 text-xs">
+                {relinking ? "Updating…" : "Update favorites"}
+              </Button>
+            ) : null}
+          </div>
+        ))}
         {delistedSymbols ? <div role="status" className="border-b border-border px-5 py-1.5 text-xs text-down max-sm:px-3">
           <strong>Delisted · {delistedSymbols}</strong> — no active market on Hyperliquid.{candles.length ? " Showing available historical data." : " Historical data is unavailable for this timeframe."}
         </div> : null}
@@ -1554,7 +1601,7 @@ export function ChartWorkspace({
                 {status === "loading"
                   ? `Loading ${tokenA?.symbol ?? ""} / ${tokenB?.symbol ?? ""} …`
                   : status === "empty"
-                  ? delistedSymbols ? `${delistedSymbols} is delisted on Hyperliquid. No historical data is available for this timeframe.` : "Not enough price history for this timeframe — try a shorter one."
+                  ? delistedSymbols ? `${delistedSymbols} is delisted on Hyperliquid. No historical data is available for this timeframe.` : relinks.length ? `${relinks.map(r => r.symbol).join(" / ")} is no longer listed on CoinGecko, so this pair has no price feed.` : "Not enough price history for this timeframe — try a shorter one."
                   : status === "error"
                     ? "Couldn't load this pair from either market feed. Wait a moment and retry."
                     : "Pick two tokens below to load the ratio chart."}

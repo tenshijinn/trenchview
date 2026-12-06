@@ -12,5 +12,5 @@ export function sourceFromKey(key: string): MarketSource | null {
 }
 /** Explicit, verified legacy provider aliases; never infer identities from a ticker alone. */
 export function coinGeckoId(id: string): string {
-  return ({ "momentum-token": "momentum-3", "lista-dao": "lista" } as Record<string, string>)[id] ?? id;
+  return ({ "momentum-token": "momentum-3", "lista-dao": "lista", "stonk-fun": "stonk-3" } as Record<string, string>)[id] ?? id;
 }

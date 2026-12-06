@@ -1369,7 +1369,7 @@ export function ChartWorkspace({
           </>
   );
   return (
-    <div className="flex h-dvh flex-col gap-3 overflow-hidden p-3 max-sm:gap-2 sm:p-4">
+    <div className="flex h-dvh flex-col gap-3 overflow-clip p-3 max-sm:gap-2 sm:p-4">
       <header className="flex flex-wrap items-center justify-between gap-2 px-1 sm:gap-3 sm:px-2">
         <a href="/" className="shrink-0" aria-label="TrenchView home">
           <img

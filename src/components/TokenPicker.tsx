@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Popover } from "./Popover";
 import { isBridgedOrStable, type Token } from "@/lib/market";
@@ -30,6 +30,12 @@ export function TokenPicker({
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [remote, setRemote] = useState<Token[]>([]);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // Focus the search box without letting the browser scroll the page to it.
+  useEffect(() => {
+    if (open) searchRef.current?.focus({ preventScroll: true });
+  }, [open]);
 
   const filter = (list: Token[]) => {
     let out = hideBridged ? list.filter((c) => !isBridgedOrStable(c)) : list;
@@ -96,7 +102,7 @@ export function TokenPicker({
       <Popover open={open} onClose={() => setOpen(false)}>
         <div className="border-b border-border p-2.5">
           <input
-            autoFocus
+            ref={searchRef}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search token or ticker…"

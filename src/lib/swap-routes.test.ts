@@ -9,9 +9,12 @@ describe("swap route picker", () => {
     expect(bestRoute(routeAmounts({ jupiter: "12.9", raydium: "13.1" }), true)).toBe("raydium");
     expect(bestRoute(routeAmounts({ jupiter: "13.2", raydium: "13.1" }), false)).toBe("jupiter");
   });
-  it("prefers the Blink on a tie, but only when a wallet was detected", () => {
+  it("prefers the Blink on a tie, but only when an Action was prepared", () => {
     expect(bestRoute(routeAmounts({ jupiter: "13.2", raydium: "13.1" }), true)).toBe("blink");
     expect(bestRoute(routeAmounts({ jupiter: "13.2", raydium: "13.2" }), false)).toBe("jupiter");
+  });
+  it("allows Blink without installed-wallet detection when its Action is prepared", () => {
+    expect(selectRoute(routeAmounts(null), true, "blink").selected).toBe("blink");
   });
   it("leaves out routes without a quote", () => {
     expect(bestRoute(routeAmounts({ jupiter: null, raydium: "5" }), true)).toBe("raydium");

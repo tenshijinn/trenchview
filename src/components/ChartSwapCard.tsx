@@ -1,13 +1,14 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Token } from "@/lib/market";
 import { useServerFn } from "@tanstack/react-start";
 import { getSwapBlink, getSwapQuote } from "@/lib/swap-blink.functions";
-import { SWAP_ACTION_PATH } from "@/lib/swap-blink";
+import { blinkUrl } from "@/lib/swap-blink";
 import { canShowSwap, type PreparedSwap } from "@/lib/swap-visibility";
-import { SWAP_ROUTES, routeAmounts, selectRoute, type SwapRouteId } from "@/lib/swap-routes";
-import { SwapCancelled, swapWithWallet, watchSolanaWallets, type SolanaWallet } from "@/lib/solana-wallet";
+import { SWAP_ROUTES, routeAmounts, selectRoute, type SwapRouteId, type SwapRoute } from "@/lib/swap-routes";
+import { watchSolanaWallets, type SolanaWallet } from "@/lib/solana-wallet";
 import jupiterLogo from "@/assets/swap-jupiter.png.asset.json";
 import raydiumLogo from "@/assets/swap-raydium.png.asset.json";
 
@@ -22,7 +23,7 @@ const WalletGlyph = () => (
 
 /**
  * Chart swap card. Estimates come from each route's own quote for the exact mint pair, never chart ratios.
- * The Blink route has the detected wallet sign TrenchView's unsigned Solana Action transaction; DEX routes open the DEX.
+ * The Blink opens an external client; wallet detection is display-only and never connects or signs here.
  */
 export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   tokenA: Token | null | undefined;
@@ -34,15 +35,17 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   const [amount, setAmount] = useState("");
   const [axisWidth, setAxisWidth] = useState(80);
   const [paneHeight, setPaneHeight] = useState(0);
+  const [floatingPosition, setFloatingPosition] = useState({ top: 12, right: 12 });
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [overTarget, setOverTarget] = useState(false);
   const [shake, setShake] = useState(false);
   const [wallets, setWallets] = useState<SolanaWallet[]>([]);
   const [scanned, setScanned] = useState(false);
   const [manualRoute, setManualRoute] = useState<SwapRouteId | null>(null);
-  const [phase, setPhase] = useState<"idle" | "pending" | "sent">("idle");
+  const [phase, setPhase] = useState<"idle" | "pending" | "opened">("idle");
   const [sheet, setSheet] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
   const targetRef = useRef<HTMLDivElement>(null);
   const coinRef = useRef<HTMLButtonElement>(null);
   const dragStart = useRef<{ x: number; y: number } | null>(null);
@@ -61,8 +64,8 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   const currentQuote = quote?.key === quoteKey ? quote : null;
   const amounts = routeAmounts(currentQuote && !currentQuote.loading ? currentQuote : null);
   const wallet = wallets[0] ?? null;
-  const pick = selectRoute(amounts, Boolean(wallet), manualRoute);
-  const route = SWAP_ROUTES.find((entry) => entry.id === pick.selected) ?? SWAP_ROUTES[1]!;
+  const pick = selectRoute(amounts, Boolean(currentBlink?.actionUrl), manualRoute);
+  const route: SwapRoute = SWAP_ROUTES.find((entry) => entry.id === pick.selected) ?? { id: "jupiter", name: "Jupiter", kind: "dex" };
   const quoted = Boolean(currentQuote && !currentQuote.loading && !currentQuote.error);
   const receiveAmount = !validAmount ? "—" : !currentQuote || currentQuote.loading ? "…" : amounts[route.id] ?? "—";
   const locked = phase !== "idle";
@@ -112,8 +115,16 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   useEffect(() => {
     const measure = () => {
       setAxisWidth(priceScaleWidth() || 80);
-      // The card must fit the chart pane, which shrinks when the backtest panel opens.
+      // On cramped panes float within the viewport instead of clipping the gesture or shrinking touch targets.
       setPaneHeight(wrapRef.current?.parentElement?.clientHeight ?? 0);
+      const pane = wrapRef.current?.parentElement?.getBoundingClientRect();
+      const card = cardRef.current?.getBoundingClientRect();
+      if (pane && card) {
+        setFloatingPosition({
+          top: Math.max(12, Math.min(pane.top + 60, window.innerHeight - card.height - 12)),
+          right: window.innerWidth <= 480 ? 12 : Math.max(12, window.innerWidth - pane.right + (priceScaleWidth() || 80) + 12),
+        });
+      }
     };
     measure();
     // The axis can change width after a price update, without a container resize.
@@ -162,18 +173,18 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
     if (!valid || locked || !inputMint || !outputMint) return;
     setPhase("pending");
     if (route.kind === "dex") { setSheet(true); return; }
-    if (!wallet) { setPhase("idle"); return; }
-    void swapWithWallet(wallet, `${SWAP_ACTION_PATH}/${inputMint}/${outputMint}?amount=${encodeURIComponent(amount)}`).then((signature) => {
-      setPhase("sent");
-      toast.success(`Swap sent from ${wallet.name}: ${amount} ${paySymbol} for ${receiveSymbol}`, {
-        action: { label: "View", onClick: () => window.open(`https://solscan.io/tx/${signature}`, "_blank", "noopener,noreferrer") },
-      });
-      window.setTimeout(() => setPhase((current) => (current === "sent" ? "idle" : current)), 2600);
-    }).catch((error: unknown) => {
-      setPhase("idle");
-      if (error instanceof SwapCancelled) toast.info("Swap cancelled");
-      else toast.error(error instanceof Error ? error.message : "The swap didn't go through. Please try again.");
-    });
+    if (!currentBlink?.actionUrl) { setPhase("idle"); return; }
+    const action = new URL(currentBlink.actionUrl);
+    action.searchParams.set("amount", amount);
+    // User gesture only: external Blink client handles connection and approval, never TrenchView.
+    const link = document.createElement("a");
+    link.href = blinkUrl(action.toString());
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.click();
+    setPhase("opened");
+    toast.info("Blink opened. Review and approve the swap there.");
+    window.setTimeout(() => setPhase((current) => current === "opened" ? "idle" : current), 1800);
   };
   const symbol = (token: Token | null | undefined, fallback: string) => token?.symbol ?? fallback;
   const paySymbol = symbol(tokenA, "Token A");
@@ -195,8 +206,8 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
 
   const swapped = locked && mode === "drag";
   const pendingLabel = route.kind === "wallet" ? "Pending…" : `Pending · ${route.name}`;
-  const routeNote = route.kind === "wallet" && wallet
-    ? `Signs directly in ${wallet.name} via a Solana Blink — no redirect.`
+  const routeNote = route.kind === "wallet"
+    ? "Opens Blink externally. Review and approve in your wallet."
     : `Opens ${route.name} in a new tab with ${paySymbol} → ${receiveSymbol} selected. Enter the amount there.`;
 
   return (
@@ -207,8 +218,9 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
         Swap <span className="arrow" aria-hidden="true">▲</span>
       </Button>
       {open ? (
-        <section id={id} aria-label="Swap" className="card" style={{ "--swap-axis-width": `${axisWidth}px`, ...(paneHeight ? { maxHeight: Math.max(220, paneHeight - 76) } : {}) } as CSSProperties}>
+        <section ref={cardRef} id={id} aria-label="Swap" className={`card${paneHeight > 0 && paneHeight < 640 ? " compact" : ""}${paneHeight > 0 && paneHeight < 470 ? " floating" : ""}`} style={{ "--swap-axis-width": `${axisWidth}px`, "--swap-screen-top": `${floatingPosition.top}px`, "--swap-screen-right": `${floatingPosition.right}px` } as CSSProperties}>
           <div className="card-head">
+            <Button variant="ghost" className="close-swap" aria-label="Close swap" title="Close swap" onClick={() => setOpen(false)}><X size={14} /></Button>
             <div className="mode-switch" role="group" aria-label="Swap mode">
               {(["drag", "standard"] as const).map((value) => (
                 <Button key={value} variant="ghost" aria-pressed={mode === value} disabled={locked} onClick={() => { setMode(value); resetDrag(); }}>
@@ -227,28 +239,28 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
             <div className="routes-head">
               <span className="title">Swap via</span>
               <span className="status">
-                {pick.manual ? <>Manual · <button type="button" disabled={locked} onClick={() => setManualRoute(null)}>use best rate</button></> : "Auto · best rate"}
+                {pick.manual ? <>Manual · <Button variant="ghost" disabled={locked} onClick={() => setManualRoute(null)}>use best rate</Button></> : "Auto · best rate"}
               </span>
             </div>
             <div className="route-list" role="group" aria-label="Swap route">
               {SWAP_ROUTES.map((entry) => {
                 const isWallet = entry.kind === "wallet";
                 const logo = isWallet ? wallet?.icon ?? null : LOGOS[entry.id];
-                const unavailable = (isWallet && !wallet) || (quoted && amounts[entry.id] === null);
+                const unavailable = (isWallet && !currentBlink?.actionUrl) || (quoted && amounts[entry.id] === null);
                 return (
-                  <button key={entry.id} type="button" className={`route${quoted && entry.id === pick.best ? " best" : ""}`} aria-pressed={entry.id === pick.selected}
-                    disabled={unavailable || locked} title={isWallet ? (wallet ? `Blink — signs in ${wallet.name}` : "No Solana wallet detected in this browser") : `Swap on ${entry.name}`}
+                  <Button variant="ghost" key={entry.id} type="button" className={`route${quoted && entry.id === pick.best ? " best" : ""}`} aria-pressed={entry.id === pick.selected}
+                    disabled={unavailable || locked} title={isWallet ? (wallet ? `Blink — ${wallet.name} detected; opens externally` : "Open Blink and choose your wallet there") : `Swap on ${entry.name}`}
                     onClick={() => setManualRoute(entry.id)}>
                     <span className="badge">Best rate</span>
                     {logo ? <img className="logo" src={logo} alt="" width={30} height={30} /> : <WalletGlyph />}
                     <span className="meta">
                       <span className="name">{entry.name}</span>
-                      {isWallet ? <span className="wallet-name">{wallet ? wallet.name : scanned ? "No wallet found" : "Detecting…"}</span> : null}
+                      {isWallet ? <span className="wallet-name">{wallet ? wallet.name : scanned ? "Choose wallet" : "Detecting…"}</span> : null}
                       <span className="fee" title={amounts[entry.id] ? `Estimated ${receiveSymbol} received` : undefined}>
                         {!validAmount ? "—" : !currentQuote || currentQuote.loading ? "…" : amounts[entry.id] ? `≈ ${amounts[entry.id]}` : quoted ? "No route" : "—"}
                       </span>
                     </span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -306,11 +318,11 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
                   <div className="trail" /><span className="txt">Drag to swap</span>
                 </div>
                 <div className={`coin-slot ${swapped ? "pos-left" : "pos-right"}`}>
-                  <div ref={targetRef} className={`coin${overTarget ? " target" : ""}${phase === "pending" ? " pending" : ""}${phase === "sent" ? " confirmed" : ""}`} data-token="B">
+                  <div ref={targetRef} className={`coin${overTarget ? " target" : ""}${phase === "pending" ? " pending" : ""}`} data-token="B">
                     {tokenB?.image ? <img src={tokenB.image} alt="" draggable={false} /> : <span>$</span>}
                   </div>
-                  <div className={`coin-name${phase === "pending" ? " pending" : ""}${phase === "sent" ? " confirmed" : ""}`} title={receiveSymbol} aria-live="polite">
-                    {phase === "pending" ? pendingLabel : phase === "sent" ? "Sent" : receiveSymbol}
+                  <div className={`coin-name${phase === "pending" ? " pending" : ""}`} title={receiveSymbol} aria-live="polite">
+                    {phase === "pending" ? pendingLabel : phase === "opened" ? "Opened" : receiveSymbol}
                   </div>
                 </div>
               </div>
@@ -318,7 +330,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
           ) : (
             <div className="actions">
               <Button variant="ghost" className="btn-start" disabled={!valid || locked} onClick={requestSwap}>
-                <span className="grad-text">{phase === "pending" ? "Pending…" : phase === "sent" ? "Sent" : "Start Swap"}</span>
+                <span className="grad-text">{phase === "pending" ? "Pending…" : phase === "opened" ? "Opened" : "Start Swap"}</span>
                 <sup className="route-tag">{route.name}</sup>
               </Button>
             </div>
@@ -337,8 +349,8 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
               <div className="wallet-row"><span className="k">Network</span><span className="v">Solana</span></div>
             </div>
             <div className="wallet-actions">
-              <button type="button" className="btn-reject" onClick={cancelSwap}>Cancel</button>
-              <button type="button" className="btn-approve" onClick={openDex}>Open {route.name}</button>
+              <Button variant="ghost" type="button" className="btn-reject" onClick={cancelSwap}>Cancel</Button>
+              <Button variant="ghost" type="button" className="btn-approve" onClick={openDex}>Open {route.name}</Button>
             </div>
           </div>
         </div>

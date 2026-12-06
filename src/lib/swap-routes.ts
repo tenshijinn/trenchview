@@ -4,7 +4,7 @@ export type SwapRoute = {
   id: SwapRouteId;
   name: string;
   kind: "wallet" | "dex";
-  /** DEX swap page for the exact mint pair; wallet routes sign in place and have no link. */
+  /** DEX swap page for the exact mint pair; Blink uses the separately prepared Action URL. */
   link?: (inputMint: string, outputMint: string) => string;
 };
 
@@ -25,11 +25,10 @@ export function routeAmounts(quote: { jupiter: string | null; raydium: string | 
 }
 
 /**
- * The best route pays out the most Token B. The Blink needs a detected wallet; ties keep list order,
- * so signing in place wins over a redirect. Without quotes the first usable route is the default.
+ * The best route pays out the most Token B. The external Blink needs a prepared Action URL, not a detected wallet; ties keep list order. Without quotes the first usable route is the default.
  */
-export function bestRoute(amounts: RouteAmounts, walletAvailable: boolean): SwapRouteId {
-  const usable = SWAP_ROUTES.filter((route) => route.kind !== "wallet" || walletAvailable);
+export function bestRoute(amounts: RouteAmounts, blinkAvailable: boolean): SwapRouteId {
+  const usable = SWAP_ROUTES.filter((route) => route.kind !== "wallet" || blinkAvailable);
   let best: SwapRoute | undefined;
   let bestAmount = -1;
   for (const route of usable) {
@@ -40,9 +39,9 @@ export function bestRoute(amounts: RouteAmounts, walletAvailable: boolean): Swap
 }
 
 /** A manual pick holds only while that route can still be used; otherwise the card returns to the best route. */
-export function selectRoute(amounts: RouteAmounts, walletAvailable: boolean, manual: SwapRouteId | null): { selected: SwapRouteId; best: SwapRouteId; manual: boolean } {
-  const best = bestRoute(amounts, walletAvailable);
+export function selectRoute(amounts: RouteAmounts, blinkAvailable: boolean, manual: SwapRouteId | null): { selected: SwapRouteId; best: SwapRouteId; manual: boolean } {
+  const best = bestRoute(amounts, blinkAvailable);
   const quoted = Object.values(amounts).some((amount) => amount !== null);
-  const allowed = manual !== null && (manual !== "blink" || walletAvailable) && (!quoted || amounts[manual] !== null);
+  const allowed = manual !== null && (manual !== "blink" || blinkAvailable) && (!quoted || amounts[manual] !== null);
   return allowed && manual !== best ? { selected: manual, best, manual: true } : { selected: best, best, manual: false };
 }

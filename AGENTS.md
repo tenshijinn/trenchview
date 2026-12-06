@@ -9,9 +9,9 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Keep the chart swap UI in ChartSwapCard; route estimates come from each route's own quote (Jupiter, Raydium) for the exact mint pair, never chart ratios. Anchor its right edge using the chart’s measured price-scale width and cap its height to the chart pane, because the axis and pane change size.
+- Keep the chart swap UI in ChartSwapCard; route estimates come from each route's own quote (Jupiter, Raydium) for the exact mint pair, never chart ratios. Anchor its right edge using the chart’s measured price-scale width and adapt its spacing to the measured chart pane; on short panes float the card within viewport edges with a close control rather than scroll or clip, because panels resize the chart.
 - Verify swaps on pair selection, not card opening; gate rendering with exact-pair results via swap-visibility so stale results cannot expose another pair's controls.
-- Swap routes are config-driven in `swap-routes.ts` (auto-pick = most output, ties prefer the Blink). The Blink route connects the first Wallet Standard wallet (`solana-wallet.ts`) only on the swap gesture, to sign the unsigned transaction from TrenchView's Solana Action (`/api/public/actions/swap/<inputMint>/<outputMint>`, in `/actions.json`); DEX routes only open the DEX page for the exact mints. Resolve mints by exact CoinGecko ID, never ticker, because keys must stay in the user's wallet and symbols are not asset identifiers.
+- Swap routes are config-driven in `swap-routes.ts` (auto-pick = most output, ties prefer the prepared Blink even without a detected wallet). Blink gestures open the exact-pair/amount Action through `blinkUrl` externally on desktop/mobile; `solana-wallet.ts` provides passive name/icon hints only and exposes no connection/signing methods, because TrenchView must never request wallet access. DEX routes open exact mints; resolve mints by exact CoinGecko ID, never ticker.
 
 - Community calls preserve exact token IDs and cashtags; never normalize wrapped/synthetic tickers, because their price feeds are independent.
 - X actions use per-user App User Connector credentials, encrypted in server-only storage, because posting must use the caller's own X account.

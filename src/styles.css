@@ -185,7 +185,7 @@
 }
 .chart-swap:has(.card) { width: max(360px, 25vw); }
 /* ---------- Mode switch (compact, inside card) ---------- */
-  .chart-swap .card-head { display: flex; justify-content: flex-end; margin: -8px -6px 14px 0; }
+  .chart-swap .card-head { display: flex; justify-content: flex-end; margin: 0 0 8px 0; }
   .chart-swap .mode-switch {
     display: inline-flex; padding: 2px; gap: 2px;
     border: 1px solid var(--border); border-radius: 999px;
@@ -236,7 +236,7 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 20px;
-    padding: 22px 20px 20px;
+    padding: 14px 16px;
     box-shadow: 0 20px 60px var(--swap-shadow-ink);
     transform-origin: top right;
     transition: opacity .2s ease, transform .2s ease;
@@ -244,12 +244,12 @@
   .chart-swap .card[hidden] { display: block; opacity: 0; transform: translateY(-6px) scale(.98); pointer-events: none; visibility: hidden; }
   .chart-swap .mode-body[hidden] { display: none; }
 
-  .chart-swap .label { font-size: 15px; font-weight: 500; line-height: 1.35; margin-bottom: 10px; }
+  .chart-swap .label { font-size: 15px; font-weight: 500; line-height: 1.35; margin-bottom: 6px; }
   .chart-swap .label .amt { font-family: "IBM Plex Mono", monospace; color: var(--accent); font-weight: 600; }
 
   .chart-swap .field {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 14px; border-radius: var(--radius);
+    padding: 8px 12px; border-radius: var(--radius);
     border: 1px solid var(--border); background: var(--surface-2);
   }
   .chart-swap .field:focus-within { border-color: var(--accent); }
@@ -271,12 +271,12 @@
   .chart-swap .field.readonly input { color: var(--muted); cursor: default; }
   .chart-swap .field.readonly .token { color: var(--muted); }
 
-  .chart-swap .section + .section { margin-top: 22px; }
+  .chart-swap .section + .section { margin-top: 10px; }
 
   /* ---------- Drag-N-Drop: coins ---------- */
   .chart-swap .coin-row {
     position: relative;
-    height: 112px;
+    height: 88px;
     margin: 26px 2px 20px;
     user-select: none;
   }
@@ -296,7 +296,7 @@
   }
 
   .chart-swap .coin {
-    --size: 74px;
+    --size: 62px;
     width: var(--size); height: var(--size);
     border-radius: 50%;
     display: grid; place-items: center;
@@ -374,7 +374,7 @@
   .chart-swap .drag-hint .hand-icon {
     position: absolute;
     left: 84px;               /* just right of the left coin's edge */
-    top: 27px;                /* fingertip loop level with the coin centres */
+    top: 21px;                /* fingertip loop level with the coin centres */
     width: 36px; height: 58px; overflow: visible;
   }
   .chart-swap .drag-hint .hand { stroke: var(--muted); }
@@ -384,7 +384,7 @@
 
   .chart-swap .drag-hint .trail {
     position: absolute;
-    top: 35px;
+    top: 29px;
     left: 108px;                        /* starts at the fingertip loop */
     right: 100px;                       /* stops at the right coin */
     height: 4px;
@@ -402,7 +402,7 @@
     transform: translateY(-50%) rotate(45deg);
   }
   .chart-swap .drag-hint .txt {
-    position: absolute; top: 46px; left: 108px; right: 100px;
+    position: absolute; top: 40px; left: 108px; right: 100px;
     text-align: center;
     font-family: "IBM Plex Mono", monospace; font-size: 10px;
     color: var(--muted); letter-spacing: 0; text-transform: uppercase;
@@ -439,7 +439,7 @@
   }
 
   /* ---------- Route picker (Blink / DEXs) ---------- */
-  .chart-swap .routes, .chart-swap .drag-section { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+  .chart-swap .routes, .chart-swap .drag-section { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
   .chart-swap .routes-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
   .chart-swap .routes-head .title { font-size: 13px; font-weight: 500; white-space: nowrap; }
   .chart-swap .routes-head .status { font-family: "IBM Plex Mono", monospace; font-size: 10.5px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -451,7 +451,7 @@
   .chart-swap .route {
     position: relative;
     display: flex; flex-direction: column; align-items: center; gap: 7px;
-    padding: 14px 6px 10px;
+    padding: 10px 6px 6px;
     border-radius: 12px;
     border: 1px solid var(--border);
     background: linear-gradient(180deg, var(--swap-route-top) 0%, var(--surface-2) 100%);
@@ -486,7 +486,7 @@
     display: none;
   }
   .chart-swap .route.best .badge { display: block; }
-  .chart-swap .drag-section .coin-row { margin-top: 18px; margin-bottom: 4px; }
+  .chart-swap .drag-section .coin-row { margin-top: 8px; margin-bottom: 0; }
   .chart-swap .routes-note { margin-top: 10px; font-size: 11px; color: var(--muted); line-height: 1.4; }
   .chart-swap .route-tag {
     position: absolute; top: 4px; right: 7px;
@@ -534,14 +534,35 @@
 
 .chart-swap button { height: auto; box-shadow: none; gap: 0; }
 .chart-swap .toggle-btn { gap: 8px; }
-.chart-swap .card { max-height: calc(100svh - 150px); overflow-y: auto; flex-shrink: 0; }
+.chart-swap .card { overflow: visible; flex-shrink: 0; }
+.chart-swap .card-head { justify-content: space-between; align-items: center; }
+.chart-swap .close-swap { padding: 4px; color: var(--muted); }
+.chart-swap .card.floating { position: fixed; top: var(--swap-screen-top); right: var(--swap-screen-right); width: min(360px, calc(100vw - 24px)); margin-right: 0; z-index: 50; }
+.chart-swap .card.compact { padding: 10px 12px; }
+.chart-swap .route .meta > span { line-height: 1.25; }
+.chart-swap .compact .label { font-size: 12px; margin-bottom: 3px; }
+.chart-swap .compact .field { padding: 5px 10px; }
+.chart-swap .compact .field input { font-size: 18px; }
+.chart-swap .compact .token { padding: 3px 8px; line-height: 1.25; }
+.chart-swap .compact .section + .section { margin-top: 6px; }
+.chart-swap .compact .routes, .chart-swap .compact .drag-section { margin-top: 7px; padding-top: 7px; }
+.chart-swap .compact .route { padding: 8px 4px 4px; gap: 3px; }
+.chart-swap .compact .route .logo { width: 24px; height: 24px; }
+.chart-swap .compact .routes-head { margin-bottom: 7px; }
+.chart-swap .compact .routes-note { margin-top: 6px; }
+.chart-swap .compact .coin-row { height: 80px; margin-top: 4px; }
+.chart-swap .compact .coin { --size: 62px; }
+.chart-swap .compact .coin-slot { gap: 4px; }
+.chart-swap .compact .drag-hint .hand-icon { left: 78px; width: 24px; height: 48px; }
+.chart-swap .compact .drag-hint .trail { left: 104px; right: 88px; }
+.chart-swap .compact .drag-hint .txt { left: 106px; right: 86px; font-size: 8px; }
 .chart-swap .label { display: block; }
 .chart-swap .coin { flex-shrink: 0; padding: 0; }
 .chart-swap .coin img { width: 40px; height: 40px; border-radius: 50%; object-fit: contain; position: relative; }
 .chart-swap .token { max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
 .chart-swap .coin-name { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 480px) {
-  .chart-swap .card { width: min(360px, calc(100vw - 24px)); margin-right: calc(-1 * var(--swap-axis-width)); }
+  .chart-swap .card:not(.floating) { width: min(360px, calc(100vw - 40px)); margin-right: calc(-1 * var(--swap-axis-width)); }
   .chart-swap .drag-hint .txt { white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) {

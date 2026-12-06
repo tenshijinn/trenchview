@@ -3,7 +3,8 @@ import { runBacktest } from "../backtest";
 import { TOPICS, type Topic } from "./topics";
 
 export const TWEET_LIMIT = 280;
-const CTA = "chart it on trenchview.app";
+/** The short ending every post can fall back on when a longer one does not fit. */
+const LINK_CTA = "chart it on trenchview.app";
 
 /** Real numbers for one pair, taken from the same candles and backtest as the chart. */
 export type PairFacts = {
@@ -59,19 +60,34 @@ export function ratioText(v: number): string {
 }
 
 type Draft = { text: string; thread?: string[] };
-type Template = { key: string; live?: true; build: (t: Topic, f: PairFacts | null) => Draft | null };
+type Template = {
+  key: string;
+  live?: true;
+  build: (t: Topic, f: PairFacts | null) => Draft | null;
+  /**
+   * Endings that suit this format: a question, a reason to save the post, a
+   * reflection or a link. Threads carry their ending in the last reply instead.
+   */
+  cta?: (t: Topic, f: PairFacts | null) => string[];
+};
+
+const saveIt = (t: Topic) => `save this for the next time you ${t.situation}.`;
 
 export const TEMPLATES: Template[] = [
   {
     key: "question-hook",
+    cta: (t) => [`do you still ${t.habit}?`, `${t.howto}: trenchview.app`, "what would make you switch?", LINK_CTA],
     build: (t) => ({ text: `why do most ${t.people} still ${t.habit}?\n\nbecause ${t.pain}.\n\nhere's what to do instead: ${t.tip}.` }),
   },
   {
     key: "bold-statement",
+    cta: () => ["agree or disagree?", "try it on your own pair: trenchview.app", "what's worked for you?", "test it before you trust it."],
     build: (t) => ({ text: `"${t.advice}" is wrong.\n\n${t.contrarian}.\n\nhere's what actually works: ${t.works}.` }),
   },
   {
     key: "story-opener",
+    cta: (_t, f) =>
+      f ? ["which pair are you watching this week?", `chart $${f.a}/$${f.b} on trenchview.app`, `would you have held $${f.a} or $${f.b}?`, "plot your own pair: trenchview.app"] : [],
     live: true,
     build: (_t, f) =>
       f && {
@@ -80,6 +96,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     key: "mistake-hook",
+    cta: () => ["run the same backtest on your pair: trenchview.app", "do you trail your stop or ride it out?", "worth knowing before your next entry.", "see every trade on trenchview.app"],
     live: true,
     build: (_t, f) => {
       if (!f || f.trades < 3 || f.stopped < 1) return null;
@@ -94,28 +111,33 @@ export const TEMPLATES: Template[] = [
   },
   {
     key: "contrarian-take",
+    cta: () => ["agree or disagree?", "change my mind.", "see it for yourself on trenchview.app", "which camp are you in?"],
     build: (t) => ({ text: `unpopular opinion: ${t.belief} is holding you back.\n\n${t.counter}.` }),
   },
   {
     key: "numbered-list",
+    cta: (t) => [saveIt(t), "which one did you learn the hard way?", "what would you add?", `${t.howto}: trenchview.app`],
     build: (t) => ({
       text: `5 things i wish i knew before ${t.milestone}:\n\n① ${t.lessons[0]}\n② ${t.lessons[1]}\n③ ${t.lessons[2]}\n④ ${t.lessons[3]}\n⑤ ${t.lessons[4]}`,
     }),
   },
   {
     key: "problem-and-fix",
+    cta: (t) => [saveIt(t), "try it on trenchview.app", `how do you handle ${t.problem}?`],
     build: (t) => ({
       text: `struggling with ${t.problem}?\n\ntry this:\n→ ${t.actions[0]}\n→ ${t.actions[1]}\n→ ${t.actions[2]}\n\nit takes about two minutes.`,
     }),
   },
   {
     key: "before-and-after",
+    cta: () => ["what does your setup look like?", "make the switch on trenchview.app", "which side are you still on?"],
     build: (t) => ({
       text: `before: ${t.before}.\n\nnow: ${t.after}.\n\nwhat changed:\n– ${t.changes[0]}\n– ${t.changes[1]}\n– ${t.changes[2]}`,
     }),
   },
   {
     key: "simple-framework",
+    cta: (t) => ["save this for later.", `what's your rule for ${t.goal}?`, "put it to work on trenchview.app"],
     build: (t) => ({
       text: `the ${t.rule} rule for ${t.goal}:\n\n${t.steps.map(([name, meaning]) => `${name}: ${meaning}.`).join("\n")}\n\nuse it next time you ${t.situation}.`,
     }),
@@ -138,16 +160,19 @@ export const TEMPLATES: Template[] = [
   },
   {
     key: "open-question",
+    cta: () => ["reply with yours.", "i'll go first, your turn.", LINK_CTA],
     build: (t) => ({ text: `what's one tool that changed how you handle ${t.activity}?\n\nmine: ${t.answer}.` }),
   },
   {
     key: "quick-how-to",
+    cta: (t) => [saveIt(t), "try it now: trenchview.app", `what's your shortcut for ${t.activity}?`],
     build: (t) => ({
       text: `how to ${t.howto} in two minutes:\n\n① ${t.actions[0]}\n② ${t.actions[1]}\n③ ${t.actions[2]}\n\nthat's it. most people overcomplicate ${t.activity}.`,
     }),
   },
   {
     key: "relatable-moment",
+    cta: () => ["tell me i'm not the only one.", "what was your last rabbit hole?", "it starts on trenchview.app"],
     build: (t) => ({ text: `me: i'll just ${t.me}.\n\nalso me, 2 hours later: ${t.later}.` }),
   },
 ];
@@ -163,28 +188,74 @@ export type SocialPost = {
 /** Whole days since the Unix epoch, in UTC. */
 export const dayNumber = (date: Date) => Math.floor(date.getTime() / 86_400_000);
 
+/** Stable 32-bit hash, so a day's post is the same however often it is asked for. */
+function hash(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+function shuffled<T>(items: T[], seed: number): T[] {
+  const out = [...items];
+  let state = seed;
+  for (let i = out.length - 1; i > 0; i--) {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let r = Math.imul(state ^ (state >>> 15), 1 | state);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    const j = ((r ^ (r >>> 14)) >>> 0) % (i + 1);
+    const a = out[i] as T;
+    out[i] = out[j] as T;
+    out[j] = a;
+  }
+  return out;
+}
+
 /**
- * One post per day: the template advances daily and the topic on its own cycle,
- * so every template meets every topic before a combination repeats. Text is
- * always lowercase (the owner's writing style) and never above the tweet limit.
+ * The formats to try for post number `n`, best first. Each run of `pool.length`
+ * posts uses every format once in a freshly shuffled order, and a run never
+ * opens with the format that closed the one before, so no format repeats twice
+ * in a row and none is left out.
+ */
+export function formatOrder(pool: Template[], n: number, salt: string): Template[] {
+  const size = pool.length;
+  if (size < 2) return [...pool];
+  const cycle = Math.floor(n / size);
+  const order = shuffled(pool, hash(`${salt}|${cycle}`));
+  const previous = shuffled(pool, hash(`${salt}|${cycle - 1}`));
+  if (size > 2 && order[0] === previous[size - 1]) {
+    const first = order[0] as Template;
+    order[0] = order[1] as Template;
+    order[1] = first;
+  }
+  const at = ((n % size) + size) % size;
+  return [...order.slice(at), ...order.slice(0, at)];
+}
+
+/**
+ * One post per slot: formats come in a shuffled order that never repeats twice
+ * in a row, the topic advances on its own cycle, and the ending is picked from
+ * the ones that suit the format. Text is always lowercase (the owner's writing
+ * style) and never above the tweet limit.
  */
 export function buildPost(day: number, variation: number, facts: PairFacts | null, mode?: "feature" | "chart"): SocialPost {
-  for (let i = 0; i < TEMPLATES.length; i++) {
-    const template = TEMPLATES[(((day + variation + i) % TEMPLATES.length) + TEMPLATES.length) % TEMPLATES.length];
-    const topic = TOPICS[(((day * 7 + variation * 3) % TOPICS.length) + TOPICS.length) % TOPICS.length];
-    if (!template || !topic) continue;
-    if (mode === "feature" && template.live) continue;
-    if (mode === "chart" && !template.live) continue;
+  const pool = TEMPLATES.filter((t) => (mode === "feature" ? !t.live : mode === "chart" ? t.live : true));
+  const topic = TOPICS[(((day * 7 + variation * 3) % TOPICS.length) + TOPICS.length) % TOPICS.length];
+  for (const template of formatOrder(pool, day + variation, mode ?? "any")) {
+    if (!topic) break;
     const draft = template.build(topic, template.live ? facts : null);
     if (!draft) continue;
     let text = draft.text.toLowerCase();
     if (text.length > TWEET_LIMIT) continue;
     // A thread carries its own call to action in the last reply.
     if (!draft.thread) {
-      const withCta = `${text}\n\n${CTA}`;
-      // Every post ends on the call to action; one that cannot fit it is skipped.
-      if (withCta.length > TWEET_LIMIT) continue;
-      text = withCta;
+      const endings = template.cta?.(topic, template.live ? facts : null) ?? [];
+      const from = endings.length ? hash(`${day}|${variation}|${template.key}`) % endings.length : 0;
+      // The short link is the last resort; a post that cannot fit even that is skipped.
+      const ending = [...endings.slice(from), ...endings.slice(0, from), LINK_CTA]
+        .map((line) => line.toLowerCase())
+        .find((line) => text.length + 2 + line.length <= TWEET_LIMIT);
+      if (!ending) continue;
+      text = `${text}\n\n${ending}`;
     }
     return {
       tweet: text,

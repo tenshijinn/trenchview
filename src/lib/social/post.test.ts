@@ -86,18 +86,52 @@ describe("daily social post", () => {
   it("is always lowercase and within the tweet limit, for every format and topic", () => {
     const seen = new Set<string>();
     for (const f of [facts, { ...facts, a: "JUP", b: "WIF", strategyReturn: -40, buyHold: 12 }, null]) {
-      for (let day = 0; day < TEMPLATES.length * TOPICS.length; day++) {
+      for (let day = 0; day < 4000; day++) {
         const post = buildPost(day, 0, f);
         seen.add(`${post.template}|${post.topic}`);
         for (const text of [post.tweet, ...post.thread]) {
           expect(text).toBe(text.toLowerCase());
           expect(text.length).toBeLessThanOrEqual(TWEET_LIMIT);
         }
-        expect(post.tweet + post.thread.join(" ")).toContain("trenchview.app");
       }
     }
     // 10 feature formats x every topic, plus the 3 live-data formats.
     expect(seen.size).toBe(10 * TOPICS.length + 3);
+  });
+
+  it("never uses the same format twice in a row, and uses every format before repeating", () => {
+    for (const [mode, variation, size] of [["feature", 0, 10], ["chart", 1, 3]] as const) {
+      let previous = "";
+      for (let day = 20000; day < 20600; day++) {
+        const format = buildPost(day, variation, facts, mode).template;
+        expect(format, `${mode} day ${day}`).not.toBe(previous);
+        previous = format;
+      }
+      const start = Math.ceil(20000 / size) * size - variation;
+      const run = new Set(Array.from({ length: size }, (_, i) => buildPost(start + i, variation, facts, mode).template));
+      expect(run.size).toBe(size);
+    }
+  });
+
+  it("does not follow a fixed format order from one run to the next", () => {
+    const run = (from: number) => Array.from({ length: 10 }, (_, i) => buildPost(from + i, 0, null, "feature").template).join();
+    expect(new Set([run(20000), run(20010), run(20020), run(20030)]).size).toBe(4);
+  });
+
+  it("ends posts in different ways: questions, save prompts and links", () => {
+    const endings = new Set<string>();
+    for (let day = 20000; day < 20400; day++) {
+      for (const post of [buildPost(day, 0, null, "feature"), buildPost(day, 1, facts, "chart")]) {
+        if (!post.thread.length) endings.add(post.tweet.split("\n\n").at(-1) ?? "");
+      }
+    }
+    const all = [...endings];
+    expect(all.length).toBeGreaterThan(30);
+    expect(all.some((e) => e.endsWith("?") && !e.includes("trenchview.app"))).toBe(true);
+    expect(all.some((e) => e.startsWith("save this"))).toBe(true);
+    expect(all.some((e) => e.includes("trenchview.app"))).toBe(true);
+    // An ending never names a pair other than the one the post is about.
+    for (const e of all) for (const tag of e.match(/\$[a-z]+/g) ?? []) expect(["$sol", "$btc"]).toContain(tag);
   });
 
   it("only uses live-data formats when there are real numbers", () => {

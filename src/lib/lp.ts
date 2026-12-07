@@ -105,3 +105,17 @@ export function lpSeries(rows: number[][]): { prices: [number, number][]; volume
   }
   return { prices, volumes };
 }
+
+const LP_FEED_STEPS: { unit: "minute" | "hour" | "day"; aggregate: number; sec: number }[] = [
+  { unit: "minute", aggregate: 1, sec: 60 }, { unit: "minute", aggregate: 5, sec: 300 }, { unit: "minute", aggregate: 15, sec: 900 },
+  { unit: "hour", aggregate: 1, sec: 3600 }, { unit: "hour", aggregate: 4, sec: 14400 }, { unit: "day", aggregate: 1, sec: 86400 },
+];
+/** Pool candles for a history range: the finest step whose 1,000 bars cover it; the timeframe default without a range. */
+export function lpFeedFor(tf: string, bucketSec: number, rangeDays: number | "max" | null): { unit: "minute" | "hour" | "day"; aggregate: number } | undefined {
+  const base = LP_FEEDS[tf];
+  if (!base || rangeDays === null) return base;
+  const fits = LP_FEED_STEPS.filter((s) => s.sec <= bucketSec);
+  const baseSec = LP_FEED_STEPS.find((s) => s.unit === base.unit && s.aggregate === base.aggregate)?.sec ?? 0;
+  const pick = fits.find((s) => s.sec >= baseSec && rangeDays !== "max" && s.sec * 1000 >= rangeDays * 86400) ?? fits[fits.length - 1];
+  return pick ? { unit: pick.unit, aggregate: pick.aggregate } : base;
+}

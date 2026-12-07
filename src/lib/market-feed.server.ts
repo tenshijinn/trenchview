@@ -7,7 +7,10 @@ import { fetchBinanceHistory } from "./binance-history.server";
 const CG_FREE = "https://api.coingecko.com/api/v3";
 const CG_PRO = "https://pro-api.coingecko.com/api/v3";
 /** Paid CoinGecko key (COINGECKO_PRO_API_KEY) uses the Pro host with no throttle gap. */
-function cgConfig() {
+function cgConfig(deep = false) {
+  // Extended-history key (COINGECKO_DEEP_API_KEY) is used only for full-history requests.
+  const extended = deep ? process.env["COINGECKO_DEEP_API_KEY"] : undefined;
+  if (extended) return { base: CG_PRO, header: "x-cg-pro-api-key", key: extended, gap: 50 };
   const pro = process.env["COINGECKO_PRO_API_KEY"];
   if (pro) return { base: CG_PRO, header: "x-cg-pro-api-key", key: pro, gap: 50 };
   const demo = process.env["COINGECKO_API_KEY"];
@@ -38,7 +41,8 @@ function queue<T>(fn: () => Promise<T>): Promise<T> {
   return run as Promise<T>;
 }
 
-export async function cgFetch<T>(path: string, ttlMs: number): Promise<T> {
+export async function cgFetch<T>(path: string, ttlMs: number, opts: { deep?: boolean } = {}): Promise<T> {
+  if (opts.deep) return cgFetchDeep<T>(path, ttlMs);
   const hit = cache.get(path);
   if (hit && Date.now() - hit.ts < ttlMs) return hit.data as T;
 
@@ -92,6 +96,21 @@ export async function cgFetch<T>(path: string, ttlMs: number): Promise<T> {
 
   inflight.set(path, task);
   return task;
+}
+
+/** Full-history request with the extended-history key; one attempt, so a plan limit fails fast and callers fall back. */
+async function cgFetchDeep<T>(path: string, ttlMs: number): Promise<T> {
+  const cacheKey = "deep:" + path;
+  const hit = cache.get(cacheKey);
+  if (hit && Date.now() - hit.ts < ttlMs) return hit.data as T;
+  const cg = cgConfig(true);
+  const headers: Record<string, string> = { accept: "application/json", "user-agent": "Mozilla/5.0 (compatible; TrenchView/1.0)" };
+  if (cg.key) headers[cg.header] = cg.key;
+  const res = await queue(() => fetch(cg.base + path, { headers }));
+  if (!res.ok) throw new Error("CoinGecko error " + res.status);
+  const data = (await res.json()) as T;
+  cache.set(cacheKey, { ts: Date.now(), data });
+  return data;
 }
 
 /** False only when CoinGecko explicitly reports the listing as removed; null when unknown. */
@@ -165,11 +184,13 @@ async function refreshSeries(id: string, days: string): Promise<void> {
     const symbol = (tok as { symbol?: string } | null)?.symbol;
     const native = id.startsWith("hl:");
     const reference = native ? null : await referencePrice(id);
+    // Full history ("max") exists only on the asset's own feed: exchange fallbacks cap at about 1,000 bars.
+    const full = days === "max";
     const selected = await selectMarketHistory(native, {
-      binance: () => symbol ? fetchBinanceHistory(symbol, days, reference) : Promise.resolve(null),
-      hyperliquid: () => fetchHyperliquidHistory(id, symbol, days, reference),
+      binance: () => symbol && !full ? fetchBinanceHistory(symbol, days, reference) : Promise.resolve(null),
+      hyperliquid: () => full && !native ? Promise.resolve(null) : fetchHyperliquidHistory(id, symbol, full ? "5000" : days, reference),
       coingecko: () => cgFetch<Series>(
-        `/coins/${encodeURIComponent(coinGeckoId(id))}/market_chart?vs_currency=usd&days=${days}`, seriesTtl(days),
+        `/coins/${encodeURIComponent(coinGeckoId(id))}/market_chart?vs_currency=usd&days=${days}`, seriesTtl(days), { deep: full },
       ),
     });
     if (!selected) return; // Never cache empty responses as fresh history.
@@ -224,4 +245,10 @@ export async function loadSeries(
     row = (await read()) ?? row;
   }
   return { prices: row.points ?? [], volumes: row.volumes ?? [], source: sourceFromKey(row.days) };
+}
+
+/** Full history when the provider plan allows it, otherwise the longest standard window. */
+export async function loadRangeSeries(db: DbClient, id: string, days: string) {
+  const series = await loadSeries(db, id, days);
+  return series?.prices.length || days !== "max" ? series : loadSeries(db, id, "730");
 }

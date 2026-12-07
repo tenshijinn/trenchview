@@ -1,10 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { buildRatio, TIMEFRAMES, type Token } from "./market";
+import { rangeFetchDays, resolveRange, sliceToRange } from "./history-range";
 import type { Candle } from "./indicators";
 import { hyperliquidMarkets, hyperliquidDelisted } from "./hyperliquid.server";
 import type { MarketSource } from "./market-sources";
-import { cgFetch, loadSeries, readDb, writeDb } from "./market-feed.server";
+import { cgFetch, loadRangeSeries, loadSeries, readDb, writeDb } from "./market-feed.server";
 
 
 type MarketRow = {
@@ -208,12 +209,13 @@ export const getTopGainerPair = createServerFn({ method: "GET" }).handler(
 
 export const getRatioCandles = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) =>
-    z.object({ a: z.string().min(1), b: z.string().min(1), tf: z.string().min(1) }).parse(d),
+    z.object({ a: z.string().min(1), b: z.string().min(1), tf: z.string().min(1), range: z.string().max(4).optional(), deep: z.boolean().optional() }).parse(d),
   )
   .handler(async ({ data }): Promise<{ candles: Candle[]; sourceA: MarketSource | null; sourceB: MarketSource | null; delistedIds: string[] }> => {
     const tf = TIMEFRAMES.find((t) => t.k === data.tf) ?? TIMEFRAMES[2];
     if (!tf) throw new Error("Unknown timeframe");
-    const days = String(tf.days);
+    const range = resolveRange(data.range, tf.bucket, data.deep === true);
+    const days = range ? rangeFetchDays(range, tf.bucket) : String(tf.days);
     const db = await readDb();
 
     // Free plan: charting is limited to the top gainers.
@@ -229,11 +231,11 @@ export const getRatioCandles = createServerFn({ method: "GET" })
     }
 
     const [a, b, delistedIds] = await Promise.all([
-      loadSeries(db, data.a, days),
-      loadSeries(db, data.b, days),
+      loadRangeSeries(db, data.a, days),
+      loadRangeSeries(db, data.b, days),
       hyperliquidDelisted([data.a, data.b]),
     ]);
-    return { candles: a && b ? buildRatio(a, b, tf.bucket) : [], sourceA: a?.source ?? null, sourceB: b?.source ?? null, delistedIds };
+    return { candles: a && b ? sliceToRange(buildRatio(a, b, tf.bucket), range, Date.now() / 1000) : [], sourceA: a?.source ?? null, sourceB: b?.source ?? null, delistedIds };
   });
 
 export const searchTokens = createServerFn({ method: "GET" })

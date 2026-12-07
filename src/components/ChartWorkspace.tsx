@@ -56,6 +56,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
 import { cachedMarket, storeMarket, TIMEFRAMES, type Token } from "@/lib/market";
+import { HISTORY_RANGES, rangeAllowed, resolveRange } from "@/lib/history-range";
 import { getMarketTokens, getRatioCandles } from "@/lib/market.functions";
 import { applyFeedRelink, checkFeedRelink } from "@/lib/feed-relink.functions";
 import type { FeedRelink } from "@/lib/feed-relink";
@@ -250,6 +251,29 @@ export function ChartWorkspace({
     return () => clearTimeout(t);
   }, [dockOpen]);
   const [tf, setTf] = useState("1d");
+  /** Chosen history range key; null is Auto (the timeframe's own window). Deeper ranges exist in Tyranno Trenches mode only. */
+  const [rangeKey, setRangeKey] = useState<string | null>(null);
+  const tfBucket = TIMEFRAMES.find((t) => t.k === tf)?.bucket ?? 86400;
+  const activeRange = resolveRange(rangeKey, tfBucket, tyranoMode);
+  const rangeChips = (
+    <div role="group" aria-label="History range" className="flex flex-wrap gap-1">
+      <button aria-pressed={!activeRange} onClick={() => setRangeKey(null)} title="Each timeframe's standard history"
+        className={`h-8 rounded-lg border px-2 font-mono text-xs font-semibold transition-colors ${!activeRange ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:border-primary"}`}>
+        Auto
+      </button>
+      {HISTORY_RANGES.filter((r) => !r.deep || tyranoMode).map((r) => {
+        const allowed = rangeAllowed(r, tfBucket, tyranoMode);
+        const on = activeRange?.k === r.k;
+        return (
+          <button key={r.k} aria-pressed={on} disabled={!allowed} onClick={() => setRangeKey(r.k)}
+            title={allowed ? `Show the last ${r.label === "All" ? "available history" : r.label}` : "Not available for this candle size"}
+            className={`h-8 rounded-lg border px-2 font-mono text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground enabled:hover:border-primary"}`}>
+            {r.label}
+          </button>
+        );
+      })}
+    </div>
+  );
   const [candles, setCandles] = useState<Candle[]>([]);
   const [priceSources, setPriceSources] = useState<{ a: MarketSource | null; b: MarketSource | null }>({ a: null, b: null });
   const [delistedIds, setDelistedIds] = useState<string[]>([]);
@@ -431,7 +455,7 @@ export function ChartWorkspace({
     setLpStats({ a: null, b: null });
 
     const request = lpMode && lpA && lpB
-      ? () => getLpChart({ data: { a: lpA.id, b: lpB.id, tf } }).then((r) => {
+      ? () => getLpChart({ data: { a: lpA.id, b: lpB.id, tf, ...(activeRange ? { range: activeRange.k } : {}) } }).then((r) => {
           if (!cancelled) {
             setLpStats(r.stats);
             // Refresh the saved pools' TVL and volume without changing which pools are selected.
@@ -440,7 +464,7 @@ export function ChartWorkspace({
           }
           return { candles: r.candles, sourceA: null, sourceB: null, delistedIds: [] as string[] };
         })
-      : () => getRatioCandles({ data: { a: tokenA.id, b: tokenB.id, tf } });
+      : () => getRatioCandles({ data: { a: tokenA.id, b: tokenB.id, tf, ...(activeRange ? { range: activeRange.k, deep: tyranoMode } : {}) } });
 
     const load = (attempt: number) => {
       request()
@@ -477,7 +501,7 @@ export function ChartWorkspace({
       if (timer) clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tokenA, tokenB, tf, lpMode]);
+  }, [tokenA, tokenB, tf, lpMode, activeRange?.k]);
 
   /* ---------- removed listings: offer the price-verified successor ---------- */
   const lastCandleTime = candles[candles.length - 1]?.time;
@@ -1781,9 +1805,14 @@ export function ChartWorkspace({
             className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary max-sm:gap-1 max-sm:px-2"
           >
             {TIMEFRAMES.find((t) => t.k === tf)?.label ?? tf}
+            {activeRange ? <span className="font-mono text-xs text-muted-foreground">{activeRange.label}</span> : null}
             <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
           </button>
-          <Popover open={menu === "tf"} onClose={() => setMenu(null)} className="w-36">
+          <Popover open={menu === "tf"} onClose={() => setMenu(null)} className={tyranoMode ? "w-[25rem]" : "w-[19rem]"}>
+            <div className="border-b border-border p-2">
+              <p className="mb-1.5 px-1 text-xs font-medium text-muted-foreground">History</p>
+              {rangeChips}
+            </div>
             <div className="p-1.5">
               {TIMEFRAMES.map((t) => (
                 <button
@@ -1857,6 +1886,8 @@ export function ChartWorkspace({
 
         {sheet === "tf" ? (
           <div className={`${SHEET_BOX} sm:hidden`}>
+            <p className="mb-2 text-[13px] font-medium text-muted-foreground">History</p>
+            <div className="mb-3">{rangeChips}</div>
             <p className="mb-2 text-[13px] font-medium text-muted-foreground">Timeframe</p>
             <div className="grid grid-cols-4 gap-1.5">
               {TIMEFRAMES.map((t) => (

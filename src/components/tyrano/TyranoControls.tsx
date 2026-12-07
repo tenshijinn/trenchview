@@ -5,8 +5,8 @@ export function DinosaurIcon({ className = "h-5 w-5" }: { className?: string }) 
 }
 
 export function TyranoToggle({ active, onToggle }: { active: boolean; onToggle: () => void }) {
-  return <Button variant={active ? "default" : "outline"} size="sm" onClick={onToggle} aria-pressed={active} aria-label="Tyrannosaurus Trench mode" title="Tyrannosaurus Trench mode" className="shrink-0 gap-2">
-    <DinosaurIcon /><span className="max-lg:hidden">Tyrano Trench</span>
+  return <Button variant={active ? "default" : "outline"} size="sm" onClick={onToggle} aria-pressed={active} aria-label="Tyranno Trenches mode" title="Tyranno Trenches mode" className="shrink-0 gap-2">
+    <DinosaurIcon /><span className="max-lg:hidden">Tyranno Trenches</span>
   </Button>;
 }
 

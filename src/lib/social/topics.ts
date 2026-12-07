@@ -464,7 +464,7 @@ export const TOPICS: Topic[] = [
     milestone: "providing liquidity",
     lessons: ["fee apr moves with volume", "check volume against tvl", "watch the pool's volatility", "see where price sits in its range", "compare pools, not headlines"],
     problem: "choosing between two pools",
-    actions: ["switch on tyrano trench mode", "tap lps and pick two pools", "read volume / tvl, fee apr and volatility"],
+    actions: ["switch on tyranno trenches mode", "tap lps and pick two pools", "read volume / tvl, fee apr and volatility"],
     before: "five dex tabs open, comparing pool pages",
     after: "two pools on one chart",
     changes: ["live dex pools across networks", "volume / tvl, fee apr and volatility per pool", "indicators and backtests on pool price"],

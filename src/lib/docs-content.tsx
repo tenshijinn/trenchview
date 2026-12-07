@@ -95,7 +95,7 @@ export const DOCS: DocPage[] = [
       <H id="data">Market data</H>
       <P>Token discovery and rankings use <B>CoinGecko</B>, with additional <B>Hyperliquid spot, perpetual and HIP-3</B> markets available in the token pickers. For CoinGecko tokens, prices are checked in this order: <B>Binance → Hyperliquid spot → CoinGecko</B>. Exchange prices must match that exact token’s reference price. Hyperliquid instruments use their own market history: a HIP-3 stock perpetual is never merged with a tokenized stock or another deployer’s product. CoinMarketCap is no longer used.</P>
       <P>The small icons beside the chart tickers show the source of the loaded prices. Icons in search results show where the asset is listed; hover over an icon for its name. History is cached by source and timeframe, and ratio candles only cover dates when both assets have price data. Hyperliquid returns up to 5,000 recent candles; long timeframes depend on the instrument’s launch date.</P>
-      <P>In Tyrano mode, DEX pool figures and pool price history come from CoinGecko's on-chain (GeckoTerminal) data — see <a className="text-primary underline" href="/docs/tyrano-mode">Tyrano mode & LP charts</a>.</P>
+      <P>In Tyranno Trenches mode, DEX pool figures and pool price history come from CoinGecko's on-chain (GeckoTerminal) data — see <a className="text-primary underline" href="/docs/tyrano-mode">Tyranno Trenches & LP charts</a>.</P>
       <UL items={["Rankings refresh every few minutes.", "Very new tokens may not have enough history for weekly or monthly views — you'll see a \"Not enough price history\" message."]} />
     </>,
   },
@@ -107,8 +107,8 @@ export const DOCS: DocPage[] = [
       <H id="steps">Steps</H>
       <UL items={[<>Go to <a className="text-primary underline" href="/app">Launch Charts</a>.</>, "The top two 24h gainers load as Token A and Token B.", "Pick a different Token A or B from the toolbar below the chart (on phones, tap Pair).", "Change the timeframe (1D by default).", "Add indicators or run a backtest."]} />
       <P>The whole chart page fits your screen — there is nothing to scroll. Panels such as the backtest open over the bottom and the chart makes room for them.</P>
-      <P>The top right holds the <B>Tyrano Trench</B> (dinosaur) switch and, once you are signed in, <B>Connect AI</B>. Theme and chart colours live there too: the <B>moon</B> button switches dark/light and the <B>chart</B> button cycles candle colours. When signed in, both sit at the top of your account menu.</P>
-      <Shot narrow src={headerControls.url} alt="Top right controls" caption="Signed out: Tyrano Trench, the moon (theme) and chart (colours) buttons, and Sign in. Connect AI appears after you sign in." />
+      <P>The top right holds the <B>Tyranno Trenches</B> (dinosaur) switch and, once you are signed in, <B>Connect AI</B>. Theme and chart colours live there too: the <B>moon</B> button switches dark/light and the <B>chart</B> button cycles candle colours. When signed in, both sit at the top of your account menu.</P>
+      <Shot narrow src={headerControls.url} alt="Top right controls" caption="Signed out: Tyranno Trenches, the moon (theme) and chart (colours) buttons, and Sign in. Connect AI appears after you sign in." />
       <Shot src={toolbar.url} alt="Chart toolbar" caption="The toolbar: Token A, switch assets, Token B, timeframe, Reset, Backtest, Indicators and Add alert." />
       <H id="reading">Reading the chart</H>
       <P>The line next to the pair name tells you in plain words who's winning over the timeframe you have selected — for example <C>$SOL is up 0.37% vs $BTC over 1D</C>. On phones it is shortened to <C>▲ 0.37% vs $BTC</C> beside the large ratio. Up = Token A is stronger. Down = Token B is stronger.</P>
@@ -127,6 +127,7 @@ export const DOCS: DocPage[] = [
       <P>The button with two opposite arrows, between Token A and Token B, switches the two assets, so you see B priced in A instead. To trade the pair, see <a className="text-primary underline" href="/docs/swap">Swap from the chart</a>.</P>
       <H id="tf">Timeframes</H>
       <P>Choose from 5m, 15m, 1H, 4H, 12H, 1D, 1W and 1M.</P>
+      <P>The row at the top of the timeframe menu sets <B>how far back</B> the chart and its backtest go: <B>Auto</B> (the standard history for that timeframe), 1M, 3M, 6M, 1Y or 2Y. Ranges a candle size cannot cover are greyed out — for example 1H candles go back one month, 4H and 12H three months, and 5m and 15m always show the last day. With <a className="text-primary underline" href="/docs/tyrano-mode">Tyranno Trenches</a> switched on, <B>5Y</B> and <B>All</B> are added for 1D, 1W and 1M candles.</P>
       <Shot narrow src={cropTimeframes.url} alt="Timeframe menu" />
       <H id="zoom">Zoom & reset</H>
       <P>Scroll to zoom and drag to move around. If you get lost, press <B>Reset</B> (magnifying glass) to jump back to a normal view.</P>
@@ -203,13 +204,13 @@ export const DOCS: DocPage[] = [
     </>,
   },
   {
-    slug: "tyrano-mode", section: "Using the chart", title: "Tyrano mode & LP charts",
-    description: "Switch on Tyrano Trench mode to chart one DEX liquidity pool against another.",
+    slug: "tyrano-mode", section: "Using the chart", title: "Tyranno Trenches & LP charts",
+    description: "Switch on Tyranno Trenches mode to chart one DEX liquidity pool against another.",
     headings: [{ id: "on", text: "Turning it on" }, { id: "pools", text: "Picking pools" }, { id: "chart", text: "The LP chart" }, { id: "figures", text: "Pool figures" }, { id: "limits", text: "What it is not" }],
     body: <>
       <H id="on">Turning it on</H>
-      <P>Press the <B>dinosaur</B> button at the top of the chart page (labelled Tyrano Trench on wide screens). A <B>Tokens | LPs</B> switch appears beside the token pickers — on phones it sits at the top of the Pair card. <B>Tokens</B> works exactly as before; <B>LPs</B> swaps the two pickers for LP A and LP B. Your choice is remembered.</P>
-      <Shot src={toolbarTyrano.url} alt="Toolbar in Tyrano mode" caption="Tyrano mode on: the Tokens | LPs switch sits before the pickers." />
+      <P>Press the <B>dinosaur</B> button at the top of the chart page (labelled Tyranno Trenches on wide screens). A <B>Tokens | LPs</B> switch appears beside the token pickers — on phones it sits at the top of the Pair card. <B>Tokens</B> works exactly as before; <B>LPs</B> swaps the two pickers for LP A and LP B. Your choice is remembered.</P>
+      <Shot src={toolbarTyrano.url} alt="Toolbar in Tyranno Trenches mode" caption="Tyranno Trenches on: the Tokens | LPs switch sits before the pickers." />
       <H id="pools">Picking pools</H>
       <P>Open <B>LP A</B> or <B>LP B</B> to see live DEX pools from all networks. Each row shows the pool, its DEX and network, 24h volume, fee APR and TVL.</P>
       <Shot narrow src={lpPicker.url} alt="Pool picker" caption="Pools ordered by Trending, with Volume, TVL and Fee APR orders one tap away." />
@@ -292,18 +293,18 @@ export const DOCS: DocPage[] = [
     headings: [{ id: "layout", text: "Layout" }, { id: "dock", text: "The five buttons" }, { id: "more", text: "The More menu" }],
     body: <>
       <H id="layout">Layout</H>
-      <P>The logo, the dinosaur (Tyrano Trench) switch and your menu share the top line. Inside the chart, the first line shows the pair with the watchlist star and a timeframe badge; the second shows the large ratio with <C>▲ / ▼ x% vs Token B</C>. The chart fills the rest of the screen — the page never scrolls.</P>
+      <P>The logo, the dinosaur (Tyranno Trenches) switch and your menu share the top line. Inside the chart, the first line shows the pair with the watchlist star and a timeframe badge; the second shows the large ratio with <C>▲ / ▼ x% vs Token B</C>. The chart fills the rest of the screen — the page never scrolls.</P>
       <Shot narrow src={mobileShot.url} alt="Phone layout" caption="The chart on a phone, with the five buttons along the bottom." />
       <H id="dock">The five buttons</H>
       <P>Everything else sits in five buttons under the chart. Tap one and a card slides up just above it; tap it again to close.</P>
       <Table head={["Button", "What it opens"]} rows={[
-        ["Pair", "Token A, the switch-assets button and Token B. In Tyrano mode a Tokens | LPs switch sits at the top."],
+        ["Pair", "Token A, the switch-assets button and Token B. In Tyranno Trenches mode a Tokens | LPs switch sits at the top."],
         ["Timeframe", "5m to 1M. The button itself shows the current timeframe."],
         ["Indicators", "The indicator list. A small badge counts how many are on."],
         ["Draw", "Cursor, trend line, horizontal line, rectangle, measure, text, sticker, undo, clear all and fit chart."],
         ["More", "Sharing, backtest, alerts, watchlist and community — see below."],
       ]} />
-      <Shot narrow src={mobilePair.url} alt="Pair card on a phone" caption="The Pair card in Tyrano mode, with the Tokens | LPs switch." />
+      <Shot narrow src={mobilePair.url} alt="Pair card on a phone" caption="The Pair card in Tyranno Trenches mode, with the Tokens | LPs switch." />
       <H id="more">The More menu</H>
       <P>Tap <B>More</B> for <B>Post your call</B>, <B>Pin to chart</B>, <B>Backtest</B>, <B>Add alert</B>, <B>Watchlist</B>, <B>Community</B> and <B>Reset zoom</B>. <B>Connect AI</B> appears here once you are signed in.</P>
       <Shot narrow src={mobileMore.url} alt="More menu" caption="The More menu open." />
@@ -404,7 +405,7 @@ export const DOCS: DocPage[] = [
     body: <>
       <H id="compare">Plans</H>
       <Table head={["", "Free", "Member — $15/month"]} rows={[
-        ["Tokens", "Top 3 gainers for A and B", "Every token"], ["DEX pools (Tyrano mode LPs)", "Top 3 trending pools", "Every pool, with search"], ["Swap from the chart", "Yes", "Yes"], ["Indicators, drawing, colours", "Yes", "Yes"],
+        ["Tokens", "Top 3 gainers for A and B", "Every token"], ["DEX pools (Tyranno Trenches LPs)", "Top 3 trending pools", "Every pool, with search"], ["Swap from the chart", "Yes", "Yes"], ["Indicators, drawing, colours", "Yes", "Yes"],
         ["Backtesting", "Yes", "Yes"], ["Watchlist", "—", "Up to 50 pairs"], ["Community calls & chart pins", "—", "Yes"], ["Email & Telegram alerts", "—", "Yes"], ["AI assistant connections", "—", "Yes"],
       ]} />
       <Shot src={pricingShot.url} alt="Pricing page" />
@@ -427,7 +428,7 @@ export const DOCS: DocPage[] = [
       <P><B>I'm lost after zooming.</B> Press Reset (magnifying glass) in the toolbar, or More → Reset zoom on phones.</P>
       <P><B>Why don't I see the Swap button?</B> It only appears when both tokens are verified Solana tokens. See <a className="text-primary underline" href="/docs/swap">Swap from the chart</a>.</P>
       <P><B>Does TrenchView connect to my wallet?</B> No. Swaps open outside TrenchView and you approve them in your own wallet.</P>
-      <P><B>Is an LP chart my LP return?</B> No. It is the price of one pool against another; fees and impermanent loss are not included. See <a className="text-primary underline" href="/docs/tyrano-mode">Tyrano mode & LP charts</a>.</P>
+      <P><B>Is an LP chart my LP return?</B> No. It is the price of one pool against another; fees and impermanent loss are not included. See <a className="text-primary underline" href="/docs/tyrano-mode">Tyranno Trenches & LP charts</a>.</P>
       <P><B>A saved pair says its listing was removed.</B> The price provider renamed or removed that asset. If a replacement with matching price history exists, the chart offers it with one tap.</P>
       <P><B>I didn't get an alert.</B> Use Send test on the Alerts page and check your spam folder or Telegram link.</P>
       <P><B>My post wasn't added to the chart.</B> The post must be public and available for embedding and you need to sign in with membership. No X account connection or developer credits are needed. See <a className="text-primary underline" href="/docs/community-calls">Community calls</a>.</P>

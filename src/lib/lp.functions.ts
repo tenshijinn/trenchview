@@ -2,7 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Candle } from "./indicators";
 import { buildRatio, TIMEFRAMES } from "./market";
-import { FREE_LP_LIMIT, LP_FEEDS, lpSeries, lpStats, parseLpId, type LpPool, type LpStats } from "./lp";
+import { resolveRange, sliceToRange } from "./history-range";
+import { FREE_LP_LIMIT, lpFeedFor, lpSeries, lpStats, parseLpId, type LpPool, type LpStats } from "./lp";
 import { poolInfo, poolOhlcv, searchPools, trendingPools } from "./lp.server";
 
 async function memberNow() {
@@ -42,12 +43,13 @@ export type LpChart = {
 };
 
 export const getLpChart = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) => z.object({ a: z.string().min(3).max(260), b: z.string().min(3).max(260), tf: z.string().min(1).max(4) }).parse(d))
+  .inputValidator((d: unknown) => z.object({ a: z.string().min(3).max(260), b: z.string().min(3).max(260), tf: z.string().min(1).max(4), range: z.string().max(4).optional() }).parse(d))
   .handler(async ({ data }): Promise<LpChart> => {
     const a = parseLpId(data.a);
     const b = parseLpId(data.b);
     const tf = TIMEFRAMES.find((t) => t.k === data.tf);
-    const feed = LP_FEEDS[data.tf];
+    const range = tf ? resolveRange(data.range, tf.bucket, true) : null;
+    const feed = tf ? lpFeedFor(data.tf, tf.bucket, range ? range.days : null) : undefined;
     if (!a || !b || !tf || !feed) throw new Error("Unknown pool or timeframe");
     if (data.a === data.b) throw new Error("Choose two different pools");
 
@@ -71,7 +73,7 @@ export const getLpChart = createServerFn({ method: "GET" })
       stats(b),
     ]);
     return {
-      candles: buildRatio(lpSeries(rowsA), lpSeries(rowsB), tf.bucket),
+      candles: sliceToRange(buildRatio(lpSeries(rowsA), lpSeries(rowsB), tf.bucket), range, Date.now() / 1000),
       pools: { a: infoA, b: infoB },
       stats: { a: statsA, b: statsB },
     };

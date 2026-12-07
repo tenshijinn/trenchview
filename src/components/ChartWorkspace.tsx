@@ -211,12 +211,33 @@ export function ChartWorkspace({
     if (!lpA && !lpB) return;
     try { localStorage.setItem("tv-tyrano-lps", JSON.stringify({ a: lpA, b: lpB })); } catch { /* Optional preference. */ }
   }, [lpA, lpB]);
+  /** True when the user switched into LPs in this visit, as opposed to the mode being restored on load. */
+  const lpSwitchedRef = useRef(false);
+  const lpModeSeenRef = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!modeRestored) return;
+    if (lpModeSeenRef.current === false && lpMode) lpSwitchedRef.current = true;
+    lpModeSeenRef.current = lpMode;
+  }, [lpMode, modeRestored]);
   useEffect(() => {
     if (!lpMode) return;
     let cancelled = false;
     setLpList({ loading: true, error: null });
     getLpPools()
-      .then((r) => { if (!cancelled) { setLpPools(r.pools); setLpList({ loading: false, error: r.error }); } })
+      .then((r) => {
+        if (cancelled) return;
+        setLpPools(r.pools);
+        setLpList({ loading: false, error: r.error });
+        // Switching to LPs charts the top two trending pools; a reload keeps the saved pair.
+        const [top, next] = r.pools.filter((p) => !p.locked);
+        if (!top || !next) return;
+        if (lpSwitchedRef.current) { setLpA(top); setLpB(next); }
+        else {
+          setLpA((cur) => cur ?? top);
+          setLpB((cur) => cur ?? next);
+        }
+        lpSwitchedRef.current = false;
+      })
       .catch(() => { if (!cancelled) setLpList({ loading: false, error: "Pool data is unavailable right now." }); });
     return () => { cancelled = true; };
   }, [lpMode, member]);

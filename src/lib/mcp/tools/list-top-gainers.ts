@@ -1,9 +1,9 @@
-import { defineTool } from "@lovable.dev/mcp-js";
+import { defineAppTool } from "../app-context";
 import { z } from "zod";
 import { supabaseAnon } from "../supabase";
-import { requireMember } from "../tokens";
+import { requireMember } from "../member-access";
 
-export default defineTool({
+export default defineAppTool({
   name: "list_top_gainers",
   title: "List top 24h gainers",
   description:

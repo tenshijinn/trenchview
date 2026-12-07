@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { AgentKeysPanel } from "@/components/AgentKeysPanel";
 
 const CONNECTOR_NAME = "TrenchView";
 
@@ -164,7 +165,7 @@ function McpSetupDialog({ member }: { member: boolean }) {
               <TabsList className="grid h-12 w-full grid-cols-3 border border-border bg-panel p-1">
                 <TabsTrigger value="claude"><ClaudeMark className="mr-2 h-4 w-4" />Claude</TabsTrigger>
                 <TabsTrigger value="chatgpt"><ChatGptMark className="mr-2 h-4 w-4" />ChatGPT</TabsTrigger>
-                <TabsTrigger value="other"><PlugZap className="mr-2 h-4 w-4" />Other</TabsTrigger>
+                <TabsTrigger value="other"><PlugZap className="mr-2 h-4 w-4" />Hermes &amp; others</TabsTrigger>
               </TabsList>
 
               <TabsContent value="claude" className="mt-5 space-y-4">
@@ -194,28 +195,16 @@ function McpSetupDialog({ member }: { member: boolean }) {
 
               <TabsContent value="other" className="mt-5 space-y-4">
                 <StepList>
-                  <span>Choose a client that supports remote HTTP MCP servers with OAuth.</span>
-                  <span>Add a new server named TrenchView and paste the connection address below.</span>
-                  <span>Complete the TrenchView sign-in and approval window opened by your client.</span>
+                  <span>Create an API key below. It is shown once, so copy it straight away.</span>
+                  <span>Paste the ready-made message into your chat with Hermes or any other agent.</span>
+                  <span>Ask it something, like “which is stronger this week, SOL or ETH?”</span>
                 </StepList>
-                <CopyRow value={mcpUrl} />
-                <div className="rounded-xl border border-border bg-panel p-3 text-xs">
-                  <p className="mb-2 font-semibold">Hermes and other self-hosted agents</p>
-                  <p className="mb-2 text-muted-foreground">
-                    Don't paste the address into chat — add it as an MCP server in the agent's config, then
-                    restart it and approve the TrenchView sign-in when prompted. Example:
-                  </p>
-                  <pre className="overflow-x-auto rounded-lg bg-background p-2 font-mono text-[11px] leading-relaxed">{`mcp_servers:
-  trenchview:
-    url: ${mcpUrl}
-    auth: oauth`}</pre>
-                  <p className="mt-2 text-muted-foreground">
-                    Transport: Streamable HTTP. Auth: OAuth 2.1 with your TrenchView account. A machine-readable
-                    overview of the server (tools and connection steps) is at{" "}
-                    <code className="text-foreground">{infoUrl}</code> — share that with an
-                    agent instead of the bare connection address.
-                  </p>
-                </div>
+                <AgentKeysPanel mcpUrl={mcpUrl} />
+                <p className="text-xs leading-5 text-muted-foreground">
+                  Apps with their own sign-in window can skip the key and just use the address{" "}
+                  <code className="text-foreground">{mcpUrl}</code>. An overview for agents is at{" "}
+                  <code className="text-foreground">{infoUrl}</code>.
+                </p>
               </TabsContent>
             </Tabs>
           )}

@@ -59,7 +59,7 @@ export function supabaseAnon() {
 }
 
 /** Forwards the verified bearer token so RLS runs as the signed-in user. */
-export function supabaseForUser(ctx: ToolContext) {
+export function supabaseForUser(ctx: Pick<ToolContext, "getToken">) {
   const token = ctx.getToken();
   if (!token) throw new Error("supabaseForUser requires a verified OAuth token");
   return createClient(supabaseProjectUrl(), supabasePublishableKey(), {

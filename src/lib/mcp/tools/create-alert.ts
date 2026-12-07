@@ -1,10 +1,12 @@
-import { defineTool, ToolError } from "@lovable.dev/mcp-js";
+import { ToolError } from "@lovable.dev/mcp-js";
+import { defineAppTool } from "../app-context";
 import { z } from "zod";
 import { supabaseAnon } from "../supabase";
-import { requireMember, resolveToken } from "../tokens";
+import { requireMember } from "../member-access";
+import { resolveToken } from "../tokens";
 import { alertLabel, alertSignalKeys, cleanSignals, MAX_ALERT_SIGNALS } from "../../alert-signal";
 
-export default defineTool({
+export default defineAppTool({
   name: "create_alert",
   title: "Create a signal alert",
   description:
@@ -32,7 +34,7 @@ export default defineTool({
   },
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   handler: async (input, ctx) => {
-    const supabase = await requireMember(ctx);
+    const access = await requireMember(ctx);
     const anon = supabaseAnon();
     const [a, b] = await Promise.all([
       resolveToken(anon, input.token_a),
@@ -47,23 +49,17 @@ export default defineTool({
     const kind = isMove ? "ratio_move" : "signals";
     const config = isMove ? { pct: 10 } : { signals, trailingStop: input.trailing_stop ?? false };
 
-    const { data, error } = await supabase
-      .from("alerts")
-      .insert({
-        user_id: ctx.getUserId(),
-        token_a: a.id,
-        token_b: b.id,
-        symbol_a: a.symbol,
-        symbol_b: b.symbol,
-        timeframe: input.timeframe ?? "1d",
-        kind,
-        config,
-        notify_email: input.notify_email ?? true,
-        notify_telegram: input.notify_telegram ?? false,
-      })
-      .select("id")
-      .maybeSingle();
-    if (error) return { content: [{ type: "text", text: error.message }], isError: true };
+    const id = await access.createAlert({
+      token_a: a.id,
+      token_b: b.id,
+      symbol_a: a.symbol,
+      symbol_b: b.symbol,
+      timeframe: input.timeframe ?? "1d",
+      kind,
+      config,
+      notify_email: input.notify_email ?? true,
+      notify_telegram: input.notify_telegram ?? false,
+    });
     return {
       content: [
         {
@@ -71,7 +67,7 @@ export default defineTool({
           text: `Alert created for $${a.symbol}/$${b.symbol} on ${input.timeframe ?? "1d"} (${alertLabel(kind, config)}).`,
         },
       ],
-      structuredContent: { id: (data as { id: string } | null)?.id ?? null },
+      structuredContent: { id },
     };
   },
 });

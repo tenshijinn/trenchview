@@ -13,10 +13,20 @@ export const MCP_OVERVIEW = {
     overview: "https://trenchview.app/mcp-info",
     transport: "streamable-http",
     authentication: {
-      type: "oauth2.1",
-      note:
-        "Connect this endpoint as a remote MCP server in your client. The client will open a TrenchView sign-in and approval window. Do not fetch this URL directly or paste it into a chat message — register it in the client's MCP/server settings.",
-      metadata: "https://trenchview.app/.well-known/oauth-protected-resource",
+      options: [
+        {
+          type: "oauth2.1",
+          note:
+            "For clients that can open a browser window (Claude, ChatGPT and similar): register this endpoint as a remote MCP server and the client opens a TrenchView sign-in and approval window.",
+          metadata: "https://trenchview.app/.well-known/oauth-protected-resource",
+        },
+        {
+          type: "api-key",
+          header: "Authorization: Bearer tv_...",
+          note:
+            "For chat-based or headless agents (Hermes and similar): the user creates a personal API key in TrenchView under Connect AI → Hermes & others and gives it to the agent. Send it as the Bearer token on every request to the endpoint. Ask the user for their key; never guess one.",
+        },
+      ],
     },
     access:
       "An active TrenchView membership ($15/month) is required for every tool except get_membership.",
@@ -55,8 +65,15 @@ export const MCP_OVERVIEW = {
     },
   ],
   examples: {
-    hermes: "hermes mcp add trenchview https://trenchview.app/mcp",
-    generic_config: {
+    api_key_config: {
+      mcp_servers: {
+        trenchview: {
+          url: "https://trenchview.app/mcp",
+          headers: { Authorization: "Bearer <the user's tv_ API key>" },
+        },
+      },
+    },
+    oauth_config: {
       mcp_servers: {
         trenchview: {
           url: "https://trenchview.app/mcp",

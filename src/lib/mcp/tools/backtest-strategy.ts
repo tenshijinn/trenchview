@@ -1,7 +1,9 @@
-import { defineTool, ToolError } from "@lovable.dev/mcp-js";
+import { ToolError } from "@lovable.dev/mcp-js";
+import { defineAppTool } from "../app-context";
 import { z } from "zod";
 import { supabaseAnon } from "../supabase";
-import { requireMember, resolveToken } from "../tokens";
+import { requireMember } from "../member-access";
+import { resolveToken } from "../tokens";
 import { backtestReport } from "../backtest-report";
 import { buildRatio, TIMEFRAMES } from "@/lib/market";
 import { historyKeys } from "@/lib/market-sources";
@@ -11,7 +13,7 @@ type SeriesRow = { points: [number, number][]; volumes: [number, number][] };
 
 const pct = (v: number | null) => (v === null ? "n/a" : `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`);
 
-export default defineTool({
+export default defineAppTool({
   name: "backtest_strategy",
   title: "Backtest a strategy",
   description:

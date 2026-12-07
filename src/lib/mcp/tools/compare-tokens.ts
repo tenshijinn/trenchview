@@ -1,7 +1,8 @@
-import { defineTool, ToolError } from "@lovable.dev/mcp-js";
+import { ToolError } from "@lovable.dev/mcp-js";
+import { defineAppTool } from "../app-context";
 import { z } from "zod";
 import { supabaseAnon } from "../supabase";
-import { requireMember } from "../tokens";
+import { requireMember } from "../member-access";
 import { buildRatio, TIMEFRAMES } from "@/lib/market";
 import { historyKeys } from "@/lib/market-sources";
 
@@ -22,7 +23,7 @@ async function resolveToken(
   return row ?? null;
 }
 
-export default defineTool({
+export default defineAppTool({
   name: "compare_tokens",
   title: "Compare two tokens",
   description:

@@ -39,6 +39,9 @@ const P = ({ children }: { children: ReactNode }) => <p className="mt-4 leading-
 const UL = ({ items }: { items: ReactNode[] }) => (
   <ul className="mt-4 list-disc space-y-2 pl-6 leading-7 text-muted-foreground">{items.map((x, i) => <li key={i}>{x}</li>)}</ul>
 );
+const Steps = ({ items }: { items: ReactNode[] }) => (
+  <ol className="mt-4 list-decimal space-y-2 pl-6 leading-7 text-muted-foreground">{items.map((x, i) => <li key={i}>{x}</li>)}</ol>
+);
 const B = ({ children }: { children: ReactNode }) => <strong className="font-semibold text-foreground">{children}</strong>;
 const Hint = ({ children, tone = "info" }: { children: ReactNode; tone?: "info" | "warn" }) => (
   <div className={`mt-6 rounded-xl border-l-4 bg-muted px-4 py-3 text-sm leading-6 ${tone === "warn" ? "border-down" : "border-primary"}`}>{children}</div>
@@ -367,16 +370,24 @@ export const DOCS: DocPage[] = [
   {
     slug: "ai-assistants", section: "AI assistants", title: "Connect AI assistants",
     description: "Use TrenchView from Claude, ChatGPT, Hermes and other assistants.",
-    headings: [{ id: "what", text: "What you can do" }, { id: "connect", text: "Connecting" }, { id: "tools", text: "Available tools" }],
+    headings: [{ id: "what", text: "What you can do" }, { id: "connect", text: "Connecting" }, { id: "api-key", text: "Hermes and other chat agents" }, { id: "tools", text: "Available tools" }],
     body: <>
       <H id="what">What you can do</H>
       <P>Ask your AI assistant for today's top gainers, compare two tokens, check your membership, or create and remove alerts — all from a chat. This is a member feature.</P>
       <Shot narrow src={cropConnect.url} alt="Connect AI popup" caption="Signed in, press Connect AI at the top of the chart page (on phones: More → Connect AI) for setup steps." />
       <H id="connect">Connecting</H>
-      <P>Add TrenchView as a connector (remote MCP server) in your assistant's settings using this address — don't paste it into a chat message:</P>
+      <P><B>Claude and ChatGPT:</B> add TrenchView as a connector in the assistant's settings using this address. The assistant opens a TrenchView sign-in window; approve access and you're done.</P>
       <Code>https://trenchview.app/mcp</Code>
-      <P>Your assistant opens a TrenchView sign-in window; approve access and you're done. For Hermes:</P>
-      <Code>hermes mcp add trenchview https://trenchview.app/mcp</Code>
+      <H id="api-key">Hermes and other chat agents (API key)</H>
+      <P>Agents you talk to in a chat (Hermes on Telegram or Discord, and similar) can't open a sign-in window, so they connect with a personal API key instead. No terminal or config files needed:</P>
+      <Steps items={[
+        <>In TrenchView, press <B>Connect AI</B> and open the <B>Hermes &amp; others</B> tab.</>,
+        <>Press <B>Create API key</B>. The key starts with <C>tv_</C> and is shown only once, so copy it straight away.</>,
+        <>Press <B>Copy message</B> and paste it into your chat with the agent. It tells the agent the address and the key in one go.</>,
+        <>Ask it something, like "which is stronger this week, SOL or ETH?"</>,
+      ]} />
+      <P>If your agent asks for the details separately, the address is <C>https://trenchview.app/mcp</C> and the key goes in as the <B>Bearer token</B> (sometimes labelled API key or Authorization).</P>
+      <P><B>Keeping keys safe:</B> a key lets an agent read market data and manage your alerts as you. It can't move funds or place trades. You can have up to 5 keys; each shows when it was last used, and <B>Revoke</B> cuts off any agent using it immediately. Treat a key like a password and revoke it if it ends up somewhere it shouldn't.</P>
       <H id="tools">Available tools</H>
       <Table head={["Tool", "What it does"]} rows={[
         [<C>list_top_gainers</C>, "Today's 24h top gainers list"], [<C>compare_tokens</C>, "Which of two tokens is stronger over a timeframe"],

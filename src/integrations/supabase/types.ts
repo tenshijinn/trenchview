@@ -14,6 +14,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      agent_api_keys: {
+        Row: {
+          created_at: string
+          id: string
+          key_hash: string
+          key_prefix: string
+          last_used_at: string | null
+          name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          key_hash: string
+          key_prefix: string
+          last_used_at?: string | null
+          name?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          key_hash?: string
+          key_prefix?: string
+          last_used_at?: string | null
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       alert_deliveries: {
         Row: {
           alert_id: string | null
@@ -479,6 +510,63 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      agent_key_create_alert: {
+        Args: {
+          _config: Json
+          _key: string
+          _kind: string
+          _notify_email: boolean
+          _notify_telegram: boolean
+          _symbol_a: string
+          _symbol_b: string
+          _timeframe: string
+          _token_a: string
+          _token_b: string
+        }
+        Returns: string
+      }
+      agent_key_delete_alert: {
+        Args: { _id: string; _key: string }
+        Returns: boolean
+      }
+      agent_key_list_alerts: {
+        Args: { _key: string }
+        Returns: {
+          config: NonNullable<Json>
+          created_at: string
+          enabled: boolean
+          id: string
+          kind: string
+          last_fired_at: string | null
+          last_state: string | null
+          notify_email: boolean
+          notify_email_address: string | null
+          notify_telegram: boolean
+          symbol_a: string
+          symbol_b: string
+          timeframe: string
+          token_a: string
+          token_b: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "alerts"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      agent_key_owner: { Args: { _key: string }; Returns: string }
+      agent_key_whoami: {
+        Args: { _key: string }
+        Returns: {
+          email: string
+          sub_period_end: string
+          sub_source: string
+          sub_status: string
+          uid: string
+        }[]
+      }
       has_active_subscription: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {

@@ -1,0 +1,19 @@
+// The tools every TrenchView account can reach, shared by the sign-in (OAuth)
+// server and the personal-API-key server so both always offer the same set.
+import listTopGainers from "./tools/list-top-gainers";
+import compareTokens from "./tools/compare-tokens";
+import backtestStrategy from "./tools/backtest-strategy";
+import getMembership from "./tools/get-membership";
+import listAlerts from "./tools/list-alerts";
+import createAlert from "./tools/create-alert";
+import deleteAlert from "./tools/delete-alert";
+
+export const memberTools = [
+  listTopGainers,
+  compareTokens,
+  backtestStrategy,
+  getMembership,
+  listAlerts,
+  createAlert,
+  deleteAlert,
+] as const;

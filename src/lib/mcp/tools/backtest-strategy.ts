@@ -5,11 +5,8 @@ import { supabaseAnon } from "../supabase";
 import { requireMember } from "../member-access";
 import { resolveToken } from "../tokens";
 import { backtestReport } from "../backtest-report";
-import { buildRatio, TIMEFRAMES } from "@/lib/market";
-import { historyKeys } from "@/lib/market-sources";
+import { loadPairCandles, timeframeFor, timeframeInput } from "../pair-candles";
 import { SIGNAL_LABELS } from "../../alert-signal";
-
-type SeriesRow = { points: [number, number][]; volumes: [number, number][] };
 
 const pct = (v: number | null) => (v === null ? "n/a" : `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`);
 
@@ -21,9 +18,7 @@ export default defineAppTool({
   inputSchema: {
     token_a: z.string().min(1).describe("Ticker, name or id of the token being traded, e.g. SOL."),
     token_b: z.string().min(1).describe("Ticker, name or id of the token it is priced in, e.g. BTC."),
-    timeframe: z
-      .enum(["5m", "15m", "1h", "4h", "12h", "1d", "1w", "1M"])
-      .default("1d")
+    timeframe: timeframeInput("1d")
       .describe("Candle timeframe. Each timeframe covers the same history window as the chart."),
     signals: z
       .array(z.enum(["ema", "sma", "bb", "supertrend", "usd-anchor", "vwap", "rsi", "macd", "adx"]))
@@ -51,26 +46,8 @@ export default defineAppTool({
     if (!b) throw new ToolError(`Unknown token: ${input.token_b}`);
     if (a.id === b.id) throw new ToolError("Pick two different tokens.");
 
-    const tf = TIMEFRAMES.find((t) => t.k === (input.timeframe ?? "1d")) ?? TIMEFRAMES[5]!;
-    const load = async (id: string) => {
-      const { data } = await supabase
-        .from("market_series")
-        .select("points,volumes")
-        .eq("token_id", id)
-        .in("days", historyKeys(String(tf.days)))
-        .order("updated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      const row = data as SeriesRow | null;
-      return row ? { prices: row.points ?? [], volumes: row.volumes ?? [] } : null;
-    };
-    const [sa, sb] = await Promise.all([load(a.id), load(b.id)]);
-    if (!sa || !sb) {
-      throw new ToolError(
-        "No cached price history for that pair and timeframe yet. Open the pair on TrenchView once, then retry.",
-      );
-    }
-    const candles = buildRatio(sa, sb, tf.bucket);
+    const tf = timeframeFor(input.timeframe, "1d");
+    const { candles } = await loadPairCandles(supabase, a.id, b.id, tf);
     if (candles.length < 60) throw new ToolError("Not enough price history for that pair and timeframe.");
 
     const keys = [...new Set(input.signals)];

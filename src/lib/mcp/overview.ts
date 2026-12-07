@@ -39,7 +39,12 @@ export const MCP_OVERVIEW = {
     {
       name: "compare_tokens",
       summary:
-        "Compare two tokens against each other (A priced in B) to see which is stronger over a timeframe.",
+        "Compare two tokens against each other (A priced in B) to see which is stronger over a timeframe, with the 1h, 4h, 24h, 7d and 30d moves.",
+    },
+    {
+      name: "get_ratio_candles",
+      summary:
+        "Recent open/high/low/close candles of token A priced in token B on any timeframe from 5 minutes to 1 month.",
     },
     {
       name: "backtest_strategy",

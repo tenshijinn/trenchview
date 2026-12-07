@@ -391,7 +391,8 @@ export const DOCS: DocPage[] = [
       <P><B>Keeping keys safe:</B> a key lets an agent read market data and manage your alerts as you. It can't move funds or place trades. You can have up to 5 keys; each shows when it was last used, and <B>Revoke</B> cuts off any agent using it immediately. Treat a key like a password and revoke it if it ends up somewhere it shouldn't.</P>
       <H id="tools">Available tools</H>
       <Table head={["Tool", "What it does"]} rows={[
-        [<C>list_top_gainers</C>, "Today's 24h top gainers list"], [<C>compare_tokens</C>, "Which of two tokens is stronger over a timeframe"],
+        [<C>list_top_gainers</C>, "Today's 24h top gainers list"], [<C>compare_tokens</C>, "Which of two tokens is stronger over a timeframe, plus the 1h, 4h, 24h, 7d and 30d moves"],
+        [<C>get_ratio_candles</C>, "Candle-by-candle prices for a pair on any timeframe, from 5 minutes to 1 month"],
         [<C>backtest_strategy</C>, "Backtest an indicator strategy on a pair and rank indicator combinations"],
         [<C>get_membership</C>, "Your membership status"], [<C>list_alerts</C>, "Your alerts"],
         [<C>create_alert</C>, "Create a signal alert"], [<C>delete_alert</C>, "Remove an alert"],

@@ -172,6 +172,27 @@ async function referencePrice(id: string): Promise<number | null> {
   } catch { return null; }
 }
 
+/** One history window straight from the providers in priority order, without storing it. */
+export async function fetchLiveSeries(
+  db: DbClient,
+  id: string,
+  days: string,
+): Promise<{ series: Series; source: MarketSource } | null> {
+  const { data: tok } = await db.from("market_tokens").select("symbol").eq("id", id).maybeSingle();
+  const symbol = (tok as { symbol?: string } | null)?.symbol;
+  const native = id.startsWith("hl:");
+  const reference = native ? null : await referencePrice(id);
+  // Full history ("max") exists only on the asset's own feed: exchange fallbacks cap at about 1,000 bars.
+  const full = days === "max";
+  return selectMarketHistory(native, {
+    binance: () => symbol && !full ? fetchBinanceHistory(symbol, days, reference) : Promise.resolve(null),
+    hyperliquid: () => full && !native ? Promise.resolve(null) : fetchHyperliquidHistory(id, symbol, full ? "5000" : days, reference),
+    coingecko: () => cgFetch<Series>(
+      `/coins/${encodeURIComponent(coinGeckoId(id))}/market_chart?vs_currency=usd&days=${days}`, seriesTtl(days), { deep: full },
+    ),
+  });
+}
+
 const seriesRefresh = new Map<string, Promise<void>>();
 
 async function refreshSeries(id: string, days: string): Promise<void> {
@@ -180,19 +201,7 @@ async function refreshSeries(id: string, days: string): Promise<void> {
   if (running) return running;
   const task = (async () => {
     const db = await writeDb();
-    const { data: tok } = await db.from("market_tokens").select("symbol").eq("id", id).maybeSingle();
-    const symbol = (tok as { symbol?: string } | null)?.symbol;
-    const native = id.startsWith("hl:");
-    const reference = native ? null : await referencePrice(id);
-    // Full history ("max") exists only on the asset's own feed: exchange fallbacks cap at about 1,000 bars.
-    const full = days === "max";
-    const selected = await selectMarketHistory(native, {
-      binance: () => symbol && !full ? fetchBinanceHistory(symbol, days, reference) : Promise.resolve(null),
-      hyperliquid: () => full && !native ? Promise.resolve(null) : fetchHyperliquidHistory(id, symbol, full ? "5000" : days, reference),
-      coingecko: () => cgFetch<Series>(
-        `/coins/${encodeURIComponent(coinGeckoId(id))}/market_chart?vs_currency=usd&days=${days}`, seriesTtl(days), { deep: full },
-      ),
-    });
+    const selected = await fetchLiveSeries(db, id, days);
     if (!selected) return; // Never cache empty responses as fresh history.
     const { series: raw, source } = selected;
     const saved = await db.from("market_series").upsert(

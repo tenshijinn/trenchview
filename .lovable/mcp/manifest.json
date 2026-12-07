@@ -43,7 +43,7 @@
       {
         "name": "compare_tokens",
         "title": "Compare two tokens",
-        "description": "Compare token A against token B (not against fiat) and report which is stronger over a timeframe. Members only.",
+        "description": "Compare token A against token B (not against fiat) and report which is stronger over a timeframe, plus A's move against B over the last 1h, 4h, 24h, 7d and 30d. Use `get_ratio_candles` for the candle-by-candle detail. Members only.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -65,7 +65,7 @@
             },
             "timeframe": {
               "default": "1d",
-              "description": "Candle timeframe for the comparison.",
+              "description": "Candle timeframe for the headline comparison; smaller timeframes cover a shorter window (5m and 15m about a day, 1h a week, 4h a month, 1d a year).",
               "type": "string",
               "enum": [
                 "5m",
@@ -77,6 +77,59 @@
                 "1w",
                 "1M"
               ]
+            }
+          },
+          "required": [
+            "token_a",
+            "token_b"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_ratio_candles",
+        "title": "Get ratio candles",
+        "description": "Return the most recent candles (open, high, low, close, volume) of token A priced in token B on any timeframe from 5 minutes to 1 month, so individual moves, swings and momentum can be inspected. Candles are oldest first and the last one may still be forming. Members only.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "token_a": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Ticker, name or id of the first token, e.g. SOL."
+            },
+            "token_b": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Ticker, name or id of the token it is priced in, e.g. BTC."
+            },
+            "timeframe": {
+              "default": "1h",
+              "description": "Candle size. History available: 5m and 15m cover about the last day, 1h the last week, 4h the last month, 12h the last 3 months, 1d the last year, 1w and 1M the last 2 years.",
+              "type": "string",
+              "enum": [
+                "5m",
+                "15m",
+                "1h",
+                "4h",
+                "12h",
+                "1d",
+                "1w",
+                "1M"
+              ]
+            },
+            "limit": {
+              "default": 100,
+              "description": "How many of the most recent candles to return.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
             }
           },
           "required": [

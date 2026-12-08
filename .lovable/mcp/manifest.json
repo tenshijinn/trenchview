@@ -56,7 +56,7 @@
             "token_a": {
               "type": "string",
               "minLength": 1,
-              "description": "Ticker, name or id of the first token, e.g. SOL."
+              "description": "Ticker, name or id of the first token, e.g. SOL. Smaller tokens and tokenized stocks outside the main list are found by exact ticker or CoinGecko id."
             },
             "token_b": {
               "type": "string",
@@ -102,7 +102,7 @@
             "token_a": {
               "type": "string",
               "minLength": 1,
-              "description": "Ticker, name or id of the first token, e.g. SOL."
+              "description": "Ticker, name or id of the first token, e.g. SOL. Smaller tokens and tokenized stocks outside the main list are found by exact ticker or CoinGecko id."
             },
             "token_b": {
               "type": "string",
@@ -264,7 +264,7 @@
             "token_a": {
               "type": "string",
               "minLength": 1,
-              "description": "Ticker, name or id of the first token."
+              "description": "Ticker, name or id of the first token. Smaller tokens and tokenized stocks outside the main list are found by exact ticker or CoinGecko id."
             },
             "token_b": {
               "type": "string",

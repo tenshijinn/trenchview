@@ -3,7 +3,7 @@ import { defineAppTool } from "../app-context";
 import { z } from "zod";
 import { supabaseAnon } from "../supabase";
 import { requireMember } from "../member-access";
-import { resolveToken } from "../tokens";
+import { findToken, listingNotes } from "../tokens";
 import { loadPairCandles, sourceName, timeframeFor, timeframeInput } from "../pair-candles";
 import { windowSummary } from "../period-changes";
 
@@ -17,7 +17,7 @@ export default defineAppTool({
   description:
     "Return the most recent candles (open, high, low, close, volume) of token A priced in token B on any timeframe from 5 minutes to 1 month, so individual moves, swings and momentum can be inspected. Candles are oldest first and the last one may still be forming. Members only.",
   inputSchema: {
-    token_a: z.string().min(1).describe("Ticker, name or id of the first token, e.g. SOL."),
+    token_a: z.string().min(1).describe("Ticker, name or id of the first token, e.g. SOL. Smaller tokens and tokenized stocks outside the main list are found by exact ticker or CoinGecko id."),
     token_b: z.string().min(1).describe("Ticker, name or id of the token it is priced in, e.g. BTC."),
     timeframe: timeframeInput("1h").describe(
       "Candle size. History available: 5m and 15m cover about the last day, 1h the last week, 4h the last month, 12h the last 3 months, 1d the last year, 1w and 1M the last 2 years.",
@@ -28,9 +28,7 @@ export default defineAppTool({
   handler: async ({ token_a, token_b, timeframe, limit }, ctx) => {
     await requireMember(ctx);
     const supabase = supabaseAnon();
-    const [a, b] = await Promise.all([resolveToken(supabase, token_a), resolveToken(supabase, token_b)]);
-    if (!a) throw new ToolError(`Unknown token: ${token_a}`);
-    if (!b) throw new ToolError(`Unknown token: ${token_b}`);
+    const [a, b] = await Promise.all([findToken(supabase, token_a), findToken(supabase, token_b)]);
     if (a.id === b.id) throw new ToolError("Pick two different tokens.");
 
     const tf = timeframeFor(timeframe, "1h");
@@ -58,7 +56,8 @@ export default defineAppTool({
       `latest ${last.close}. Prices are ${a.symbol.toUpperCase()} in ${b.symbol.toUpperCase()}; ` +
       `feeds: ${sourceName(sources.a)} / ${sourceName(sources.b)}.\n` +
       "time,open,high,low,close\n" +
-      rows.map((r) => `${r.time},${r.open},${r.high},${r.low},${r.close}`).join("\n");
+      rows.map((r) => `${r.time},${r.open},${r.high},${r.low},${r.close}`).join("\n") +
+      listingNotes(a, b);
     return {
       content: [{ type: "text", text }],
       structuredContent: {

@@ -397,6 +397,7 @@ export const DOCS: DocPage[] = [
         [<C>get_membership</C>, "Your membership status"], [<C>list_alerts</C>, "Your alerts"],
         [<C>create_alert</C>, "Create a signal alert"], [<C>delete_alert</C>, "Remove an alert"],
       ]} />
+      <P><B>Finding tokens:</B> your agent can name a token by its ticker, its name or its CoinGecko id. Smaller tokens and tokenized stocks that aren't in the main list, such as Robinhood's PYPL, are found by their exact ticker. When several listings share a ticker, the agent is told which one was used and how to pick another.</P>
     </>,
   },
   {

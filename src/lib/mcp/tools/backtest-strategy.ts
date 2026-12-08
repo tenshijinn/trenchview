@@ -3,7 +3,7 @@ import { defineAppTool } from "../app-context";
 import { z } from "zod";
 import { supabaseAnon } from "../supabase";
 import { requireMember } from "../member-access";
-import { resolveToken } from "../tokens";
+import { findToken, listingNotes } from "../tokens";
 import { backtestReport } from "../backtest-report";
 import { loadPairCandles, timeframeFor, timeframeInput } from "../pair-candles";
 import { SIGNAL_LABELS } from "../../alert-signal";
@@ -39,11 +39,9 @@ export default defineAppTool({
     await requireMember(ctx);
     const supabase = supabaseAnon();
     const [a, b] = await Promise.all([
-      resolveToken(supabase, input.token_a),
-      resolveToken(supabase, input.token_b),
+      findToken(supabase, input.token_a),
+      findToken(supabase, input.token_b),
     ]);
-    if (!a) throw new ToolError(`Unknown token: ${input.token_a}`);
-    if (!b) throw new ToolError(`Unknown token: ${input.token_b}`);
     if (a.id === b.id) throw new ToolError("Pick two different tokens.");
 
     const tf = timeframeFor(input.timeframe, "1d");
@@ -62,7 +60,8 @@ export default defineAppTool({
       `${s.trades} trades, win rate ${s.win_rate_pct.toFixed(1)}%, max drawdown ${pct(s.max_drawdown_pct)}. ` +
       `Currently ${report.position.state.replace("_", " ")}.` +
       (best ? ` Best combination: ${best.indicators.join(" + ")} (${pct(best.total_return_pct)}).` : "") +
-      " Past results do not predict future returns.";
+      " Past results do not predict future returns." +
+      listingNotes(a, b);
     return {
       content: [{ type: "text", text }],
       structuredContent: { token_a: a.symbol, token_b: b.symbol, timeframe: tf.k, ...report },

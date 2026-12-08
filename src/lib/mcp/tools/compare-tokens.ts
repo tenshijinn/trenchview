@@ -3,7 +3,7 @@ import { defineAppTool } from "../app-context";
 import { z } from "zod";
 import { supabaseAnon } from "../supabase";
 import { requireMember } from "../member-access";
-import { resolveToken } from "../tokens";
+import { findToken, listingNotes } from "../tokens";
 import { pairLoader, timeframeFor, timeframeInput } from "../pair-candles";
 import { changeOver } from "../period-changes";
 
@@ -25,7 +25,7 @@ export default defineAppTool({
   description:
     "Compare token A against token B (not against fiat) and report which is stronger over a timeframe, plus A's move against B over the last 1h, 4h, 24h, 7d and 30d. Use `get_ratio_candles` for the candle-by-candle detail. Members only.",
   inputSchema: {
-    token_a: z.string().min(1).describe("Ticker, name or id of the first token, e.g. SOL."),
+    token_a: z.string().min(1).describe("Ticker, name or id of the first token, e.g. SOL. Smaller tokens and tokenized stocks outside the main list are found by exact ticker or CoinGecko id."),
     token_b: z.string().min(1).describe("Ticker, name or id of the second token, e.g. BTC."),
     timeframe: timeframeInput("1d").describe(
       "Candle timeframe for the headline comparison; smaller timeframes cover a shorter window (5m and 15m about a day, 1h a week, 4h a month, 1d a year).",
@@ -36,11 +36,9 @@ export default defineAppTool({
     await requireMember(ctx);
     const supabase = supabaseAnon();
     const [a, b] = await Promise.all([
-      resolveToken(supabase, token_a),
-      resolveToken(supabase, token_b),
+      findToken(supabase, token_a),
+      findToken(supabase, token_b),
     ]);
-    if (!a) throw new ToolError(`Unknown token: ${token_a}`);
-    if (!b) throw new ToolError(`Unknown token: ${token_b}`);
     if (a.id === b.id) throw new ToolError("Pick two different tokens.");
 
     const tf = timeframeFor(timeframe, "1d");
@@ -74,7 +72,8 @@ export default defineAppTool({
       `$${a.symbol} is ${direction} ${Math.abs(pct).toFixed(2)}% against $${b.symbol} ` +
       `over the ${candles.length} most recent ${tf.label} candles. ` +
       `Current ratio: ${last.toPrecision(6)} ${a.symbol}/${b.symbol}. ` +
-      `Recent moves of ${a.symbol} against ${b.symbol}: ${moves}.`;
+      `Recent moves of ${a.symbol} against ${b.symbol}: ${moves}.` +
+      listingNotes(a, b);
     return {
       content: [{ type: "text", text }],
       structuredContent: {

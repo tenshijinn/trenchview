@@ -3,7 +3,7 @@ import { defineAppTool } from "../app-context";
 import { z } from "zod";
 import { supabaseAnon } from "../supabase";
 import { requireMember } from "../member-access";
-import { resolveToken } from "../tokens";
+import { findToken, listingNotes } from "../tokens";
 import { alertLabel, alertSignalKeys, cleanSignals, MAX_ALERT_SIGNALS } from "../../alert-signal";
 
 export default defineAppTool({
@@ -12,7 +12,7 @@ export default defineAppTool({
   description:
     "Create a signal alert on a token pair for the signed-in account. Combine up to 5 indicators (the alert fires when all agree), optionally with a trailing stop. Members only.",
   inputSchema: {
-    token_a: z.string().min(1).describe("Ticker, name or id of the first token."),
+    token_a: z.string().min(1).describe("Ticker, name or id of the first token. Smaller tokens and tokenized stocks outside the main list are found by exact ticker or CoinGecko id."),
     token_b: z.string().min(1).describe("Ticker, name or id of the second token."),
     timeframe: z.enum(["5m", "15m", "1h", "4h", "12h", "1d", "1w", "1M"]).default("1d"),
     kind: z
@@ -37,11 +37,9 @@ export default defineAppTool({
     const access = await requireMember(ctx);
     const anon = supabaseAnon();
     const [a, b] = await Promise.all([
-      resolveToken(anon, input.token_a),
-      resolveToken(anon, input.token_b),
+      findToken(anon, input.token_a),
+      findToken(anon, input.token_b),
     ]);
-    if (!a) throw new ToolError(`Unknown token: ${input.token_a}`);
-    if (!b) throw new ToolError(`Unknown token: ${input.token_b}`);
 
     const isMove = !input.signals && input.kind === "ratio_move";
     const signals = cleanSignals(input.signals ?? alertSignalKeys(input.kind ?? "ema_cross", {}));
@@ -64,7 +62,7 @@ export default defineAppTool({
       content: [
         {
           type: "text",
-          text: `Alert created for $${a.symbol}/$${b.symbol} on ${input.timeframe ?? "1d"} (${alertLabel(kind, config)}).`,
+          text: `Alert created for $${a.symbol}/$${b.symbol} on ${input.timeframe ?? "1d"} (${alertLabel(kind, config)}).${listingNotes(a, b)}`,
         },
       ],
       structuredContent: { id },

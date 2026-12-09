@@ -11,7 +11,7 @@ import { SWAP_ROUTES, routeAmounts, routesFor, selectRoute, sortRoutes, type Swa
 import { evmChain } from "@/lib/swap-evm";
 import { swapMarketEstimate } from "@/lib/swap-market-estimate";
 import { getHyperliquidTrade } from "@/lib/hyperliquid-trade.functions";
-import type { TradeLink } from "@/lib/hyperliquid-trade";
+import { compactUsd, fundingText, type TradeLink } from "@/lib/hyperliquid-trade";
 import { watchSolanaWallets, type SolanaWallet } from "@/lib/solana-wallet";
 import jupiterLogo from "@/assets/swap-jupiter.png.asset.json";
 import raydiumLogo from "@/assets/swap-raydium.png.asset.json";
@@ -272,13 +272,29 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
             <img className="logo" src={hyperliquidLogo.url} alt="" width={22} height={22} />
             <span className="title">Trade {tradeName} on Hyperliquid</span>
           </div>
-          {tradeLinks.map((link) => (
-            <a key={link.kind} className="trade-link" href={link.url} target="_blank" rel="noopener noreferrer" onClick={() => setTradeOpen(false)}>
-              <span className="name">{link.kind === "spot" ? "Spot" : "Long / Short"}</span>
-              <span className="market">{link.kind === "spot" ? `Buy or sell ${link.label}` : `${link.label} perp, with leverage`}</span>
-            </a>
-          ))}
-          <p className="routes-note">Opens Hyperliquid in a new tab with this market selected. Connect your wallet and place the order there.</p>
+          {tradeLinks.map((link) => {
+            const rate = link.stats?.funding ?? null;
+            const funding = rate != null ? fundingText(rate) : null;
+            return (
+              <div key={link.kind} className="trade-entry">
+                <a className="trade-link" href={link.url} target="_blank" rel="noopener noreferrer" onClick={() => setTradeOpen(false)}>
+                  <span className="name">{link.kind === "spot" ? "Spot" : "Long / Short"}</span>
+                  <span className="market">{link.kind === "spot" ? `Buy or sell ${link.label}` : `${link.label} perp${link.stats?.maxLeverage ? `, up to ${link.stats.maxLeverage}× leverage` : ", with leverage"}`}</span>
+                </a>
+                {link.stats ? (
+                  <dl className="trade-stats" aria-label={`${link.label} perp details`}>
+                    {link.stats.maxLeverage ? <div><dt>Max leverage</dt><dd>{link.stats.maxLeverage}×</dd></div> : null}
+                    {funding ? <div title={`${funding.apr} a year at this rate. Positive: longs pay shorts; negative: shorts pay longs.`}><dt>Funding / 1h</dt><dd className={rate != null && rate > 0 ? "up" : rate != null && rate < 0 ? "down" : undefined}>{funding.hourly}</dd></div> : null}
+                    {link.stats.openInterestUsd != null ? <div><dt>Open interest</dt><dd>{compactUsd(link.stats.openInterestUsd)}</dd></div> : null}
+                    {link.stats.volumeUsd != null ? <div><dt>24h volume</dt><dd>{compactUsd(link.stats.volumeUsd)}</dd></div> : null}
+                  </dl>
+                ) : null}
+              </div>
+            );
+          })}
+          <a className="hl-open" href={(tradeLinks.find((link) => link.kind === "perp") ?? tradeLinks[0])?.url} target="_blank" rel="noopener noreferrer" onClick={() => setTradeOpen(false)}>
+            Open Hyperliquid <span aria-hidden="true">↗</span>
+          </a>
         </section>
       ) : null}
       {open && showSwap ? (
@@ -393,7 +409,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
             </div>
           ) : (
             <div className="actions">
-              <Button variant="ghost" className="btn-start" disabled={!valid || locked} onClick={requestSwap}>
+              <Button variant="ghost" className={`btn-start${family === "evm" ? " neutral" : ""}`} disabled={!valid || locked} onClick={requestSwap}>
                 <span className="grad-text">{phase === "pending" ? "Pending…" : phase === "opened" ? "Opened" : "Start Swap"}</span>
                 <sup className="route-tag">{route.name}</sup>
               </Button>

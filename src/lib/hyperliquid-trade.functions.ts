@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { hyperliquidMarkets } from "./hyperliquid.server";
+import { hyperliquidMarkets, hyperliquidPerpStats } from "./hyperliquid.server";
 import { hyperTradeLinks, type TradeLink } from "./hyperliquid-trade";
 
 /** Hyperliquid spot and perp pages for one exact chart asset; empty when it has no verified market there. */
@@ -12,7 +12,12 @@ export const getHyperliquidTrade = createServerFn({ method: "GET" })
   }))
   .handler(async ({ data }): Promise<{ links: TradeLink[] }> => {
     try {
-      return { links: hyperTradeLinks(data, await hyperliquidMarkets()) };
+      const links = hyperTradeLinks(data, await hyperliquidMarkets());
+      const stats = await hyperliquidPerpStats();
+      return { links: links.map((link) => {
+        const perp = link.kind === "perp" ? stats.get(link.coin) : undefined;
+        return perp ? { ...link, stats: perp } : link;
+      }) };
     } catch (error) {
       console.error("getHyperliquidTrade failed", error);
       return { links: [] };

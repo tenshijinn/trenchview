@@ -2,11 +2,13 @@ import type { Series, Token } from "./market";
 import { priceMatches } from "./binance-history.server";
 import { delistedAssetIds, needsHyperliquidStatus } from "./asset-status";
 
-type Context = { markPx: string; prevDayPx: string; dayNtlVlm: string };
+type Context = { markPx: string; prevDayPx: string; dayNtlVlm: string; funding?: string; openInterest?: string };
 type Instrument = Token & { coin: string; price: number; kind: "spot" | "perp" };
-type PerpMeta = { universe: { name: string; isDelisted?: boolean }[] };
+type PerpMeta = { universe: { name: string; isDelisted?: boolean; maxLeverage?: number }[] };
+/** Live perp details for the Trade menu: hourly funding as a fraction, open interest and volume in USD. */
+export type PerpStats = { maxLeverage: number | null; funding: number | null; openInterestUsd: number | null; volumeUsd: number | null };
 type SpotMeta = { tokens: { name: string; index: number; fullName?: string | null }[]; universe: { name: string; tokens: number[]; index: number }[] };
-let catalog: { at: number; rows: Instrument[] } | null = null;
+let catalog: { at: number; rows: Instrument[]; perps: Map<string, PerpStats> } | null = null;
 let pending: Promise<Instrument[]> | null = null;
 
 async function info<T>(body: unknown): Promise<T> {
@@ -40,6 +42,7 @@ export async function hyperliquidMarkets(): Promise<Instrument[]> {
       ...dexes.map(dex => info<[PerpMeta, Context[]]>({ type: "metaAndAssetCtxs", dex: dex?.name ?? "" })),
     ]);
     const rows: Instrument[] = [];
+    const perps = new Map<string, PerpStats>();
     const spotResult = requests[0];
     if (spotResult?.status === "fulfilled") {
       const [meta, contexts] = spotResult.value as [SpotMeta, Context[]];
@@ -66,13 +69,31 @@ export async function hyperliquidMarkets(): Promise<Instrument[]> {
         if (!ctx) return;
         const row = instrument("perp", asset.name, asset.name, `${asset.name} · Hyperliquid ${asset.name.includes(":") ? "HIP-3" : "perpetual"}`, ctx);
         if (row) rows.push(row);
+        if (row) perps.set(asset.name, perpStats(asset.maxLeverage, ctx, row.price));
       });
     });
     if (!rows.length) throw new Error("No Hyperliquid markets available");
-    catalog = { at: Date.now(), rows };
+    catalog = { at: Date.now(), rows, perps };
     return rows;
   })().catch(error => { if (catalog) return catalog.rows; throw error; }).finally(() => { pending = null; });
   return pending;
+}
+
+const finite = (value: string | undefined) => { const n = Number(value); return value != null && value !== "" && Number.isFinite(n) ? n : null; };
+function perpStats(maxLeverage: number | undefined, ctx: Context, price: number): PerpStats {
+  const oi = finite(ctx.openInterest);
+  return {
+    maxLeverage: maxLeverage != null && maxLeverage > 0 ? maxLeverage : null,
+    funding: finite(ctx.funding),
+    openInterestUsd: oi != null ? oi * price : null,
+    volumeUsd: finite(ctx.dayNtlVlm),
+  };
+}
+
+/** Perp details by coin, from the same cached fetch as the market list. */
+export async function hyperliquidPerpStats(): Promise<Map<string, PerpStats>> {
+  await hyperliquidMarkets();
+  return catalog?.perps ?? new Map();
 }
 
 export async function hyperliquidDelisted(ids: string[]): Promise<string[]> {

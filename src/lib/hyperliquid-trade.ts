@@ -1,6 +1,8 @@
 /** Hyperliquid markets that trade one exact chart asset against USD, with the page that opens each. */
 export type HyperMarket = { id: string; coin: string; kind: "spot" | "perp"; symbol: string; price: number; delisted?: boolean };
-export type TradeLink = { kind: "spot" | "perp"; label: string; url: string };
+/** Hourly funding as a fraction (positive: longs pay shorts); USD amounts; null when Hyperliquid did not publish it. */
+export type PerpStats = { maxLeverage: number | null; funding: number | null; openInterestUsd: number | null; volumeUsd: number | null };
+export type TradeLink = { kind: "spot" | "perp"; label: string; url: string; coin: string; stats?: PerpStats };
 
 const TRADE = "https://app.hyperliquid.xyz/trade/";
 const near = (price: number, reference: number | null | undefined, tolerance = 0.05) =>
@@ -28,7 +30,17 @@ export function hyperTradeLinks(asset: { id: string; symbol: string; price?: num
   const links: TradeLink[] = [];
   const spot = match("spot");
   const perp = match("perp");
-  if (spot) links.push({ kind: "spot", label: `${spot.symbol}/USDC`, url: hyperTradeUrl(spot) });
-  if (perp) links.push({ kind: "perp", label: `${perp.coin}-USD`, url: hyperTradeUrl(perp) });
+  if (spot) links.push({ kind: "spot", label: `${spot.symbol}/USDC`, url: hyperTradeUrl(spot), coin: spot.coin });
+  if (perp) links.push({ kind: "perp", label: `${perp.coin}-USD`, url: hyperTradeUrl(perp), coin: perp.coin });
   return links;
+}
+
+/** Funding is paid hourly on Hyperliquid; APR is the hourly rate × 24 × 365, shown as a percentage. */
+export function fundingText(hourly: number): { hourly: string; apr: string } {
+  const pct = (value: number, digits: number) => `${value > 0 ? "+" : ""}${value.toFixed(digits)}%`;
+  return { hourly: pct(hourly * 100, 4), apr: pct(hourly * 100 * 24 * 365, 1) };
+}
+
+export function compactUsd(value: number): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }).format(value);
 }

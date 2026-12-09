@@ -166,6 +166,11 @@
   --swap-route-inset: rgba(0,0,0,.7);
   --swap-accent-ring: rgba(167,124,246,.14);
   --swap-sol-gradient: linear-gradient(90deg, #9945ff, #14f195);
+  /* Hyperliquid brand: mint on deep teal */
+  --hl-mint: #97fce4;
+  --hl-mint-hover: #b5fdec;
+  --hl-mint-ring: rgba(151,252,228,.22);
+  --hl-ink: #04231c;
 }
 .chart-swap {
   --surface: var(--swap-surface);
@@ -202,6 +207,26 @@
 .chart-swap .trade-link:hover { border-color: var(--accent); }
 .chart-swap .trade-link .name { font-size: 13px; font-weight: 600; }
 .chart-swap .trade-link .market { font-family: "IBM Plex Mono", monospace; font-size: 10.5px; color: var(--muted); }
+.chart-swap .trade-entry { display: flex; flex-direction: column; gap: 6px; }
+.chart-swap .trade-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin: 0; padding: 0 4px; }
+.chart-swap .trade-stats div { display: flex; justify-content: space-between; gap: 6px; min-width: 0; }
+.chart-swap .trade-stats dt { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.chart-swap .trade-stats dd { margin: 0; font-family: "IBM Plex Mono", monospace; font-size: 10.5px; color: var(--text); white-space: nowrap; }
+.chart-swap .trade-stats dd.up { color: var(--green); }
+.chart-swap .trade-stats dd.down { color: var(--swap-out); }
+.chart-swap .hl-open {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 12px; border-radius: 10px; margin-top: 2px;
+  background: var(--hl-mint); color: var(--hl-ink); border: 1px solid var(--hl-mint);
+  font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 600; text-decoration: none;
+  transition: background .15s, box-shadow .15s;
+}
+.chart-swap .hl-open:hover { background: var(--hl-mint-hover); box-shadow: 0 0 0 3px var(--hl-mint-ring); }
+.chart-swap .hl-open:focus-visible { outline: 2px solid var(--hl-mint); outline-offset: 2px; }
+.chart-swap .btn-start.neutral { background: var(--surface-2); border-color: var(--border); }
+.chart-swap .btn-start.neutral:hover { border-color: var(--text); box-shadow: none; }
+.chart-swap .btn-start.neutral .grad-text { background: none; color: var(--text); }
+.chart-swap .btn-start.neutral .route-tag { background: none; color: var(--muted); }
 
 /* ---------- Mode switch (compact, inside card) ---------- */
   .chart-swap .card-head { display: flex; justify-content: flex-end; margin: 0 0 8px 0; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hyperTradeLinks, type HyperMarket } from "./hyperliquid-trade";
+import { fundingText, hyperTradeLinks, type HyperMarket } from "./hyperliquid-trade";
 
 const markets: HyperMarket[] = [
   { id: "hl:perp:SOL", coin: "SOL", kind: "perp", symbol: "SOL", price: 150 },
@@ -12,8 +12,8 @@ const markets: HyperMarket[] = [
 describe("Hyperliquid trade links", () => {
   it("offers spot first when the asset trades on spot, then its perp", () => {
     expect(hyperTradeLinks({ id: "hyperliquid", symbol: "hype", price: 30 }, markets)).toEqual([
-      { kind: "spot", label: "HYPE/USDC", url: "https://app.hyperliquid.xyz/trade/HYPE/USDC" },
-      { kind: "perp", label: "HYPE-USD", url: "https://app.hyperliquid.xyz/trade/HYPE" },
+      { kind: "spot", label: "HYPE/USDC", url: "https://app.hyperliquid.xyz/trade/HYPE/USDC", coin: "@107" },
+      { kind: "perp", label: "HYPE-USD", url: "https://app.hyperliquid.xyz/trade/HYPE", coin: "HYPE" },
     ]);
   });
   it("offers only the perp when there is no spot market", () => {
@@ -24,7 +24,11 @@ describe("Hyperliquid trade links", () => {
     expect(hyperTradeLinks({ id: "solana", symbol: "SOL", price: null }, markets)).toEqual([]);
   });
   it("opens a Hyperliquid chart asset's own market and skips delisted ones", () => {
-    expect(hyperTradeLinks({ id: "hl:perp:xyz:HYPE", symbol: "xyz:HYPE" }, markets)[0]).toEqual({ kind: "perp", label: "xyz:HYPE-USD", url: "https://app.hyperliquid.xyz/trade/xyz:HYPE" });
+    expect(hyperTradeLinks({ id: "hl:perp:xyz:HYPE", symbol: "xyz:HYPE" }, markets)[0]).toEqual({ kind: "perp", label: "xyz:HYPE-USD", url: "https://app.hyperliquid.xyz/trade/xyz:HYPE", coin: "xyz:HYPE" });
     expect(hyperTradeLinks({ id: "hl:perp:OLD", symbol: "OLD" }, markets)).toEqual([]);
+  });
+  it("shows hourly funding and its yearly rate with the sign longs pay", () => {
+    expect(fundingText(0.00001)).toEqual({ hourly: "+0.0010%", apr: "+8.8%" });
+    expect(fundingText(-0.0001)).toEqual({ hourly: "-0.0100%", apr: "-87.6%" });
   });
 });

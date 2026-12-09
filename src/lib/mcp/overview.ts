@@ -49,7 +49,7 @@ export const MCP_OVERVIEW = {
     {
       name: "backtest_strategy",
       summary:
-        "Backtest a strategy on a token pair combining indicators (e.g. EMA, RSI, Supertrend), optionally with a trailing stop, and rank indicator combinations.",
+        "Backtest a strategy on a token pair combining indicators (e.g. EMA, RSI, Supertrend), optionally with a tight, basic or risky trailing stop (1x, 2x or 4x ATR), and rank indicator combinations.",
     },
     {
       name: "get_membership",
@@ -62,7 +62,7 @@ export const MCP_OVERVIEW = {
     {
       name: "create_alert",
       summary:
-        "Create a signal alert on a token pair combining up to 5 indicators (e.g. EMA, RSI, Supertrend), optionally with a trailing stop, delivered by email or Telegram.",
+        "Create a signal alert on a token pair combining up to 5 indicators (e.g. EMA, RSI, Supertrend), optionally with a tight, basic or risky trailing stop (1x, 2x or 4x ATR), delivered by email or Telegram.",
     },
     {
       name: "delete_alert",

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { stopLabel } from "@/lib/stop-levels";
 import { alertLabel, alertSignalKeys, alertState, alertTrailingStop, alertTransition } from "@/lib/alert-signal";
 import { buildRatio, TIMEFRAMES, TF_WORDS } from "@/lib/market";
 import { alertDays, mapLimit, uniqueSeriesKeys } from "@/lib/alert-series";
@@ -120,7 +121,7 @@ async function run(): Promise<{ checked: number; fired: number }> {
           keys.length > 1
             ? `${pair}: ${name} all agree — BUY on the ${window} view.`
             : `${pair}: ${name} turned BUY on the ${window} view.`;
-        if (trailing && stop) message += `\nTrailing stop starts at ${stop} and follows the price up.`;
+        if (trailing && stop) message += `\n${stopLabel(trailing)} trailing stop (${trailing}× ATR) starts at ${stop} and follows the price up.`;
       } else if (next.notify === "stopped") {
         message = `${pair}: trailing stop hit${stop ? ` at ${stop}` : ""} on the ${window} view — EXIT. The next buy alert comes after the signal resets.`;
       } else {

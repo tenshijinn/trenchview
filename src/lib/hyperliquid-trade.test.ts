@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { hyperTradeLinks, type HyperMarket } from "./hyperliquid-trade";
+
+const markets: HyperMarket[] = [
+  { id: "hl:perp:SOL", coin: "SOL", kind: "perp", symbol: "SOL", price: 150 },
+  { id: "hl:spot:@107", coin: "@107", kind: "spot", symbol: "HYPE", price: 30 },
+  { id: "hl:perp:HYPE", coin: "HYPE", kind: "perp", symbol: "HYPE", price: 30.1 },
+  { id: "hl:perp:xyz:HYPE", coin: "xyz:HYPE", kind: "perp", symbol: "xyz:HYPE", price: 30 },
+  { id: "hl:perp:OLD", coin: "OLD", kind: "perp", symbol: "OLD", price: 0, delisted: true },
+];
+
+describe("Hyperliquid trade links", () => {
+  it("offers spot first when the asset trades on spot, then its perp", () => {
+    expect(hyperTradeLinks({ id: "hyperliquid", symbol: "hype", price: 30 }, markets)).toEqual([
+      { kind: "spot", label: "HYPE/USDC", url: "https://app.hyperliquid.xyz/trade/HYPE/USDC" },
+      { kind: "perp", label: "HYPE-USD", url: "https://app.hyperliquid.xyz/trade/HYPE" },
+    ]);
+  });
+  it("offers only the perp when there is no spot market", () => {
+    expect(hyperTradeLinks({ id: "solana", symbol: "SOL", price: 151 }, markets).map((link) => link.kind)).toEqual(["perp"]);
+  });
+  it("never matches a shared ticker whose price is a different asset's, or an unknown price", () => {
+    expect(hyperTradeLinks({ id: "sol-clone", symbol: "SOL", price: 0.02 }, markets)).toEqual([]);
+    expect(hyperTradeLinks({ id: "solana", symbol: "SOL", price: null }, markets)).toEqual([]);
+  });
+  it("opens a Hyperliquid chart asset's own market and skips delisted ones", () => {
+    expect(hyperTradeLinks({ id: "hl:perp:xyz:HYPE", symbol: "xyz:HYPE" }, markets)[0]).toEqual({ kind: "perp", label: "xyz:HYPE-USD", url: "https://app.hyperliquid.xyz/trade/xyz:HYPE" });
+    expect(hyperTradeLinks({ id: "hl:perp:OLD", symbol: "OLD" }, markets)).toEqual([]);
+  });
+});

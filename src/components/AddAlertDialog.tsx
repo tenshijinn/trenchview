@@ -7,6 +7,8 @@ import { createAlert } from "@/lib/alerts.functions";
 import { cleanSignals, MAX_ALERT_SIGNALS, SIGNAL_LABELS } from "@/lib/alert-signal";
 import { SIGNAL_KEYS, SIGNAL_RULES } from "@/lib/backtest";
 import { TIMEFRAMES, type Token } from "@/lib/market";
+import { STOP_HELP, type StopAtr } from "@/lib/stop-levels";
+import { StopLevelSwitch } from "@/components/StopLevelSwitch";
 
 const CHANNELS_KEY = "tv-alert-channels:v1";
 const KINDS: Array<[string, string]> = [
@@ -35,7 +37,7 @@ export function AddAlertDialog({
   tokens: Token[];
   timeframe: string;
   active: string[];
-  trailingStop: boolean;
+  trailingStop: StopAtr;
 }) {
   const save = useServerFn(createAlert);
   const [a, setA] = useState("");
@@ -43,7 +45,7 @@ export function AddAlertDialog({
   const [timeframe, setTimeframe] = useState("1d");
   const [kind, setKind] = useState("signals");
   const [signals, setSignals] = useState<string[]>([]);
-  const [trailingStop, setTrailingStop] = useState(false);
+  const [trailingStop, setTrailingStop] = useState<StopAtr>(0);
   const [pct, setPct] = useState(10);
   const [byEmail, setByEmail] = useState(true);
   const [byTelegram, setByTelegram] = useState(false);
@@ -105,7 +107,7 @@ export function AddAlertDialog({
         timeframe,
         kind,
         signals: kind === "signals" ? signals : [],
-        trailingStop: kind === "signals" && trailingStop,
+        trailingStop: kind === "signals" ? trailingStop : 0,
         pct,
         notifyEmail: byEmail,
         notifyTelegram: byTelegram,
@@ -221,16 +223,10 @@ export function AddAlertDialog({
                     ? "You get a buy message only when all selected indicators agree, and an ended message when any of them turns."
                     : "Pick up to 5. With several, you get a buy message only when all of them agree."}
                 </p>
-                <label className="mt-3 flex items-start gap-2">
-                  <input type="checkbox" className="mt-1" checked={trailingStop} onChange={(e) => setTrailingStop(e.target.checked)} />
-                  <span>
-                    Trailing stop
-                    <span className="block text-xs text-muted-foreground">
-                      Starts 1 ATR (a normal candle's move) below the buy, follows the price up and never
-                      moves down. You get an exit message if it is hit.
-                    </span>
-                  </span>
-                </label>
+                <div className="mt-3">
+                  <StopLevelSwitch label="Trailing stop" value={trailingStop} onChange={setTrailingStop} />
+                  <p className="mt-1.5 text-xs text-muted-foreground">{STOP_HELP}</p>
+                </div>
               </div>
             )}
 

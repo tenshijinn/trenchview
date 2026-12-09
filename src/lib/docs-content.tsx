@@ -341,13 +341,13 @@ export const DOCS: DocPage[] = [
   },
   {
     slug: "stop-loss-take-profit", section: "Strategies", title: "Trailing Stop",
-    description: "Add a 1× ATR trailing stop to any backtest or signal alert.",
+    description: "Add a Tight, Basic or Risky trailing stop to any backtest or signal alert.",
     headings: [{ id: "what", text: "What it does" }, { id: "how", text: "How it's calculated" }],
     body: <>
       <H id="what">What it does</H>
-      <P>In the backtest panel, switch <B>Trailing Stop</B> On. It closes a trade early, before the indicator's own exit signal, and follows the trade up so gains are protected as the pair rises. The same option is available when you create a signal alert.</P>
+      <P>In the backtest panel, set <B>Trailing Stop</B> to <B>Tight</B>, <B>Basic</B> or <B>Risky</B>. It closes a trade early, before the indicator's own exit signal, and follows the trade up so gains are protected as the pair rises. The same three levels are available when you create a signal alert, and to AI agents through the backtest and alert tools.</P>
       <H id="how">How it's calculated</H>
-      <UL items={["It uses ATR — the average size of a candle's move over the last 14 candles.", "The stop starts 1× ATR below your entry.", "After each candle closes, the stop moves up to 1× ATR below that close if that is higher. It never moves down.", "If price falls to the stop, the trade closes there and waits for a fresh signal.", "The stop is drawn on the chart as a faint dashed red line that steps up through each trade.", "Trades show the exit reason, and results show how often the stop was hit."]} />
+      <UL items={["It uses ATR — the average size of a candle's move over the last 14 candles.", "Tight keeps the stop 1× ATR away, Basic 2× ATR and Risky 4× ATR. A tighter stop exits sooner and is hit more often; a wider one rides out bigger dips but gives back more when it is hit.", "The stop starts that distance below your entry.", "After each candle closes, the stop moves up to the same distance below that close if that is higher. It never moves down.", "If price falls to the stop, the trade closes there and waits for a fresh signal.", "The stop is drawn on the chart as a faint dashed red line that steps up through each trade.", "Trades show the exit reason, and results show how often the stop was hit."]} />
     </>,
   },
   {
@@ -356,9 +356,9 @@ export const DOCS: DocPage[] = [
     headings: [{ id: "create", text: "Creating an alert" }, { id: "delivery", text: "Delivery" }, { id: "telegram", text: "Telegram bot" }],
     body: <>
       <H id="create">Creating an alert</H>
-      <P>Members can open <B>Alerts</B> from the account menu, pick a pair, a timeframe and up to five indicators (e.g. EMA, RSI, Supertrend), and choose email or Telegram. With several indicators, the alert fires only when all of them agree. Tick <B>Trailing stop</B> to also be told when the stop is hit. Use <B>Send test</B> to make sure delivery works.</P>
+      <P>Members can open <B>Alerts</B> from the account menu, pick a pair, a timeframe and up to five indicators (e.g. EMA, RSI, Supertrend), and choose email or Telegram. With several indicators, the alert fires only when all of them agree. Pick a <B>Trailing stop</B> level (Tight, Basic or Risky) to also be told when the stop is hit. Use <B>Send test</B> to make sure delivery works.</P>
       <H id="delivery">Delivery</H>
-      <UL items={["Signals are checked every five minutes.", "You get one message when a signal starts and one when it ends — no repeats.", "With the trailing stop on, you get an exit message when the stop is hit, and the next buy message only after the signal resets.", "Email goes to your account email, or a different address if you enter one.", "Alerts pause automatically if your membership ends."]} />
+      <UL items={["Signals are checked every five minutes.", "You get one message when a signal starts and one when it ends — no repeats.", "With a trailing stop level chosen, you get an exit message when the stop is hit, and the next buy message only after the signal resets.", "Email goes to your account email, or a different address if you enter one.", "Alerts pause automatically if your membership ends."]} />
       <H id="telegram">Telegram bot</H>
       <P>Link Telegram from the Alerts page, then use these commands with the bot:</P>
       <Table head={["Command", "What it does"]} rows={[

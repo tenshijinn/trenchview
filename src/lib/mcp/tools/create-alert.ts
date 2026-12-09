@@ -1,6 +1,7 @@
 import { ToolError } from "@lovable.dev/mcp-js";
 import { defineAppTool } from "../app-context";
 import { z } from "zod";
+import { STOP_KEYS, stopConfig } from "../../stop-levels";
 import { supabaseAnon } from "../supabase";
 import { requireMember } from "../member-access";
 import { findToken, listingNotes } from "../tokens";
@@ -26,9 +27,9 @@ export default defineAppTool({
       .optional()
       .describe("1 to 5 indicators to combine; the alert fires a buy only when all of them agree."),
     trailing_stop: z
-      .boolean()
+      .union([z.boolean(), z.enum(STOP_KEYS)])
       .default(false)
-      .describe("Also send an exit message when a 1x ATR trailing stop is hit."),
+      .describe("Also send an exit message when a trailing stop is hit: tight (1x ATR below the close), basic (2x ATR) or risky (4x ATR). true means tight; false or off means none."),
     notify_email: z.boolean().default(true),
     notify_telegram: z.boolean().default(false),
   },
@@ -45,7 +46,7 @@ export default defineAppTool({
     const signals = cleanSignals(input.signals ?? alertSignalKeys(input.kind ?? "ema_cross", {}));
     if (!isMove && !signals.length) throw new ToolError("Pick between 1 and 5 indicators.");
     const kind = isMove ? "ratio_move" : "signals";
-    const config = isMove ? { pct: 10 } : { signals, trailingStop: input.trailing_stop ?? false };
+    const config = isMove ? { pct: 10 } : { signals, trailingStop: stopConfig(input.trailing_stop) };
 
     const id = await access.createAlert({
       token_a: a.id,

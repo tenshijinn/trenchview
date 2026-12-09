@@ -2,6 +2,7 @@
 import type { Candle } from "./indicators";
 import { usdAnchor } from "./usd-anchor";
 import { adx, bollinger, ema, macd, rsi, sma, supertrend, vwapBands } from "./indicators";
+import { stopAtr } from "./stop-levels";
 
 /** Indicators that carry a long/flat rule. Others (S&R, Fib) are drawing aids only. */
 export const SIGNAL_KEYS = ["ema", "sma", "bb", "supertrend", "usd-anchor", "vwap", "rsi", "macd", "adx"];
@@ -137,6 +138,9 @@ const EMPTY: BacktestResult = {
   live: { stoppedOut: false, stop: null },
 };
 
+/** A stop level in ATRs (1, 2 or 4), or the original on/off switch. */
+export type StopSetting = boolean | number;
+
 /** ATR(14) on the given candles (EMA of true range). */
 export function atrSeries(candles: Candle[], p = 14): (number | null)[] {
   const tr = candles.map((c, i) =>
@@ -149,17 +153,19 @@ export function atrSeries(candles: Candle[], p = 14): (number | null)[] {
 
 /**
  * Long-only, full position, entry/exit at the next bar's open.
- * With `stopLoss`, a trailing stop starts at entry - 1x ATR and, after each
- * candle closes, moves up to that close - 1x ATR if that is higher; it never
+ * With `stopLoss` (a level of 1, 2 or 4 ATR; `true` means 1), a trailing stop
+ * starts that many ATR below entry and, after each candle closes, moves up to
+ * the same distance below that close if that is higher; it never
  * moves down. A stop hit overrides the indicator exit, and the strategy then
  * waits for the signal to reset before re-entering.
  */
 export function runBacktestFromSignals(
   candles: Candle[],
   signals: boolean[][],
-  stopLoss = false,
+  stopLoss: StopSetting = false,
   atrCache?: (number | null)[],
 ): BacktestResult {
+  const mult = stopAtr(stopLoss);
   const n = candles.length;
   if (n < 3 || !signals.length) return EMPTY;
 
@@ -181,7 +187,7 @@ export function runBacktestFromSignals(
   let hitStop: number | null = null;
   let waitReset = false;
   let stoppedCount = 0;
-  const atrs = stopLoss ? atrCache ?? atrSeries(candles) : null;
+  const atrs = mult ? atrCache ?? atrSeries(candles) : null;
   const first = candles[1].open || candles[0].close;
   let entryUsd: number | null = null;
   let eqUsd = 1;
@@ -208,7 +214,7 @@ export function runBacktestFromSignals(
       // The open is the moment after the previous close, whose USD quote is known.
       entryUsd = quote(candles[i - 1].usdA);
       const a = atrs?.[i - 1];
-      stopPx = stopLoss && a != null ? entry - a : -Infinity;
+      stopPx = mult && a != null ? entry - a * mult : -Infinity;
       stopPath = Number.isFinite(stopPx) ? [{ time: c.time, price: stopPx }] : [];
     } else if (!want && inPos) {
       inPos = false;
@@ -237,7 +243,7 @@ export function runBacktestFromSignals(
     if (inPos && atrs) {
       // Ratchet on the close just printed; it only applies from the next candle, so nothing looks ahead.
       const a = atrs[i];
-      const next = a != null ? c.close - a : -Infinity;
+      const next = a != null ? c.close - a * mult : -Infinity;
       if (next > stopPx) {
         stopPx = next;
         if (i + 1 < n) stopPath.push({ time: candles[i + 1].time, price: stopPx });
@@ -295,7 +301,7 @@ export function runBacktestFromSignals(
   };
 }
 
-export function runBacktest(candles: Candle[], keys: string[], stopLoss = false): BacktestResult {
+export function runBacktest(candles: Candle[], keys: string[], stopLoss: StopSetting = false): BacktestResult {
   const used = keys.filter(isSignalKey);
   if (!used.length || candles.length < 3) return EMPTY;
   return runBacktestFromSignals(
@@ -308,7 +314,7 @@ export function runBacktest(candles: Candle[], keys: string[], stopLoss = false)
 export type ComboRow = { keys: string[]; stats: BacktestStats };
 
 /** Every non-empty subset of the given signal indicators, ranked by total return. */
-export function rankCombos(candles: Candle[], keys: string[], stopLoss = false): ComboRow[] {
+export function rankCombos(candles: Candle[], keys: string[], stopLoss: StopSetting = false): ComboRow[] {
   const used = keys.filter(isSignalKey).slice(0, SIGNAL_KEYS.length);
   if (!used.length || candles.length < 3) return [];
   const cache = used.map((k) => signalFor(k, candles));

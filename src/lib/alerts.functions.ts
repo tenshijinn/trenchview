@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { cleanSignals, MAX_ALERT_SIGNALS } from "./alert-signal";
+import { stopConfig } from "./stop-levels";
 
 export type AlertRow = {
   id: string;
@@ -76,7 +77,7 @@ const createSchema = z.object({
   timeframe: z.string().min(1),
   kind: z.enum(["signals", "ratio_move"]),
   signals: z.array(z.string()).max(MAX_ALERT_SIGNALS).default([]),
-  trailingStop: z.boolean().default(false),
+  trailingStop: z.union([z.boolean(), z.literal(0), z.literal(1), z.literal(2), z.literal(4)]).default(false),
   pct: z.number().min(0.1).max(1000).default(10),
   notifyEmail: z.boolean(),
   notifyTelegram: z.boolean(),
@@ -97,7 +98,7 @@ export const createAlert = createServerFn({ method: "POST" })
     }
     // Stored in one fixed shape so the same combination can't be saved twice.
     const config =
-      data.kind === "signals" ? { signals, trailingStop: data.trailingStop } : { pct: data.pct };
+      data.kind === "signals" ? { signals, trailingStop: stopConfig(data.trailingStop) } : { pct: data.pct };
     const { error } = await (context.supabase as any).from("alerts").insert({
       user_id: context.userId,
       token_a: data.tokenA,

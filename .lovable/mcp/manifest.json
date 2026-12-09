@@ -142,7 +142,7 @@
       {
         "name": "backtest_strategy",
         "title": "Backtest a strategy",
-        "description": "Backtest an indicator strategy on token A priced in token B, using the same engine as the TrenchView chart. The strategy is long while every chosen indicator agrees and flat otherwise, optionally with a 1x ATR trailing stop. Returns performance stats, the current position and recent trades; can also rank every combination of the chosen indicators. Members only.",
+        "description": "Backtest an indicator strategy on token A priced in token B, using the same engine as the TrenchView chart. The strategy is long while every chosen indicator agrees and flat otherwise, optionally with a trailing stop at one of three risk levels (tight 1x ATR, basic 2x, risky 4x). Returns performance stats, the current position and recent trades; can also rank every combination of the chosen indicators. Members only.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -199,8 +199,21 @@
             },
             "trailing_stop": {
               "default": false,
-              "description": "Exit on a 1x ATR trailing stop that only ratchets up, then wait for the indicators to reset.",
-              "type": "boolean"
+              "description": "Exit on a trailing stop that only ratchets up, then wait for the indicators to reset: tight (1x ATR below the close), basic (2x ATR) or risky (4x ATR). true means tight; false or off means none.",
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "off",
+                    "tight",
+                    "basic",
+                    "risky"
+                  ]
+                }
+              ]
             },
             "rank_combinations": {
               "default": false,
@@ -320,8 +333,21 @@
             },
             "trailing_stop": {
               "default": false,
-              "description": "Also send an exit message when a 1x ATR trailing stop is hit.",
-              "type": "boolean"
+              "description": "Also send an exit message when a trailing stop is hit: tight (1x ATR below the close), basic (2x ATR) or risky (4x ATR). true means tight; false or off means none.",
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "off",
+                    "tight",
+                    "basic",
+                    "risky"
+                  ]
+                }
+              ]
             },
             "notify_email": {
               "default": true,

@@ -67,3 +67,25 @@ test("USD figures are blank without USD quotes, and USD Anchor counts as a backt
   const c = [usdCandle(0, 1, 100, 100), usdCandle(1, 1.1, 110, 100), usdCandle(2, 1.2, 120, 100), usdCandle(3, 1.3, 130, 100)];
   expect(runBacktest(c as any, ["usd-anchor"]).trades).toHaveLength(1);
 });
+
+import { stopAtr, stopConfig, stopLabel } from "./stop-levels";
+test("stop levels: Tight is 1 ATR, Basic 2 ATR, Risky 4 ATR below the close", () => {
+  const bar = (i: number, v: number) => ({ time: i, open: v, high: v + 1, low: v - 1, close: v, volume: 1 });
+  const c = [bar(0, 100), bar(1, 100), bar(2, 120), bar(3, 140), { time: 4, open: 140, high: 141, low: 100, close: 101, volume: 1 }, bar(5, 101)];
+  const atr = c.map(() => 5);
+  const exit = (level: number | boolean) => runBacktestFromSignals(c as any, [c.map(() => true)], level, atr).trades[0]!;
+  expect(exit(1).stopPath[0]!.price).toBe(95);
+  expect(exit(2).stopPath[0]!.price).toBe(90);
+  expect(exit(4).stopPath[0]!.price).toBe(80);
+  // After the close of 140 the stop trails 5, 10 and 20 below it.
+  expect(exit(1).exit).toBe(135);
+  expect(exit(2).exit).toBe(130);
+  expect(exit(4).exit).toBe(120);
+  expect(exit(true).exit).toBe(135);
+});
+
+test("stop levels: names, the original on/off switch and the saved form", () => {
+  expect([stopLabel(1), stopLabel(2), stopLabel(4), stopLabel(0)]).toEqual(["Tight", "Basic", "Risky", null]);
+  expect([stopAtr(true), stopAtr(false), stopAtr("basic"), stopAtr("risky"), stopAtr(3)]).toEqual([1, 0, 2, 4, 0]);
+  expect([stopConfig(1), stopConfig("tight"), stopConfig(2), stopConfig(4), stopConfig("off")]).toEqual([true, true, 2, 4, false]);
+});

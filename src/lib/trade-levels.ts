@@ -5,7 +5,7 @@ import type { Candle } from "./indicators";
 export type TradeLevel = { start: number; end: number; steps: { index: number; price: number }[] };
 
 /** Candle indices keep stop lines aligned even when entry/exit is offscreen. */
-export function tradeLevels(trades: Trade[], candles: Candle[], stopLoss: boolean): TradeLevel[] {
+export function tradeLevels(trades: Trade[], candles: Candle[], stopLoss: boolean | number): TradeLevel[] {
   if (!stopLoss) return [];
   const indices = new Map(candles.map((c, i) => [c.time, i]));
   const levels: TradeLevel[] = [];

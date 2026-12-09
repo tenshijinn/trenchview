@@ -1,4 +1,5 @@
 import type { Candle } from "../indicators";
+import { stopAtr, stopLabel } from "../stop-levels";
 import { rankCombos, runBacktest, SIGNAL_RULES, type BacktestStats, type Trade } from "../backtest";
 
 const iso = (sec: number) => new Date(sec * 1000).toISOString();
@@ -35,13 +36,16 @@ const statsJson = (s: BacktestStats) => ({
 });
 
 /** Runs the chart's backtest engine and shapes the result for an AI agent. */
-export function backtestReport(candles: Candle[], keys: string[], trailingStop: boolean, rank: boolean) {
+export function backtestReport(candles: Candle[], keys: string[], trailingStop: boolean | number, rank: boolean) {
+  const atr = stopAtr(trailingStop);
   const result = runBacktest(candles, keys, trailingStop);
   const last = candles[candles.length - 1]!;
   const open = result.trades.find((t) => t.exitTime === null) ?? null;
   return {
     rules: keys.map((k) => ({ indicator: k, long_when: SIGNAL_RULES[k] ?? k })),
-    trailing_stop: trailingStop,
+    trailing_stop: atr > 0,
+    trailing_stop_atr: atr,
+    trailing_stop_level: stopLabel(atr)?.toLowerCase() ?? "off",
     candles: candles.length,
     from: iso(candles[0]!.time),
     to: iso(last.time),

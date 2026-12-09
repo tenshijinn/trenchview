@@ -19,7 +19,7 @@ test("alerts saved before combining still watch their single indicator", () => {
   expect(alertSignalKeys("sma200", {})).toEqual(["sma"]);
   expect(alertSignalKeys("bollinger", {})).toEqual(["bb"]);
   expect(alertSignalKeys("ratio_move", { pct: 10 })).toEqual([]);
-  expect(alertLabel("signals", { signals: ["rsi", "macd"], trailingStop: true })).toBe("RSI 14 + MACD · trailing stop");
+  expect(alertLabel("signals", { signals: ["rsi", "macd"], trailingStop: true })).toBe("RSI 14 + MACD · Tight trailing stop");
 });
 
 test("combined alert is a buy only when every chosen indicator agrees", () => {

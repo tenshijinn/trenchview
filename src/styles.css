@@ -184,6 +184,25 @@
   width: max-content;
 }
 .chart-swap:has(.card) { width: max(360px, 25vw); }
+.chart-swap .swap-buttons { display: flex; gap: 8px; justify-content: flex-end; }
+.chart-swap .trade-menu {
+  width: min(280px, 100%); padding: 12px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--border);
+  box-shadow: 0 20px 60px var(--swap-shadow-ink);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.chart-swap .trade-head { display: flex; align-items: center; gap: 8px; }
+.chart-swap .trade-head .logo { width: 22px; height: 22px; border-radius: 50%; }
+.chart-swap .trade-head .title { font-size: 13px; font-weight: 500; }
+.chart-swap .trade-link {
+  display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); text-decoration: none;
+  transition: border-color .15s;
+}
+.chart-swap .trade-link:hover { border-color: var(--accent); }
+.chart-swap .trade-link .name { font-size: 13px; font-weight: 600; }
+.chart-swap .trade-link .market { font-family: "IBM Plex Mono", monospace; font-size: 10.5px; color: var(--muted); }
+
 /* ---------- Mode switch (compact, inside card) ---------- */
   .chart-swap .card-head { display: flex; justify-content: flex-end; margin: 0 0 8px 0; }
   .chart-swap .mode-switch {

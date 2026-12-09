@@ -7,12 +7,18 @@ import { useServerFn } from "@tanstack/react-start";
 import { getSwapBlink, getSwapQuote } from "@/lib/swap-blink.functions";
 import { blinkUrl } from "@/lib/swap-blink";
 import { canShowSwap, type PreparedSwap } from "@/lib/swap-visibility";
-import { SWAP_ROUTES, routeAmounts, selectRoute, type SwapRouteId, type SwapRoute } from "@/lib/swap-routes";
+import { SWAP_ROUTES, routeAmounts, routesFor, selectRoute, sortRoutes, type SwapFamily, type SwapRouteId, type SwapRoute } from "@/lib/swap-routes";
+import { evmChain } from "@/lib/swap-evm";
+import { getHyperliquidTrade } from "@/lib/hyperliquid-trade.functions";
+import type { TradeLink } from "@/lib/hyperliquid-trade";
 import { watchSolanaWallets, type SolanaWallet } from "@/lib/solana-wallet";
 import jupiterLogo from "@/assets/swap-jupiter.png.asset.json";
 import raydiumLogo from "@/assets/swap-raydium.png.asset.json";
+import uniswapLogo from "@/assets/swap-uniswap.png.asset.json";
+import oneinchLogo from "@/assets/swap-1inch.png.asset.json";
+import hyperliquidLogo from "@/assets/swap-hyperliquid.jpg.asset.json";
 
-const LOGOS: Record<SwapRouteId, string | null> = { blink: null, jupiter: jupiterLogo.url, raydium: raydiumLogo.url };
+const LOGOS: Record<SwapRouteId, string | null> = { blink: null, jupiter: jupiterLogo.url, raydium: raydiumLogo.url, uniswap: uniswapLogo.url, oneinch: oneinchLogo.url };
 const WalletGlyph = () => (
   <svg className="logo" viewBox="0 0 30 30" aria-hidden="true">
     <circle cx="15" cy="15" r="15" fill="var(--surface-2)" />
@@ -24,6 +30,8 @@ const WalletGlyph = () => (
 /**
  * Chart swap card. Estimates come from each route's own quote for the exact mint pair, never chart ratios.
  * The Blink opens an external client; wallet detection is display-only and never connects or signs here.
+ * Solana pairs use Blink, Jupiter and Raydium; pairs sharing an EVM chain use Uniswap and 1inch, which quote on their own site.
+ * The Trade button opens Token A's Hyperliquid spot or perp market, a separate flow from swapping A for B.
  */
 export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   tokenA: Token | null | undefined;
@@ -64,10 +72,19 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   const currentQuote = quote?.key === quoteKey ? quote : null;
   const amounts = routeAmounts(currentQuote && !currentQuote.loading ? currentQuote : null);
   const wallet = wallets[0] ?? null;
-  const pick = selectRoute(amounts, Boolean(currentBlink?.actionUrl), manualRoute);
-  const route: SwapRoute = SWAP_ROUTES.find((entry) => entry.id === pick.selected) ?? { id: "jupiter", name: "Jupiter", kind: "dex" };
+  const network = currentBlink?.network ?? "solana";
+  const family: SwapFamily = network === "solana" ? "solana" : "evm";
+  const chain = evmChain(network);
+  const pick = selectRoute(amounts, Boolean(currentBlink?.actionUrl), manualRoute, family);
+  const route: SwapRoute = SWAP_ROUTES.find((entry) => entry.id === pick.selected) ?? { id: "jupiter", name: "Jupiter", kind: "dex", family: "solana" };
   const quoted = Boolean(currentQuote && !currentQuote.loading && !currentQuote.error);
-  const receiveAmount = !validAmount ? "—" : !currentQuote || currentQuote.loading ? "…" : amounts[route.id] ?? "—";
+  // Cheapest first: the route paying out the most leads; EVM routes quote on their own site, so they keep their listed order.
+  const routes = sortRoutes(routesFor(family), amounts);
+  const estimate = (routeId: SwapRouteId) => !validAmount || family === "evm" ? "—" : !currentQuote || currentQuote.loading ? "…" : amounts[routeId] ?? "—";
+  const receiveAmount = estimate(route.id);
+  const [tradeLinks, setTradeLinks] = useState<TradeLink[]>([]);
+  const [tradeOpen, setTradeOpen] = useState(false);
+  const loadTrade = useServerFn(getHyperliquidTrade);
   const locked = phase !== "idle";
 
   useEffect(() => {
@@ -82,6 +99,18 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
     return () => { cancelled = true; };
   }, [tokenA?.id, tokenB?.id, pairKey, retry, loadBlink]);
 
+  useEffect(() => {
+    setTradeLinks([]);
+    setTradeOpen(false);
+    if (!tokenA) return;
+    let cancelled = false;
+    void loadTrade({ data: { id: tokenA.id, symbol: tokenA.symbol, price: tokenA.price != null && tokenA.price > 0 ? tokenA.price : null } })
+      .then((result) => { if (!cancelled) setTradeLinks(result.links); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+    // The price only verifies the match when the asset is chosen; later ticks must not refetch.
+  }, [tokenA?.id, loadTrade]);
+
   useEffect(() => { setOpen(false); setAmount(""); setQuote(null); setManualRoute(null); setPhase("idle"); setSheet(false); resetDrag(); }, [pairKey]);
   useEffect(() => { sheetOpen.current = sheet; }, [sheet]);
 
@@ -95,7 +124,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   useEffect(() => {
     const inputMint = currentBlink?.inputMint;
     const outputMint = currentBlink?.outputMint;
-    if (!open || !validAmount || !inputMint || !outputMint) {
+    if (!open || !validAmount || !inputMint || !outputMint || family !== "solana") {
       setQuote(null);
       return;
     }
@@ -110,7 +139,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
       });
     }, 350);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [open, amount, validAmount, quoteKey, currentBlink?.inputMint, currentBlink?.outputMint, loadQuote]);
+  }, [open, amount, validAmount, quoteKey, currentBlink?.inputMint, currentBlink?.outputMint, family, loadQuote]);
 
   useEffect(() => {
     const measure = () => {
@@ -133,13 +162,13 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   }, [priceScaleWidth]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open && !tradeOpen) return;
     const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !wrapRef.current?.contains(event.target)) setOpen(false);
+      if (event.target instanceof Node && !wrapRef.current?.contains(event.target)) { setOpen(false); setTradeOpen(false); }
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (sheetOpen.current) { setSheet(false); setPhase("idle"); } else setOpen(false);
+      if (sheetOpen.current) { setSheet(false); setPhase("idle"); } else { setOpen(false); setTradeOpen(false); }
     };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
@@ -147,7 +176,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", escape);
     };
-  }, [open]);
+  }, [open, tradeOpen]);
 
   const resetDrag = () => {
     dragStart.current = null;
@@ -157,10 +186,11 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   const cancelSwap = () => { setSheet(false); setPhase("idle"); toast.info("Swap cancelled"); };
   const openDex = () => {
     const { inputMint, outputMint } = currentBlink ?? {};
-    if (!route.link || !inputMint || !outputMint) return;
+    const href = inputMint && outputMint ? route.link?.(inputMint, outputMint, { chain: network, amount }) : null;
+    if (!href) return;
     // Synchronous user gesture: the wallet connects and signs on the DEX, not in this app.
     const link = document.createElement("a");
-    link.href = route.link(inputMint, outputMint);
+    link.href = href;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.click();
@@ -202,22 +232,50 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
     </div>
   );
 
-  if (!canShowSwap(tokenA?.id, tokenB?.id, prepared)) return null;
+  const showSwap = canShowSwap(tokenA?.id, tokenB?.id, prepared);
+  if (!showSwap && !tradeLinks.length) return null;
 
   const swapped = locked && mode === "drag";
   const pendingLabel = route.kind === "wallet" ? "Pending…" : `Pending · ${route.name}`;
   const routeNote = route.kind === "wallet"
     ? "Opens Blink externally. Review and approve in your wallet."
-    : `Opens ${route.name} in a new tab with ${paySymbol} → ${receiveSymbol} selected. Enter the amount there.`;
+    : chain
+      ? `Opens ${route.name} on ${chain.label} in a new tab with ${paySymbol} → ${receiveSymbol} selected. The rate and fees are shown there.`
+      : `Opens ${route.name} in a new tab with ${paySymbol} → ${receiveSymbol} selected. Enter the amount there.`;
+  const tradeName = tokenA?.symbol.toUpperCase() ?? "Token A";
 
   return (
     <div ref={wrapRef} data-chart-ui data-snapshot-exclude="true" className="chart-swap"
       style={{ right: axisWidth + 12, maxWidth: `calc(100% - ${axisWidth + 24}px)` }}
       onPointerMove={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
-      <Button key={pairKey} variant="ghost" className="toggle-btn swap-ready" aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
-        Swap <span className="arrow" aria-hidden="true">▲</span>
-      </Button>
-      {open ? (
+      <div className="swap-buttons">
+        {tradeLinks.length ? (
+          <Button variant="ghost" className="toggle-btn" aria-expanded={tradeOpen} aria-controls={`${id}-trade`} title={`Trade ${tradeName} on Hyperliquid`} onClick={() => { setTradeOpen((value) => !value); setOpen(false); }}>
+            Trade <span className="arrow" aria-hidden="true">▲</span>
+          </Button>
+        ) : null}
+        {showSwap ? (
+          <Button key={pairKey} variant="ghost" className={`toggle-btn${family === "solana" ? " swap-ready" : ""}`} aria-expanded={open} aria-controls={id} onClick={() => { setOpen((value) => !value); setTradeOpen(false); }}>
+            Swap <span className="arrow" aria-hidden="true">▲</span>
+          </Button>
+        ) : null}
+      </div>
+      {tradeOpen && tradeLinks.length ? (
+        <section id={`${id}-trade`} aria-label={`Trade ${tradeName} on Hyperliquid`} className="trade-menu">
+          <div className="trade-head">
+            <img className="logo" src={hyperliquidLogo.url} alt="" width={22} height={22} />
+            <span className="title">Trade {tradeName} on Hyperliquid</span>
+          </div>
+          {tradeLinks.map((link) => (
+            <a key={link.kind} className="trade-link" href={link.url} target="_blank" rel="noopener noreferrer" onClick={() => setTradeOpen(false)}>
+              <span className="name">{link.kind === "spot" ? "Spot" : "Long / Short"}</span>
+              <span className="market">{link.kind === "spot" ? `Buy or sell ${link.label}` : `${link.label} perp, with leverage`}</span>
+            </a>
+          ))}
+          <p className="routes-note">Opens Hyperliquid in a new tab with this market selected. Connect your wallet and place the order there.</p>
+        </section>
+      ) : null}
+      {open && showSwap ? (
         <section ref={cardRef} id={id} aria-label="Swap" className={`card${paneHeight > 0 && paneHeight < 640 ? " compact" : ""}${paneHeight > 0 && paneHeight < 470 ? " floating" : ""}`} style={{ "--swap-axis-width": `${axisWidth}px`, "--swap-screen-top": `${floatingPosition.top}px`, "--swap-screen-right": `${floatingPosition.right}px` } as CSSProperties}>
           <div className="card-head">
             <Button variant="ghost" className="close-swap" aria-label="Close swap" title="Close swap" onClick={() => setOpen(false)}><X size={14} /></Button>
@@ -239,11 +297,11 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
             <div className="routes-head">
               <span className="title">Swap via</span>
               <span className="status">
-                {pick.manual ? <>Manual · <Button variant="ghost" disabled={locked} onClick={() => setManualRoute(null)}>use best rate</Button></> : "Auto · best rate"}
+                {family === "evm" ? (chain?.label ?? "") : pick.manual ? <>Manual · <Button variant="ghost" disabled={locked} onClick={() => setManualRoute(null)}>use best rate</Button></> : quoted ? "Auto · cheapest first" : "Auto · best rate"}
               </span>
             </div>
-            <div className="route-list" role="group" aria-label="Swap route">
-              {SWAP_ROUTES.map((entry) => {
+            <div className="route-list" role="group" aria-label="Swap route" style={{ gridTemplateColumns: `repeat(${routes.length}, minmax(0, 1fr))` }}>
+              {routes.map((entry) => {
                 const isWallet = entry.kind === "wallet";
                 const logo = isWallet ? wallet?.icon ?? null : LOGOS[entry.id];
                 const unavailable = (isWallet && !currentBlink?.actionUrl) || (quoted && amounts[entry.id] === null);
@@ -257,7 +315,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
                       <span className="name">{entry.name}</span>
                       {isWallet ? <span className="wallet-name">{wallet ? wallet.name : scanned ? "Choose wallet" : "Detecting…"}</span> : null}
                       <span className="fee" title={amounts[entry.id] ? `Estimated ${receiveSymbol} received` : undefined}>
-                        {!validAmount ? "—" : !currentQuote || currentQuote.loading ? "…" : amounts[entry.id] ? `≈ ${amounts[entry.id]}` : quoted ? "No route" : "—"}
+                        {family === "evm" ? "Rate on site" : !validAmount ? "—" : !currentQuote || currentQuote.loading ? "…" : amounts[entry.id] ? `≈ ${amounts[entry.id]}` : quoted ? "No route" : "—"}
                       </span>
                     </span>
                   </Button>
@@ -346,7 +404,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
               <div className="wallet-row"><span className="k">You pay</span><span className="v out">−{amount} {paySymbol}</span></div>
               <div className="wallet-row"><span className="k">You receive</span><span className="v in">{amounts[route.id] ? `≈ ${amounts[route.id]} ${receiveSymbol}` : `${receiveSymbol}, quoted on ${route.name}`}</span></div>
               <div className="wallet-row"><span className="k">Route</span><span className="v route-v">{route.name}</span></div>
-              <div className="wallet-row"><span className="k">Network</span><span className="v">Solana</span></div>
+              <div className="wallet-row"><span className="k">Network</span><span className="v">{chain?.label ?? "Solana"}</span></div>
             </div>
             <div className="wallet-actions">
               <Button variant="ghost" type="button" className="btn-reject" onClick={cancelSwap}>Cancel</Button>

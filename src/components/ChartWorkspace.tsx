@@ -44,6 +44,7 @@ import { CommunityPanel } from "./CommunityPanel";
 import { ChartCallPins } from "./ChartCallPins";
 import { ShareCallDialog } from "./ShareCallDialog";
 import { AddAlertDialog } from "./AddAlertDialog";
+import type { StopAtr } from "@/lib/stop-levels";
 import { ChartSwapCard } from "./ChartSwapCard";
 import { AuthDialog } from "./AuthDialog";
 import { XIcon } from "./XIcon";
@@ -329,7 +330,7 @@ export function ChartWorkspace({
   const [menu, setMenu] = useState<null | "ind" | "pal" | "tf" | "more" | "ind-m">(null);
   const [backtestOpen, setBacktestOpen] = useState(false);
   const [alertOpen, setAlertOpen] = useState(false);
-  const [stopLoss, setStopLoss] = useState(false);
+  const [stopLoss, setStopLoss] = useState<StopAtr>(0);
   const resetZoom = () => {
     const c = chartRef.current;
     if (!c) return;

@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import type { Candle } from "@/lib/indicators";
+import { stopLabel, type StopAtr } from "@/lib/stop-levels";
+import { StopLevelSwitch } from "@/components/StopLevelSwitch";
 import {
   isSignalKey,
   rankCombos,
@@ -16,8 +18,8 @@ type Props = {
   colors: { up: string; down: string; line: string };
   onApplyCombo: (keys: string[]) => void;
   onClose: () => void;
-  stopLoss: boolean;
-  onStopLossChange: (on: boolean) => void;
+  stopLoss: StopAtr;
+  onStopLossChange: (atr: StopAtr) => void;
 };
 
 const pctText = (v: number) => (v >= 0 ? "+" : "") + v.toFixed(2) + "%";
@@ -58,26 +60,6 @@ function Curve({
       <path d={path(result.hold)} fill="none" stroke={colors.line} strokeWidth="0.5" opacity="0.5" />
       <path d={path(pts)} fill="none" stroke={colors.up} strokeWidth="0.8" />
     </svg>
-  );
-}
-
-function Toggle({ label, value, onChange, title }: { label: string; value: boolean; onChange: (on: boolean) => void; title: string }) {
-  return (
-    <div className="flex items-center rounded-lg border border-border p-0.5 text-[12px] font-semibold" role="group" aria-label={label} title={title}>
-      <span className="px-2 text-muted-foreground">{label}</span>
-      {[false, true].map((on) => (
-        <button
-          key={String(on)}
-          onClick={() => onChange(on)}
-          aria-pressed={value === on}
-          className={`rounded-md px-2.5 py-1 transition-colors ${
-            value === on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          {on ? "On" : "Off"}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -134,11 +116,10 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
           </button>
         ))}
         <div className="flex-1" />
-        <Toggle
-          label="Trailing Stop"
+        <StopLevelSwitch
           value={stopLoss}
           onChange={onStopLossChange}
-          title="Adds a safety exit that follows the trade up. It starts 1 ATR (the Average True Range, a normal candle's move) below your entry, rises as the price closes higher, and never moves back down. If the price falls to it, the trade closes there instead of waiting for the indicators to turn."
+          title="Adds a safety exit that follows the trade up. It starts below your entry, rises as the price closes higher, and never moves back down. Tight sits 1 ATR (the Average True Range, a normal candle's move) below, Basic 2 ATR and Risky 4 ATR. If the price falls to it, the trade closes there instead of waiting for the indicators to turn."
         />
         <button
           onClick={onClose}
@@ -164,7 +145,7 @@ export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, o
                 trade (in dollars between trades), from candle-close USD prices; 50/50 USD hold is
                 the USD Anchor basket over the same candles.
                 {stopLoss
-                  ? " Trailing stop is on: it starts 1 ATR below entry, moves up to 1 ATR below each higher close and never moves down. If price falls to it, the trade closes there before the indicators turn, then waits for a fresh signal."
+                  ? ` Trailing stop is ${stopLabel(stopLoss)}: it starts ${stopLoss} ATR below entry, moves up to ${stopLoss} ATR below each higher close and never moves down. If price falls to it, the trade closes there before the indicators turn, then waits for a fresh signal.`
                   : ""}
                 {ignored.length
                   ? ` ${ignored.map((k) => labels[k] ?? k).join(", ")} ${ignored.length > 1 ? "are" : "is"} a drawing aid and not used here.`

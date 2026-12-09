@@ -1,4 +1,5 @@
 import type { Candle } from "./indicators";
+import { stopAtr, stopLabel, type StopAtr } from "./stop-levels";
 import { atrSeries, isSignalKey, runBacktestFromSignals, signalFor, SIGNAL_KEYS } from "./backtest";
 
 /** Most indicators one alert can combine. */
@@ -42,15 +43,17 @@ export function alertSignalKeys(kind: string, config: Config): string[] {
   return legacy ? [legacy] : [];
 }
 
-export const alertTrailingStop = (config: Config): boolean => config?.["trailingStop"] === true;
+/** The alert's trailing-stop level in ATRs; 0 when it has none. */
+export const alertTrailingStop = (config: Config): StopAtr => stopAtr(config?.["trailingStop"]);
 
-/** Short description for lists and messages, e.g. "EMA 21/55 + RSI 14 · trailing stop". */
+/** Short description for lists and messages, e.g. "EMA 21/55 + RSI 14 · Basic trailing stop". */
 export function alertLabel(kind: string, config: Config): string {
   if (kind === "ratio_move") return `Ratio moves ${Number(config?.["pct"] ?? 10)}%`;
   const keys = alertSignalKeys(kind, config);
   if (!keys.length) return kind;
   const names = keys.map((k) => SIGNAL_LABELS[k] ?? k).join(" + ");
-  return alertTrailingStop(config) ? `${names} · trailing stop` : names;
+  const stop = stopLabel(config?.["trailingStop"]);
+  return stop ? `${names} · ${stop} trailing stop` : names;
 }
 
 export type AlertState = "long" | "flat" | "stopped";
@@ -63,18 +66,19 @@ export type AlertState = "long" | "flat" | "stopped";
 export function alertState(
   candles: Candle[],
   keys: string[],
-  trailingStop: boolean,
+  trailingStop: boolean | number,
 ): { state: AlertState; stop: number | null } {
   const last = candles.length - 1;
   if (last < 0 || !keys.length) return { state: "flat", stop: null };
   const signals = keys.map((k) => signalFor(k, candles));
   if (!signals.every((s) => s[last])) return { state: "flat", stop: null };
-  if (!trailingStop) return { state: "long", stop: null };
+  const mult = stopAtr(trailingStop);
+  if (!mult) return { state: "long", stop: null };
   const atrs = atrSeries(candles);
-  const { live } = runBacktestFromSignals(candles, signals, true, atrs);
+  const { live } = runBacktestFromSignals(candles, signals, mult, atrs);
   if (live.stoppedOut) return { state: "stopped", stop: live.stop };
   const atr = atrs[last];
-  const fresh = atr != null ? candles[last]!.close - atr : null;
+  const fresh = atr != null ? candles[last]!.close - atr * mult : null;
   return { state: "long", stop: live.stop ?? fresh };
 }
 

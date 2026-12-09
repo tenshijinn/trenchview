@@ -1,12 +1,11 @@
 import type { Series, Token } from "./market";
+import type { PerpStats } from "./hyperliquid-trade";
 import { priceMatches } from "./binance-history.server";
 import { delistedAssetIds, needsHyperliquidStatus } from "./asset-status";
 
-type Context = { markPx: string; prevDayPx: string; dayNtlVlm: string; funding?: string; openInterest?: string };
+type Context = { markPx: string; prevDayPx: string; dayNtlVlm: string; funding?: string; openInterest?: string; premium?: string };
 type Instrument = Token & { coin: string; price: number; kind: "spot" | "perp" };
 type PerpMeta = { universe: { name: string; isDelisted?: boolean; maxLeverage?: number }[] };
-/** Live perp details for the Trade menu: hourly funding as a fraction, open interest and volume in USD. */
-export type PerpStats = { maxLeverage: number | null; funding: number | null; openInterestUsd: number | null; volumeUsd: number | null };
 type SpotMeta = { tokens: { name: string; index: number; fullName?: string | null }[]; universe: { name: string; tokens: number[]; index: number }[] };
 let catalog: { at: number; rows: Instrument[]; perps: Map<string, PerpStats> } | null = null;
 let pending: Promise<Instrument[]> | null = null;
@@ -85,6 +84,7 @@ function perpStats(maxLeverage: number | undefined, ctx: Context, price: number)
   return {
     maxLeverage: maxLeverage != null && maxLeverage > 0 ? maxLeverage : null,
     funding: finite(ctx.funding),
+    premium: finite(ctx.premium),
     openInterestUsd: oi != null ? oi * price : null,
     volumeUsd: finite(ctx.dayNtlVlm),
   };

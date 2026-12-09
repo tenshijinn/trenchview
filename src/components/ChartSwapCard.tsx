@@ -11,7 +11,7 @@ import { SWAP_ROUTES, routeAmounts, routesFor, selectRoute, sortRoutes, type Swa
 import { evmChain } from "@/lib/swap-evm";
 import { swapMarketEstimate } from "@/lib/swap-market-estimate";
 import { getHyperliquidTrade } from "@/lib/hyperliquid-trade.functions";
-import { compactUsd, fundingText, type TradeLink } from "@/lib/hyperliquid-trade";
+import { compactUsd, fundingText, marketBadge, priceUsd, signedPct, type TradeLink } from "@/lib/hyperliquid-trade";
 import { watchSolanaWallets, type SolanaWallet } from "@/lib/solana-wallet";
 import jupiterLogo from "@/assets/swap-jupiter.png.asset.json";
 import raydiumLogo from "@/assets/swap-raydium.png.asset.json";
@@ -89,6 +89,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
     : estimate(route.id);
   const [tradeLinks, setTradeLinks] = useState<TradeLink[]>([]);
   const [tradeOpen, setTradeOpen] = useState(false);
+  const [tradeKind, setTradeKind] = useState<TradeLink["kind"]>("perp");
   const loadTrade = useServerFn(getHyperliquidTrade);
   const locked = phase !== "idle";
 
@@ -107,6 +108,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   useEffect(() => {
     setTradeLinks([]);
     setTradeOpen(false);
+    setTradeKind("perp");
     if (!tokenA) return;
     let cancelled = false;
     void loadTrade({ data: { id: tokenA.id, symbol: tokenA.symbol, price: tokenA.price != null && tokenA.price > 0 ? tokenA.price : null } })
@@ -249,6 +251,12 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
       ? `${indicative ? "* Market estimate only. " : ""}Check ${route.name} for the actual quote, including slippage, liquidity & gas.`
       : `Opens ${route.name} in a new tab with ${paySymbol} → ${receiveSymbol} selected. Enter the amount there.`;
   const tradeName = tokenA?.symbol.toUpperCase() ?? "Token A";
+  // One market at a time keeps the menu short; the perp leads when both exist.
+  const trade = tradeLinks.find((link) => link.kind === tradeKind) ?? tradeLinks.find((link) => link.kind === "perp") ?? tradeLinks[0];
+  const tradeRate = trade?.stats?.funding ?? null;
+  const tradeFunding = tradeRate != null ? fundingText(tradeRate) : null;
+  const tradeTone = tradeRate != null && tradeRate > 0 ? "up" : tradeRate != null && tradeRate < 0 ? "down" : undefined;
+  const tradeVolume = trade?.stats?.volumeUsd ?? trade?.volumeUsd ?? null;
 
   return (
     <div ref={wrapRef} data-chart-ui data-snapshot-exclude="true" className="chart-swap"
@@ -266,33 +274,44 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
           </Button>
         ) : null}
       </div>
-      {tradeOpen && tradeLinks.length ? (
+      {tradeOpen && trade ? (
         <section id={`${id}-trade`} aria-label={`Trade ${tradeName} on Hyperliquid`} className="trade-menu">
           <div className="trade-head">
             <img className="logo" src={hyperliquidLogo.url} alt="" width={22} height={22} />
             <span className="title">Trade {tradeName} on Hyperliquid</span>
           </div>
-          {tradeLinks.map((link) => {
-            const rate = link.stats?.funding ?? null;
-            const funding = rate != null ? fundingText(rate) : null;
-            return (
-              <div key={link.kind} className="trade-entry">
-                <a className="trade-link" href={link.url} target="_blank" rel="noopener noreferrer" onClick={() => setTradeOpen(false)}>
-                  <span className="name">{link.kind === "spot" ? "Spot" : "Long / Short"}</span>
-                  <span className="market">{link.kind === "spot" ? `Buy or sell ${link.label}` : `${link.label} perp${link.stats?.maxLeverage ? `, up to ${link.stats.maxLeverage}× leverage` : ", with leverage"}`}</span>
-                </a>
-                {link.stats ? (
-                  <dl className="trade-stats" aria-label={`${link.label} perp details`}>
-                    {link.stats.maxLeverage ? <div><dt>Max leverage</dt><dd>{link.stats.maxLeverage}×</dd></div> : null}
-                    {funding ? <div title={`${funding.apr} a year at this rate. Positive: longs pay shorts; negative: shorts pay longs.`}><dt>Funding / 1h</dt><dd className={rate != null && rate > 0 ? "up" : rate != null && rate < 0 ? "down" : undefined}>{funding.hourly}</dd></div> : null}
-                    {link.stats.openInterestUsd != null ? <div><dt>Open interest</dt><dd>{compactUsd(link.stats.openInterestUsd)}</dd></div> : null}
-                    {link.stats.volumeUsd != null ? <div><dt>24h volume</dt><dd>{compactUsd(link.stats.volumeUsd)}</dd></div> : null}
-                  </dl>
-                ) : null}
-              </div>
-            );
-          })}
-          <a className="hl-open" href={(tradeLinks.find((link) => link.kind === "perp") ?? tradeLinks[0])?.url} target="_blank" rel="noopener noreferrer" onClick={() => setTradeOpen(false)}>
+          {tradeLinks.length > 1 ? (
+            <div className="trade-tabs" role="group" aria-label="Market">
+              {tradeLinks.map((link) => (
+                <Button variant="ghost" key={link.kind} type="button" className="trade-tab" aria-pressed={link.kind === trade.kind} onClick={() => setTradeKind(link.kind)}>
+                  {link.kind === "spot" ? "Spot" : "Long / Short"}
+                </Button>
+              ))}
+            </div>
+          ) : null}
+          <div className="trade-market">
+            <div className="trade-id">
+              <span className="pair" title={trade.label}>{trade.label}</span>
+              <span className="kind">{marketBadge(trade)}</span>
+            </div>
+            <div className="trade-price">
+              <span className="px" title="Hyperliquid mark price">{priceUsd(trade.price)}</span>
+              {trade.change != null ? <span className={`chg${trade.change > 0 ? " up" : trade.change < 0 ? " down" : ""}`} title="24h change">{signedPct(trade.change)}</span> : null}
+            </div>
+          </div>
+          <dl className="trade-stats" aria-label={`${trade.label} details`}>
+            {tradeFunding ? (
+              <>
+                <div title="Paid every hour. Positive: longs pay shorts; negative: shorts pay longs."><dt>Funding 1h</dt><dd className={tradeTone}>{tradeFunding.hourly}</dd></div>
+                <div title="The hourly funding rate held for a year."><dt>Funding APR</dt><dd className={tradeTone}>{tradeFunding.apr}</dd></div>
+              </>
+            ) : null}
+            {trade.stats?.premium != null ? <div title="How far the perp trades above (+) or below (−) its oracle price."><dt>Premium</dt><dd>{signedPct(trade.stats.premium * 100, 3)}</dd></div> : null}
+            {trade.stats?.maxLeverage ? <div><dt>Max leverage</dt><dd>{trade.stats.maxLeverage}×</dd></div> : null}
+            {trade.stats?.openInterestUsd != null ? <div><dt>Open interest</dt><dd>{compactUsd(trade.stats.openInterestUsd)}</dd></div> : null}
+            {tradeVolume != null ? <div><dt>24h volume</dt><dd>{compactUsd(tradeVolume)}</dd></div> : null}
+          </dl>
+          <a className="hl-open" href={trade.url} target="_blank" rel="noopener noreferrer" onClick={() => setTradeOpen(false)}>
             Open Hyperliquid <span aria-hidden="true">↗</span>
           </a>
         </section>

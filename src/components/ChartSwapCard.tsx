@@ -9,6 +9,7 @@ import { blinkUrl } from "@/lib/swap-blink";
 import { canShowSwap, type PreparedSwap } from "@/lib/swap-visibility";
 import { SWAP_ROUTES, routeAmounts, routesFor, selectRoute, sortRoutes, type SwapFamily, type SwapRouteId, type SwapRoute } from "@/lib/swap-routes";
 import { evmChain } from "@/lib/swap-evm";
+import { swapMarketEstimate } from "@/lib/swap-market-estimate";
 import { getHyperliquidTrade } from "@/lib/hyperliquid-trade.functions";
 import type { TradeLink } from "@/lib/hyperliquid-trade";
 import { watchSolanaWallets, type SolanaWallet } from "@/lib/solana-wallet";
@@ -28,7 +29,7 @@ const WalletGlyph = () => (
 );
 
 /**
- * Chart swap card. Estimates come from each route's own quote for the exact mint pair, never chart ratios.
+ * Chart swap card. DEX quotes use exact mints; EVM market estimates use asset USD prices, never chart ratios or route ranking.
  * The Blink opens an external client; wallet detection is display-only and never connects or signs here.
  * Solana pairs use Blink, Jupiter and Raydium; pairs sharing an EVM chain use Uniswap and 1inch, which quote on their own site.
  * The Trade button opens Token A's Hyperliquid spot or perp market, a separate flow from swapping A for B.
@@ -81,7 +82,11 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   // Cheapest first: the route paying out the most leads; EVM routes quote on their own site, so they keep their listed order.
   const routes = sortRoutes(routesFor(family), amounts);
   const estimate = (routeId: SwapRouteId) => !validAmount || family === "evm" ? "—" : !currentQuote || currentQuote.loading ? "…" : amounts[routeId] ?? "—";
-  const receiveAmount = estimate(route.id);
+  const marketEstimate = family === "evm" ? swapMarketEstimate(amount, tokenA?.price, tokenB?.price) : null;
+  const indicative = marketEstimate !== null;
+  const receiveAmount = indicative
+    ? `≈ ${new Intl.NumberFormat("en-US", { maximumSignificantDigits: 6, useGrouping: false }).format(marketEstimate)}*`
+    : estimate(route.id);
   const [tradeLinks, setTradeLinks] = useState<TradeLink[]>([]);
   const [tradeOpen, setTradeOpen] = useState(false);
   const loadTrade = useServerFn(getHyperliquidTrade);
@@ -223,6 +228,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
     <div className="section">
       <label htmlFor={`${id}-${receive ? "receive" : "pay"}`} className="label">
         You {receive ? "Receive" : "Pay"} <span className="amt">{receive ? receiveAmount : amount || "0"}</span> of {receive ? receiveSymbol : paySymbol}
+        {receive && indicative ? <span className="market-est-label" title="Indicative conversion using USD market prices, not a DEX quote">market est.</span> : null}
       </label>
       <div className={`field${receive ? " readonly" : ""}`}>
         {receive ? <input id={`${id}-receive`} aria-label="Estimated amount to receive" value={receiveAmount} readOnly tabIndex={-1} /> :
@@ -240,7 +246,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   const routeNote = route.kind === "wallet"
     ? "Opens Blink externally. Review and approve in your wallet."
     : chain
-      ? `Opens ${route.name} on ${chain.label} in a new tab with ${paySymbol} → ${receiveSymbol} selected. The rate and fees are shown there.`
+      ? `${indicative ? "* Market estimate only. " : ""}Check ${route.name} for the actual quote, including slippage, liquidity & gas.`
       : `Opens ${route.name} in a new tab with ${paySymbol} → ${receiveSymbol} selected. Enter the amount there.`;
   const tradeName = tokenA?.symbol.toUpperCase() ?? "Token A";
 
@@ -402,10 +408,11 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
             <p className="wallet-sub">{route.name} opens with this pair selected. Connect your wallet there, enter the amount and confirm.</p>
             <div className="wallet-rows">
               <div className="wallet-row"><span className="k">You pay</span><span className="v out">−{amount} {paySymbol}</span></div>
-              <div className="wallet-row"><span className="k">You receive</span><span className="v in">{amounts[route.id] ? `≈ ${amounts[route.id]} ${receiveSymbol}` : `${receiveSymbol}, quoted on ${route.name}`}</span></div>
+              <div className="wallet-row"><span className="k">{indicative ? "Market est." : "You receive"}</span><span className="v in">{indicative ? `${receiveAmount} ${receiveSymbol}` : amounts[route.id] ? `≈ ${amounts[route.id]} ${receiveSymbol}` : `${receiveSymbol}, quoted on ${route.name}`}</span></div>
               <div className="wallet-row"><span className="k">Route</span><span className="v route-v">{route.name}</span></div>
               <div className="wallet-row"><span className="k">Network</span><span className="v">{chain?.label ?? "Solana"}</span></div>
             </div>
+            {indicative ? <p className="routes-note">* Market estimate only. {route.name} confirms the actual quote with slippage, liquidity & gas.</p> : null}
             <div className="wallet-actions">
               <Button variant="ghost" type="button" className="btn-reject" onClick={cancelSwap}>Cancel</Button>
               <Button variant="ghost" type="button" className="btn-approve" onClick={openDex}>Open {route.name}</Button>

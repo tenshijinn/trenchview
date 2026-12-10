@@ -78,6 +78,20 @@
       "when": 1796607155062,
       "tag": "0010_agent_api_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796922125869,
+      "tag": "0011_create_tracked_wallets",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796922148344,
+      "tag": "0012_tracked_wallets_policy_performance",
+      "breakpoints": true
     }
   ]
 }

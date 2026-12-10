@@ -455,6 +455,34 @@ export type Database = {
         }
         Relationships: []
       }
+      tracked_wallets: {
+        Row: {
+          address: string
+          created_at: string
+          hidden: boolean
+          id: string
+          label: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          label: string
+          user_id?: string
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          label?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       watchlist: {
         Row: {
           created_at: string

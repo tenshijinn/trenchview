@@ -47,3 +47,6 @@
 
 # Final brand logos
 - [x] Replace brand images across home, docs, chart header and watermark; update favicon and check desktop/mobile at 1158px, 393px and 320px with no overflow or browser errors.
+
+# Tyranno Trenches beta: tracked wallets and news
+- [x] "[token] held by x +N more" labels bottom-left (Token A) and bottom-right (Token B) for Solana tokens, expanding upwards on hover/tap; Tracking tab beside Watchlist and Community with ten built-in wallets and add/remove for signed-in users; news circles along the chart's bottom edge. Verified signed-in on SOL/USDC at desktop and phone sizes, including adding and removing a wallet.

@@ -39,7 +39,10 @@ import { coinGeckoId, type MarketSource } from "@/lib/market-sources";
 import { AccountButton } from "./AccountButton";
 import { McpConnectButton } from "./McpSetupDialog";
 import { BacktestPanel } from "./BacktestPanel";
-import { WatchlistDock } from "./WatchlistDock";
+import { WatchlistDock, type DockTab } from "./WatchlistDock";
+import { TyranoOverlays } from "./tyrano/TyranoOverlays";
+import { TrackingPanel } from "./tyrano/TrackingPanel";
+import { useTracking } from "@/hooks/useTracking";
 import { CommunityPanel } from "./CommunityPanel";
 import { ChartCallPins } from "./ChartCallPins";
 import { ShareCallDialog } from "./ShareCallDialog";
@@ -240,7 +243,7 @@ export function ChartWorkspace({
   const { user } = useAuth();
   const [watch, setWatch] = useState<WatchItem[]>([]);
   const [dockOpen, setDockOpen] = useState(false);
-  const [dockTab, setDockTab] = useState<"watchlist" | "community">("watchlist");
+  const [dockTab, setDockTab] = useState<DockTab>("watchlist");
   const [showCommunity, setShowCommunity] = useState(false);
   const [focusedCall, setFocusedCall] = useState<string | null>(null);
   const [selectedCall, setSelectedCall] = useState<ChartCall | null>(null);
@@ -253,6 +256,9 @@ export function ChartWorkspace({
   const [capturing, setCapturing] = useState(false);
   const snapshotRef = useRef<HTMLDivElement>(null);
   const community = useChartCalls(user?.id, tokenA?.id, tokenB?.id, showCommunity);
+  /* Tyranno Trenches beta: tracked-wallet holders and coin news, for tokens only. */
+  const trackingOn = tyranoMode && !lpMode;
+  const { tracking, news, refresh: refreshTracking } = useTracking(trackingOn, user?.id, tokenA?.id, tokenB?.id);
   const visibleCalls = useMemo(() => {
     const calls = callsForChart(community.entries, tokenA?.id, tokenB?.id, user?.id, showCommunity);
     if (selectedCall && focusedCall === selectedCall.id && selectedCall.token_a === tokenA?.id && selectedCall.token_b === tokenB?.id && !calls.some(c => c.id === selectedCall.id)) calls.push(selectedCall);
@@ -1698,6 +1704,9 @@ export function ChartWorkspace({
             <div ref={mainRef} className="relative z-[2] min-h-0 flex-1" />
             <ChartSwapCard key={`${tokenA?.id ?? ""}:${tokenB?.id ?? ""}`} tokenA={lpMode ? null : tokenA} tokenB={lpMode ? null : tokenB} priceScaleWidth={() => chartRef.current?.priceScale("right").width() ?? 80} />
             {ready && status === "idle" ? <ChartCallPins chart={chartRef.current} series={seriesRef.current} candles={candles} calls={visibleCalls} bucket={TIMEFRAMES.find(t => t.k === tf)?.bucket ?? 86400} expandAll={expandCalls} focused={focusedCall} onFocus={setFocusedCall} /> : null}
+            {trackingOn && ready && status === "idle" ? <TyranoOverlays chart={chartRef.current} candles={candles} bucket={tfBucket}
+              a={tokenA ? { id: tokenA.id, symbol: tokenA.symbol } : null} b={tokenB ? { id: tokenB.id, symbol: tokenB.symbol } : null}
+              holders={tracking.data?.holders ?? {}} news={news.data ?? []} onManage={() => { setDockTab("tracking"); setDockOpen(true); }} /> : null}
             <canvas
               ref={canvasRef}
               className={`absolute left-0 top-0 z-10 touch-none ${
@@ -1749,8 +1758,10 @@ export function ChartWorkspace({
             items={watch}
             onPick={pickWatch}
             onRemove={async (id) => { await removeWatch({ data: { id } }).catch(() => {}); loadWatch(); }}
-            tab={dockTab}
+            tab={dockTab === "tracking" && !trackingOn ? "watchlist" : dockTab}
             onTabChange={setDockTab}
+            {...(trackingOn ? { tracking: <TrackingPanel data={tracking.data} loading={tracking.isLoading} error={tracking.isError} signedIn={!!user}
+              tokens={[tokenA, tokenB].flatMap((t) => (t ? [{ id: t.id, symbol: t.symbol }] : []))} onChanged={() => { void refreshTracking(); }} /> } : {})}
             community={<CommunityPanel a={tokenA?.id ?? ""} b={tokenB?.id ?? ""} userId={user?.id}
               calls={community.feedEntries} followed={community.followed} showCommunity={showCommunity} onShowCommunity={value => { setShowCommunity(value); setFocusedCall(null); setSelectedCall(null); }}
               current={status === "idle" ? last?.close : undefined} loading={community.feed.isLoading} error={community.feed.isError}

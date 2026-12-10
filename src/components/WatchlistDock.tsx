@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Star, X, Users } from "lucide-react";
+import { Star, X, Users, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { WatchItem } from "@/lib/watchlist.functions";
@@ -13,6 +13,8 @@ const tabClass = (active: boolean) =>
       : "text-muted-foreground hover:bg-card hover:text-foreground",
   );
 
+export type DockTab = "watchlist" | "community" | "tracking";
+
 export function WatchlistDock({
   open,
   onToggle,
@@ -24,6 +26,7 @@ export function WatchlistDock({
   tab,
   onTabChange,
   community,
+  tracking,
   actions,
 }: {
   open: boolean;
@@ -33,9 +36,11 @@ export function WatchlistDock({
   items: WatchItem[];
   onPick: (w: WatchItem) => void;
   onRemove: (id: string) => void;
-  tab: "watchlist" | "community";
-  onTabChange: (tab: "watchlist" | "community") => void;
+  tab: DockTab;
+  onTabChange: (tab: DockTab) => void;
   community: ReactNode;
+  /** Tracked wallets tab; shown only when provided (Tyranno Trenches, Tokens). */
+  tracking?: ReactNode;
   actions?: ReactNode;
 }) {
   const [q, setQ] = useState("");
@@ -50,10 +55,11 @@ export function WatchlistDock({
             <div className="flex min-w-0 gap-1" role="tablist" aria-label="Chart side panel">
               <Button role="tab" aria-selected={tab === "watchlist"} variant="ghost" size="sm" className={tabClass(tab === "watchlist")} onClick={() => onTabChange("watchlist")}><Star /> Watchlist</Button>
               <Button role="tab" aria-selected={tab === "community"} variant="ghost" size="sm" className={tabClass(tab === "community")} onClick={() => onTabChange("community")}><Users /> Community</Button>
+              {tracking ? <Button role="tab" aria-selected={tab === "tracking"} variant="ghost" size="sm" className={tabClass(tab === "tracking")} onClick={() => onTabChange("tracking")}><Wallet /> Tracking</Button> : null}
             </div>
             <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground" onClick={onToggle} aria-label="Close side panel"><X className="h-4 w-4" /></Button>
           </div>
-          {tab === "community" ? community : !member ? (
+          {tab === "tracking" && tracking ? tracking : tab === "community" ? community : !member ? (
             <div className="m-3 rounded-xl border border-border bg-card p-4 text-sm">
               <p className="font-semibold">Save your favourite rotation pairs</p>
               <p className="mt-1 text-muted-foreground">
@@ -109,6 +115,7 @@ export function WatchlistDock({
           {actions}
           <Button onClick={() => { onTabChange("watchlist"); onToggle(); }} title="Watchlist" aria-label="Open watchlist" variant="ghost" size="icon" className={tab === "watchlist" ? "text-primary" : "text-muted-foreground"}><Star /></Button>
           <Button onClick={() => { onTabChange("community"); onToggle(); }} title="Community" aria-label="Open community" variant="ghost" size="icon" className={tab === "community" ? "text-primary" : "text-muted-foreground"}><Users /></Button>
+          {tracking ? <Button onClick={() => { onTabChange("tracking"); onToggle(); }} title="Tracking" aria-label="Open tracked wallets" variant="ghost" size="icon" className={tab === "tracking" ? "text-primary" : "text-muted-foreground"}><Wallet /></Button> : null}
         </div>
       )}
     </div>

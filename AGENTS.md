@@ -9,6 +9,8 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
+- Share responsive brand artwork through BrandLogo so headers and chart captures stay consistent.
+
 - Keep swap UI in ChartSwapCard; DEX quotes use exact mints. EVM indicative estimates use asset USD prices via swap-market-estimate, never chart ratios or route ranking. Anchor its right edge to the measured price-scale width; adapt to the chart pane and float within viewport edges with a close control on short panes, because panels resize the chart.
 - Verify swaps on pair selection, not card opening; gate rendering with exact-pair results via swap-visibility so stale results cannot expose another pair's controls.
 - Swap routes are config-driven in `swap-routes.ts` per network family (auto-pick = most output, tiles sorted the same way, ties prefer the prepared Blink even without a detected wallet); EVM routes get their chain from `swap-evm.ts`, which picks the first chain where both exact CoinGecko listings have a contract; actual quotes remain on site. Blink gestures open the exact-pair/amount Action through `blinkUrl` externally on desktop/mobile; `solana-wallet.ts` provides passive name/icon hints only and exposes no connection/signing methods, because TrenchView must never request wallet access. DEX routes open exact mints; resolve mints by exact CoinGecko ID, never ticker.

@@ -44,3 +44,6 @@
 
 - [x] Restore external Blink handoff without TrenchView wallet connection; Standard handoff verified with exact pair/amount at four screen sizes, passive detection tested with zero connection/sign calls; no standalone Phantom swap claim. Real-wallet completion and native mobile launch remain unverified.
 - [x] Compact swap card while retaining Drag-n-Swap branding and gesture; no internal scroll or viewport overflow verified at 1481x837, 1280x720, 393x760 and 320x620. Short panes float the card with a close control.
+
+# Final brand logos
+- [x] Replace brand images across home, docs, chart header and watermark; update favicon and check desktop/mobile at 1158px, 393px and 320px with no overflow or browser errors.

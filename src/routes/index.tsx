@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { HomeRotator } from "@/components/HomeRotator";
 import videoAsset from "@/assets/tokens-bg-video-web.webm.asset.json";
-import homeLogoAsset from "@/assets/tv-logo-light.png.asset.json";
+import { BrandLogo } from "@/components/BrandLogo";
 import { getTopGainerPair, type TrendingPair } from "@/lib/market.functions";
 
 export const Route = createFileRoute("/")({
@@ -52,7 +52,7 @@ function Landing() {
 
       <header className="tv-header">
         <a href="/" aria-label="TrenchView home">
-          <img src={homeLogoAsset.url} alt="TrenchView" width={236} height={38} className="h-[34px] w-auto max-w-[60vw] object-contain object-left" />
+          <BrandLogo imageClassName="h-[34px] w-auto max-w-[60vw] object-contain object-left" />
         </a>
         <nav className="tv-nav" aria-label="Main">
           <a href="/docs">DOCS</a>

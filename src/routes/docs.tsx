@@ -1,8 +1,7 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Menu, Moon, Search, Sun, X } from "lucide-react";
-import darkLogo from "@/assets/tv-logo-dark.png.asset.json";
-import lightLogo from "@/assets/tv-logo-light.png.asset.json";
+import { BrandLogo } from "@/components/BrandLogo";
 import { DOCS } from "@/lib/docs-content";
 
 export const Route = createFileRoute("/docs")({ staticData: { sitemap: false }, component: DocsLayout });
@@ -53,7 +52,7 @@ function DocsLayout() {
         <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-4 px-4 sm:px-6">
           <button className="lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}><Menu className="h-5 w-5" /></button>
           <a href="/" className="flex shrink-0 items-center gap-2" aria-label="TrenchView home">
-            <img src={dark ? darkLogo.url : lightLogo.url} alt="TrenchView" className="h-7 w-auto" />
+            <BrandLogo />
             <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">Docs</span>
           </a>
           <div className="relative ml-auto hidden max-w-xs flex-1 sm:block">

@@ -61,12 +61,7 @@ import { HISTORY_RANGES, rangeAllowed, resolveRange } from "@/lib/history-range"
 import { getMarketTokens, getRatioCandles } from "@/lib/market.functions";
 import { applyFeedRelink, checkFeedRelink } from "@/lib/feed-relink.functions";
 import type { FeedRelink } from "@/lib/feed-relink";
-import darkLogoAsset from "@/assets/tv-logo-dark.png.asset.json";
-import lightLogoAsset from "@/assets/tv-logo-light.png.asset.json";
-import darkIconAsset from "@/assets/tv-icon-dark.png.asset.json";
-import lightIconAsset from "@/assets/tv-icon-light.png.asset.json";
-import darkWatermarkAsset from "@/assets/tv-logo-dark.png.asset.json";
-import lightWatermarkAsset from "@/assets/tv-logo-light.png.asset.json";
+import { BrandLogo } from "./BrandLogo";
 
 import { isSignalKey, runBacktest } from "@/lib/backtest";
 import { tradeLevels } from "@/lib/trade-levels";
@@ -1548,16 +1543,7 @@ export function ChartWorkspace({
     <div className="flex h-dvh flex-col gap-3 overflow-clip p-3 max-sm:gap-2 sm:p-4">
       <header className="flex flex-wrap items-center justify-between gap-2 px-1 sm:gap-3 sm:px-2">
         <a href="/" className="shrink-0" aria-label="TrenchView home">
-          <img
-            src={dark ? darkIconAsset.url : lightIconAsset.url}
-            alt="TrenchView"
-            className="h-7 w-auto object-contain sm:hidden"
-          />
-          <img
-            src={dark ? darkLogoAsset.url : lightLogoAsset.url}
-            alt="TrenchView"
-            className="h-7 w-auto max-w-[200px] object-contain max-sm:hidden"
-          />
+          <BrandLogo imageClassName="h-7 w-auto max-w-[217px] object-contain" />
         </a>
         <p className="order-last basis-full text-sm font-semibold max-sm:hidden md:hidden">
           {headline}
@@ -1703,10 +1689,10 @@ export function ChartWorkspace({
 
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col" onPointerDownCapture={onAreaPointerDown} onPointerMove={onAreaHover} onDoubleClick={onAreaDoubleClick} onMouseDownCapture={(e) => { if (blockMouseRef.current) e.stopPropagation(); }} onTouchStartCapture={(e) => { if (blockMouseRef.current) e.stopPropagation(); }}>
             <div className="pointer-events-none absolute inset-0 z-[1] flex min-h-0 items-center justify-center overflow-hidden" aria-hidden="true">
-              <img
-                src={dark ? darkWatermarkAsset.url : lightWatermarkAsset.url}
+              <BrandLogo
                 alt=""
-                className="h-auto w-[min(62%,620px)] max-w-[calc(100%-48px)] object-contain opacity-33 grayscale"
+                className="w-[min(62%,620px)] max-w-[calc(100%-48px)] opacity-33 grayscale"
+                imageClassName="h-auto w-full object-contain"
               />
             </div>
             <div ref={mainRef} className="relative z-[2] min-h-0 flex-1" />

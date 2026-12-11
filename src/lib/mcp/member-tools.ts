@@ -8,6 +8,10 @@ import getMembership from "./tools/get-membership";
 import listAlerts from "./tools/list-alerts";
 import createAlert from "./tools/create-alert";
 import deleteAlert from "./tools/delete-alert";
+import getRecentSignals from "./tools/get-recent-signals";
+import getAlertWebhook from "./tools/get-alert-webhook";
+import setAlertWebhook from "./tools/set-alert-webhook";
+import removeAlertWebhook from "./tools/remove-alert-webhook";
 
 export const memberTools = [
   listTopGainers,
@@ -18,4 +22,8 @@ export const memberTools = [
   listAlerts,
   createAlert,
   deleteAlert,
+  getRecentSignals,
+  getAlertWebhook,
+  setAlertWebhook,
+  removeAlertWebhook,
 ] as const;

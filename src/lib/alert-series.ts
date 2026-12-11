@@ -9,6 +9,13 @@ export function alertDays(timeframe: string): string {
 }
 
 /**
+ * Fewest ratio candles an alert needs before it is checked. A move alert only
+ * compares two prices; indicator alerts need a short warm-up, kept low enough
+ * that weekly and monthly alerts run on the history available.
+ */
+export const minAlertCandles = (kind: string): number => (kind === "ratio_move" ? 2 : 20);
+
+/**
  * The price histories a batch of alerts needs, each listed once however many
  * alerts share it, shortest window first so fast-moving alerts refresh first.
  */

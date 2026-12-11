@@ -87,6 +87,70 @@ export type Database = {
           },
         ]
       }
+      alert_signals: {
+        Row: {
+          alert_id: string | null
+          created_at: string
+          id: string
+          payload: NonNullable<Json>
+          signal: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          alert_id?: string | null
+          created_at?: string
+          id?: string
+          payload: NonNullable<Json>
+          signal: string
+          user_id: string
+        }
+        Update: {
+          alert_id?: string | null
+          created_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          signal?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alert_signals_alert_id_fkey"
+            columns: ["alert_id"]
+            isOneToOne: false
+            referencedRelation: "alerts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      alert_webhooks: {
+        Row: {
+          created_at: string
+          has_secret: boolean | null
+          secret: string | null
+          updated_at: string
+          url: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          has_secret?: never
+          secret?: string | null
+          updated_at?: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          has_secret?: never
+          secret?: string | null
+          updated_at?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       alerts: {
         Row: {
           config: NonNullable<Json>
@@ -99,6 +163,7 @@ export type Database = {
           notify_email: boolean
           notify_email_address: string | null
           notify_telegram: boolean
+          notify_webhook: boolean
           symbol_a: string
           symbol_b: string
           timeframe: string
@@ -118,6 +183,7 @@ export type Database = {
           notify_email?: boolean
           notify_email_address?: string | null
           notify_telegram?: boolean
+          notify_webhook?: boolean
           symbol_a?: string
           symbol_b?: string
           timeframe?: string
@@ -136,6 +202,7 @@ export type Database = {
           notify_email?: boolean
           notify_email_address?: string | null
           notify_telegram?: boolean
+          notify_webhook?: boolean
           symbol_a?: string
           symbol_b?: string
           timeframe?: string
@@ -553,9 +620,34 @@ export type Database = {
         }
         Returns: string
       }
+      agent_key_create_alert_v2: {
+        Args: {
+          _config: Json
+          _key: string
+          _kind: string
+          _notify_email: boolean
+          _notify_telegram: boolean
+          _notify_webhook: boolean
+          _symbol_a: string
+          _symbol_b: string
+          _timeframe: string
+          _token_a: string
+          _token_b: string
+        }
+        Returns: string
+      }
       agent_key_delete_alert: {
         Args: { _id: string; _key: string }
         Returns: boolean
+      }
+      agent_key_delete_webhook: { Args: { _key: string }; Returns: boolean }
+      agent_key_get_webhook: {
+        Args: { _key: string }
+        Returns: {
+          has_secret: boolean
+          updated_at: string
+          url: string
+        }[]
       }
       agent_key_list_alerts: {
         Args: { _key: string }
@@ -570,6 +662,7 @@ export type Database = {
           notify_email: boolean
           notify_email_address: string | null
           notify_telegram: boolean
+          notify_webhook: boolean
           symbol_a: string
           symbol_b: string
           timeframe: string
@@ -584,7 +677,33 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      agent_key_list_signals: {
+        Args: { _key: string; _limit: number; _since: string }
+        Returns: {
+          alert_id: string | null
+          created_at: string
+          id: string
+          payload: NonNullable<Json>
+          signal: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "alert_signals"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       agent_key_owner: { Args: { _key: string }; Returns: string }
+      agent_key_set_webhook: {
+        Args: {
+          _keep_secret: boolean
+          _key: string
+          _secret: string
+          _url: string
+        }
+        Returns: boolean
+      }
       agent_key_whoami: {
         Args: { _key: string }
         Returns: {

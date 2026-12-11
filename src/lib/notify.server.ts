@@ -43,6 +43,33 @@ export async function sendTelegram(chatId: string, text: string): Promise<SendRe
   }
 }
 
+/** Posts a signal document to the member's webhook, signed when they saved a secret. */
+export async function sendWebhook(
+  rawUrl: string,
+  secret: string | null,
+  payload: { id: string; timestamp: string },
+): Promise<SendResult> {
+  const { checkWebhookUrl, webhookHeaders } = await import("./alert-webhook");
+  const checked = checkWebhookUrl(rawUrl);
+  if (!checked.ok) return { ok: false, detail: checked.error };
+  const body = JSON.stringify(payload);
+  try {
+    const res = await fetch(checked.url, {
+      method: "POST",
+      headers: await webhookHeaders(payload, body, secret),
+      body,
+      // Never follow a redirect: the saved address is the only one that was checked.
+      redirect: "manual",
+      signal: AbortSignal.timeout(6000),
+    });
+    if (res.status >= 200 && res.status < 300) return { ok: true, detail: null };
+    return { ok: false, detail: `Your webhook answered with status ${res.status}.` };
+  } catch (e) {
+    const timedOut = e instanceof Error && e.name === "TimeoutError";
+    return { ok: false, detail: timedOut ? "Your webhook did not answer within 6 seconds." : "Your webhook could not be reached." };
+  }
+}
+
 /** Resolves the Telegram chat for a user, honouring the mute switch. */
 export async function telegramTarget(
   db: any,
@@ -68,6 +95,9 @@ export async function deliver(
     subject?: string;
     /** Overrides the account email when the alert names its own address. */
     emailTo?: string | null;
+    webhook?: boolean;
+    /** The signal document posted to the webhook. */
+    payload?: { id: string; timestamp: string };
   },
 ): Promise<Array<{ channel: string; ok: boolean; detail: string | null }>> {
   const out: Array<{ channel: string; ok: boolean; detail: string | null }> = [];
@@ -92,6 +122,16 @@ export async function deliver(
         ? await sendTelegram(chatId, opts.message)
         : { ok: false, detail: "Telegram is not linked yet." };
     out.push({ channel: "telegram", ...res });
+  }
+
+  if (opts.webhook) {
+    const { data } = await db.from("alert_webhooks").select("url,secret").eq("user_id", opts.userId).maybeSingle();
+    const res: SendResult = !data?.url
+      ? { ok: false, detail: "No webhook address is saved yet." }
+      : opts.payload
+        ? await sendWebhook(data.url, data.secret ?? null, opts.payload)
+        : { ok: false, detail: "Nothing to send." };
+    out.push({ channel: "webhook", ...res });
   }
 
   if (out.length) {

@@ -352,13 +352,17 @@ export const DOCS: DocPage[] = [
   },
   {
     slug: "alerts", section: "Alerts", title: "Signal alerts",
-    description: "Get email or Telegram alerts when a signal fires on a pair.",
-    headings: [{ id: "create", text: "Creating an alert" }, { id: "delivery", text: "Delivery" }, { id: "telegram", text: "Telegram bot" }],
+    description: "Get email, Telegram or webhook alerts when a signal fires on a pair.",
+    headings: [{ id: "create", text: "Creating an alert" }, { id: "delivery", text: "Delivery" }, { id: "webhook", text: "Webhook for agents and bots" }, { id: "telegram", text: "Telegram bot" }],
     body: <>
       <H id="create">Creating an alert</H>
       <P>Members can open <B>Alerts</B> from the account menu, pick a pair, a timeframe and up to five indicators (e.g. EMA, RSI, Supertrend), and choose email or Telegram. With several indicators, the alert fires only when all of them agree. Pick a <B>Trailing stop</B> level (Tight, Basic or Risky) to also be told when the stop is hit. Use <B>Send test</B> to make sure delivery works.</P>
       <H id="delivery">Delivery</H>
-      <UL items={["Signals are checked every five minutes.", "You get one message when a signal starts and one when it ends — no repeats.", "With a trailing stop level chosen, you get an exit message when the stop is hit, and the next buy message only after the signal resets.", "Email goes to your account email, or a different address if you enter one.", "Alerts pause automatically if your membership ends."]} />
+      <UL items={["Signals are checked every five minutes on every timeframe, from 5 minutes to 1 month.", "You get one message when a signal starts and one when it ends — no repeats.", "With a trailing stop level chosen, you get an exit message when the stop is hit, and the next buy message only after the signal resets.", "Email goes to your account email, or a different address if you enter one.", "Alerts pause automatically if your membership ends."]} />
+      <H id="webhook">Webhook for agents and bots</H>
+      <P>A webhook lets TrenchView wake your AI agent or trading bot the moment an alert fires, instead of the agent checking over and over. On the <B>Alerts</B> page, paste the address your agent gave you under <B>Webhook</B>, add its signing secret if it has one, press <B>Send test</B>, then tick <B>Webhook</B> on the alerts you want delivered there.</P>
+      <P>Each delivery is a JSON document sent by POST. The main fields are <C>event_type</C> (always <C>alert</C>), <C>pair</C>, <C>timeframe</C>, <C>signal</C> (<C>buy</C>, <C>exit</C>, <C>stop_hit</C>, <C>move_up</C>, <C>move_down</C> or <C>move_settled</C>), <C>direction</C>, <C>indicator</C>, <C>ratio</C>, <C>usd_a</C> and <C>usd_b</C>, <C>trailing_stop</C> with its price in <C>trailing_stop_ratio</C>, each indicator's state in <C>indicators</C>, the strategy's figures in <C>backtest</C>, and a <C>chart_url</C>. Test deliveries carry <C>test: true</C>.</P>
+      <P>With a signing secret, the body is signed with HMAC-SHA256. The signature is sent as <C>sha256=…</C> in <C>X-Hub-Signature-256</C>, <C>X-Signature-256</C> and <C>X-TrenchView-Signature</C>, and as plain hex in <C>X-Webhook-Signature</C>. The address must be a public <C>https://</C> address and answer within six seconds.</P>
       <H id="telegram">Telegram bot</H>
       <P>Link Telegram from the Alerts page, then use these commands with the bot:</P>
       <Table head={["Command", "What it does"]} rows={[
@@ -396,6 +400,9 @@ export const DOCS: DocPage[] = [
         [<C>backtest_strategy</C>, "Backtest an indicator strategy on a pair and rank indicator combinations"],
         [<C>get_membership</C>, "Your membership status"], [<C>list_alerts</C>, "Your alerts"],
         [<C>create_alert</C>, "Create a signal alert"], [<C>delete_alert</C>, "Remove an alert"],
+        [<C>get_recent_signals</C>, "The signals your alerts have fired, with prices, trailing stop and backtest figures"],
+        [<C>set_alert_webhook</C>, "Save the address your alerts post to, and send a test"],
+        [<C>get_alert_webhook</C>, "Show the saved webhook address"], [<C>remove_alert_webhook</C>, "Remove the webhook address"],
       ]} />
       <P><B>Finding tokens:</B> your agent can name a token by its ticker, its name or its CoinGecko id. Smaller tokens and tokenized stocks that aren't in the main list, such as Robinhood's PYPL, are found by their exact ticker. When several listings share a ticker, the agent is told which one was used and how to pick another.</P>
     </>,

@@ -7,8 +7,10 @@ import { buildRatio, TIMEFRAMES, type Timeframe } from "@/lib/market";
 import { historyKeys, sourceFromKey, SOURCE_NAMES, type MarketSource } from "@/lib/market-sources";
 import type { DbClient } from "@/lib/market-feed.server";
 
-export const TIMEFRAME_KEYS = ["5m", "15m", "1h", "4h", "12h", "1d", "1w", "1M"] as const;
-export type TimeframeKey = (typeof TIMEFRAME_KEYS)[number];
+// Read from the chart's own timeframe list, so a timeframe added to the chart
+// is accepted by every agent tool without a second list to update.
+export const TIMEFRAME_KEYS = TIMEFRAMES.map((t) => t.k) as [string, ...string[]];
+export type TimeframeKey = string;
 
 export const timeframeInput = (fallback: TimeframeKey) => z.enum(TIMEFRAME_KEYS).default(fallback);
 

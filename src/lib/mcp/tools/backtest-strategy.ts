@@ -1,7 +1,9 @@
 import { ToolError } from "@lovable.dev/mcp-js";
 import { defineAppTool } from "../app-context";
 import { z } from "zod";
-import { STOP_KEYS, stopAtr } from "../../stop-levels";
+import { stopAtr } from "../../stop-levels";
+import { SIGNAL_KEYS } from "../../backtest";
+import { SIGNAL_GUIDE, signalsInput, trailingStopInput } from "../strategy-input";
 import { supabaseAnon } from "../supabase";
 import { requireMember } from "../member-access";
 import { findToken, listingNotes } from "../tokens";
@@ -21,14 +23,9 @@ export default defineAppTool({
     token_b: z.string().min(1).describe("Ticker, name or id of the token it is priced in, e.g. BTC."),
     timeframe: timeframeInput("1d")
       .describe("Candle timeframe. Each timeframe covers the same history window as the chart."),
-    signals: z
-      .array(z.enum(["ema", "sma", "bb", "supertrend", "usd-anchor", "vwap", "rsi", "macd", "adx"]))
-      .min(1)
-      .max(9)
-      .describe("Indicators to combine; the strategy is long only while all of them agree."),
-    trailing_stop: z
-      .union([z.boolean(), z.enum(STOP_KEYS)])
-      .default(false)
+    signals: signalsInput(SIGNAL_KEYS.length)
+      .describe(`Indicators to combine; the strategy is long only while all of them agree. Each is long when: ${SIGNAL_GUIDE}.`),
+    trailing_stop: trailingStopInput()
       .describe("Exit on a trailing stop that only ratchets up, then wait for the indicators to reset: tight (1x ATR below the close), basic (2x ATR) or risky (4x ATR). true means tight; false or off means none."),
     rank_combinations: z
       .boolean()

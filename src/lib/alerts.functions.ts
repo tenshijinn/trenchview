@@ -3,6 +3,9 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { cleanSignals, MAX_ALERT_SIGNALS } from "./alert-signal";
 import { stopConfig } from "./stop-levels";
+import { checkWebhookUrl } from "./alert-webhook";
+
+export type WebhookInfo = { url: string; hasSecret: boolean } | null;
 
 export type AlertRow = {
   id: string;
@@ -16,6 +19,7 @@ export type AlertRow = {
   notify_email: boolean;
   notify_telegram: boolean;
   notify_email_address: string | null;
+  notify_webhook: boolean;
   enabled: boolean;
   last_state: string | null;
   last_fired_at: string | null;
@@ -82,6 +86,7 @@ const createSchema = z.object({
   notifyEmail: z.boolean(),
   notifyTelegram: z.boolean(),
   notifyEmailAddress: z.string().trim().email().max(200).nullable().default(null),
+  notifyWebhook: z.boolean().default(false),
 });
 
 export const createAlert = createServerFn({ method: "POST" })
@@ -91,6 +96,14 @@ export const createAlert = createServerFn({ method: "POST" })
     const { isMember } = await import("./auth.server");
     if (!(await isMember(context.userId))) {
       return { ok: false, error: "Alerts are a member feature." };
+    }
+    if (data.notifyWebhook) {
+      const { data: hook } = await (context.supabase as any)
+        .from("alert_webhooks")
+        .select("user_id")
+        .eq("user_id", context.userId)
+        .maybeSingle();
+      if (!hook) return { ok: false, error: "Save your webhook address on the Alerts page first." };
     }
     const signals = cleanSignals(data.signals);
     if (data.kind === "signals" && !signals.length) {
@@ -111,6 +124,7 @@ export const createAlert = createServerFn({ method: "POST" })
       notify_email: data.notifyEmail,
       notify_telegram: data.notifyTelegram,
       notify_email_address: data.notifyEmail ? data.notifyEmailAddress : null,
+      notify_webhook: data.notifyWebhook,
     });
     if (error) {
       if ((error as any).code === "23505") {
@@ -137,6 +151,7 @@ export const sendTestAlert = createServerFn({ method: "POST" })
       .object({
         email: z.boolean(),
         telegram: z.boolean(),
+        webhook: z.boolean().default(false),
         emailTo: z.string().trim().email().max(200).nullable().default(null),
       })
       .parse(d),
@@ -146,11 +161,12 @@ export const sendTestAlert = createServerFn({ method: "POST" })
       data,
       context,
     }): Promise<{ ok: boolean; results: Array<{ channel: string; ok: boolean; detail: string | null }> }> => {
-      if (!data.email && !data.telegram) return { ok: false, results: [] };
+      if (!data.email && !data.telegram && !data.webhook) return { ok: false, results: [] };
       const { isMember } = await import("./auth.server");
       if (!(await isMember(context.userId))) return { ok: false, results: [] };
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { deliver } = await import("./notify.server");
+      const { testPayload } = await import("./alert-webhook");
       const results = await deliver(supabaseAdmin as any, {
         userId: context.userId,
         alertId: null,
@@ -159,11 +175,68 @@ export const sendTestAlert = createServerFn({ method: "POST" })
         email: data.email,
         telegram: data.telegram,
         emailTo: data.email ? data.emailTo : null,
+        webhook: data.webhook,
+        payload: testPayload(crypto.randomUUID(), new Date().toISOString(), "https://trenchview.app/app"),
         subject: "TrenchView test notification",
       });
       return { ok: results.every((r) => r.ok), results };
     },
   );
+
+/** The signed-in member's webhook address; the signing secret is never sent back. */
+export const getWebhook = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<WebhookInfo> => {
+    const { data } = await (context.supabase as any)
+      .from("alert_webhooks")
+      .select("url,has_secret")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    return data ? { url: data.url as string, hasSecret: Boolean(data.has_secret) } : null;
+  });
+
+/** Saves the webhook address. A blank secret keeps the one already saved; `clearSecret` removes it. */
+export const saveWebhook = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        url: z.string().trim().min(1).max(500),
+        secret: z.string().trim().min(8).max(200).nullable().default(null),
+        clearSecret: z.boolean().default(false),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }): Promise<{ ok: boolean; error?: string }> => {
+    const { isMember } = await import("./auth.server");
+    if (!(await isMember(context.userId))) return { ok: false, error: "Alerts are a member feature." };
+    const checked = checkWebhookUrl(data.url);
+    if (!checked.ok) return { ok: false, error: checked.error };
+    const db = context.supabase as any;
+    const { data: existing } = await db
+      .from("alert_webhooks")
+      .select("user_id")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    const secretChange = data.secret ? { secret: data.secret } : data.clearSecret ? { secret: null } : {};
+    const { error } = existing
+      ? await db
+          .from("alert_webhooks")
+          .update({ url: checked.url, updated_at: new Date().toISOString(), ...secretChange })
+          .eq("user_id", context.userId)
+      : await db.from("alert_webhooks").insert({ user_id: context.userId, url: checked.url, secret: data.secret });
+    return error ? { ok: false, error: "Could not save that webhook address." } : { ok: true };
+  });
+
+/** Removes the webhook address and stops webhook delivery on the member's alerts. */
+export const removeWebhook = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ ok: boolean }> => {
+    const db = context.supabase as any;
+    await db.from("alert_webhooks").delete().eq("user_id", context.userId);
+    await db.from("alerts").update({ notify_webhook: false }).eq("user_id", context.userId).eq("notify_webhook", true);
+    return { ok: true };
+  });
 
 /** Returns (creating if needed) the short code the user sends to the Telegram bot. */
 export const getTelegramLink = createServerFn({ method: "GET" })

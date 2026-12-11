@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS alert_signals_alert_idx ON public.alert_signals (alert_id);

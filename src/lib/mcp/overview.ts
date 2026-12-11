@@ -62,11 +62,29 @@ export const MCP_OVERVIEW = {
     {
       name: "create_alert",
       summary:
-        "Create a signal alert on a token pair combining up to 5 indicators (e.g. EMA, RSI, Supertrend), optionally with a tight, basic or risky trailing stop (1x, 2x or 4x ATR), delivered by email or Telegram.",
+        "Create a signal alert on a token pair and any timeframe combining up to 5 indicators (e.g. EMA, RSI, Supertrend), optionally with a tight, basic or risky trailing stop (1x, 2x or 4x ATR), or a set percentage move, delivered by email, Telegram or webhook.",
     },
     {
       name: "delete_alert",
       summary: "Delete one of the signed-in account's signal alerts by id.",
+    },
+    {
+      name: "get_recent_signals",
+      summary:
+        "The signals the account's alerts have fired, with pair, timeframe, ratio and USD prices, trailing stop, indicator states and backtest figures; pass `since` to get only new ones.",
+    },
+    {
+      name: "set_alert_webhook",
+      summary:
+        "Save the https address alerts post to when they fire (JSON, HMAC-SHA256 signed when a secret is given) and send a test delivery.",
+    },
+    {
+      name: "get_alert_webhook",
+      summary: "Show the saved webhook address and whether deliveries are signed.",
+    },
+    {
+      name: "remove_alert_webhook",
+      summary: "Delete the saved webhook address.",
     },
   ],
   examples: {

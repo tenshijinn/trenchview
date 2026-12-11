@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { createAlert } from "@/lib/alerts.functions";
+import { createAlert, getWebhook } from "@/lib/alerts.functions";
 import { cleanSignals, MAX_ALERT_SIGNALS, SIGNAL_LABELS } from "@/lib/alert-signal";
 import { SIGNAL_KEYS, SIGNAL_RULES } from "@/lib/backtest";
 import { TIMEFRAMES, type Token } from "@/lib/market";
@@ -40,6 +40,9 @@ export function AddAlertDialog({
   trailingStop: StopAtr;
 }) {
   const save = useServerFn(createAlert);
+  const loadWebhook = useServerFn(getWebhook);
+  const [byWebhook, setByWebhook] = useState(false);
+  const [hasWebhook, setHasWebhook] = useState(false);
   const [a, setA] = useState("");
   const [b, setB] = useState("");
   const [timeframe, setTimeframe] = useState("1d");
@@ -73,19 +76,32 @@ export function AddAlertDialog({
     setSignals(cleanSignals(active));
     setTrailingStop(chartTrailingStop);
     setError(null);
+    let wantsWebhook = false;
     try {
       const saved = JSON.parse(window.localStorage.getItem(CHANNELS_KEY) ?? "null") as {
         email?: unknown;
         telegram?: unknown;
         emailTo?: unknown;
+        webhook?: unknown;
       } | null;
       if (saved) {
         setByEmail(saved.email !== false);
         setByTelegram(saved.telegram === true);
         setEmailTo(typeof saved.emailTo === "string" ? saved.emailTo : "");
       }
+      wantsWebhook = saved?.webhook === true;
     } catch {
       // Browser storage can be blocked; the defaults still work.
+    }
+    // The webhook box is offered only once an address is saved on the Alerts page.
+    setByWebhook(false);
+    if (member) {
+      void loadWebhook()
+        .then((hook) => {
+          setHasWebhook(Boolean(hook));
+          setByWebhook(Boolean(hook) && wantsWebhook);
+        })
+        .catch(() => setHasWebhook(false));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -96,7 +112,7 @@ export function AddAlertDialog({
     const tb = options.find((t) => t.id === b);
     if (!ta || !tb || ta.id === tb.id) return setError("Pick two different tokens.");
     if (kind === "signals" && signals.length === 0) return setError("Pick at least one indicator.");
-    if (!byEmail && !byTelegram) return setError("Tick email or Telegram so we can reach you.");
+    if (!byEmail && !byTelegram && !byWebhook) return setError("Tick email, Telegram or webhook so we can reach you.");
     setSaving(true);
     const res = await save({
       data: {
@@ -112,6 +128,7 @@ export function AddAlertDialog({
         notifyEmail: byEmail,
         notifyTelegram: byTelegram,
         notifyEmailAddress: byEmail && emailTo.trim() ? emailTo.trim() : null,
+        notifyWebhook: byWebhook,
       },
     }).catch(() => ({ ok: false, error: "Could not save that alert." }) as { ok: boolean; error?: string });
     setSaving(false);
@@ -119,7 +136,7 @@ export function AddAlertDialog({
     try {
       window.localStorage.setItem(
         CHANNELS_KEY,
-        JSON.stringify({ email: byEmail, telegram: byTelegram, emailTo: emailTo.trim() }),
+        JSON.stringify({ email: byEmail, telegram: byTelegram, emailTo: emailTo.trim(), webhook: byWebhook }),
       );
     } catch {
       // Not remembering the channels is harmless.
@@ -239,6 +256,12 @@ export function AddAlertDialog({
                 <input type="checkbox" checked={byTelegram} onChange={(e) => setByTelegram(e.target.checked)} />
                 Telegram
               </label>
+              {hasWebhook && (
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={byWebhook} onChange={(e) => setByWebhook(e.target.checked)} />
+                  Webhook
+                </label>
+              )}
               {byEmail && (
                 <input
                   type="email"
@@ -254,7 +277,7 @@ export function AddAlertDialog({
 
             <div className="mt-5 flex flex-wrap items-center gap-3 text-sm">
               <Link to="/alerts" className="text-muted-foreground hover:text-foreground">
-                Manage alerts & Telegram
+                Manage alerts, Telegram & webhook
               </Link>
               <button
                 onClick={() => void submit()}

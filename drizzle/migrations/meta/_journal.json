@@ -92,6 +92,20 @@
       "when": 1796922148344,
       "tag": "0012_tracked_wallets_policy_performance",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796946938966,
+      "tag": "0013_alert_webhooks_and_signals",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796947171628,
+      "tag": "0014_alert_signals_alert_idx",
+      "breakpoints": true
     }
   ]
 }

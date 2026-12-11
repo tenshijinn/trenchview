@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { stopLabel } from "@/lib/stop-levels";
 import { alertLabel, alertSignalKeys, alertState, alertTrailingStop, alertTransition } from "@/lib/alert-signal";
 import { buildRatio, TIMEFRAMES, TF_WORDS } from "@/lib/market";
-import { alertDays, mapLimit, uniqueSeriesKeys } from "@/lib/alert-series";
+import { alertDays, mapLimit, minAlertCandles, uniqueSeriesKeys } from "@/lib/alert-series";
+import { signalPayload, type SignalKind } from "@/lib/alert-webhook";
 
 type AlertRecord = {
   id: string;
@@ -17,6 +18,7 @@ type AlertRecord = {
   notify_email: boolean;
   notify_telegram: boolean;
   notify_email_address: string | null;
+  notify_webhook: boolean;
   last_state: string | null;
 };
 
@@ -74,14 +76,18 @@ async function run(): Promise<{ checked: number; fired: number }> {
     const days = alertDays(alert.timeframe);
     const a = seriesCache.get(`${alert.token_a}:${days}`) ?? EMPTY;
     const b = seriesCache.get(`${alert.token_b}:${days}`) ?? EMPTY;
-    if (a.prices.length < 60 || b.prices.length < 60) continue;
+    const needed = minAlertCandles(alert.kind);
+    if (a.prices.length < needed || b.prices.length < needed) continue;
     const candles = buildRatio(a, b, tf.bucket);
-    if (candles.length < 60) continue;
+    if (candles.length < needed) continue;
 
     const pair = `$${alert.symbol_a.toUpperCase()} / $${alert.symbol_b.toUpperCase()}`;
     const window = TF_WORDS[alert.timeframe] ?? alert.timeframe;
     let state: string;
     let message: string;
+    let signal: SignalKind;
+    let keys: string[] = [];
+    let stopRatio: number | null = null;
 
     if (alert.kind === "ratio_move") {
       const pct = Number(alert.config?.["pct"] ?? 10);
@@ -97,12 +103,13 @@ async function run(): Promise<{ checked: number; fired: number }> {
         await db.from("alerts").update({ last_state: state }).eq("id", alert.id);
         continue;
       }
+      signal = state === "up" ? "move_up" : state === "down" ? "move_down" : "move_settled";
       message =
         state === "flat"
           ? `${pair}: the move has settled back inside your threshold (${window} view).`
           : `${pair}: moved ${state} beyond your threshold on the ${window} view.`;
     } else {
-      const keys = alertSignalKeys(alert.kind, alert.config);
+      keys = alertSignalKeys(alert.kind, alert.config);
       if (!keys.length) continue;
       const trailing = alertTrailingStop(alert.config);
       const now = alertState(candles, keys, trailing);
@@ -116,6 +123,8 @@ async function run(): Promise<{ checked: number; fired: number }> {
       }
       const name = alertLabel(alert.kind, { ...alert.config, trailingStop: false });
       const stop = now.stop != null ? price(now.stop) : null;
+      stopRatio = now.stop;
+      signal = next.notify === "buy" ? "buy" : next.notify === "stopped" ? "stop_hit" : "exit";
       if (next.notify === "buy") {
         message =
           keys.length > 1
@@ -128,7 +137,29 @@ async function run(): Promise<{ checked: number; fired: number }> {
         message = `${pair}: ${name} signal has ended on the ${window} view.`;
       }
     }
-    message += `\n\nOpen the chart: ${SITE}/app?a=${alert.token_a}&b=${alert.token_b}`;
+    const chartUrl = `${SITE}/app?a=${alert.token_a}&b=${alert.token_b}`;
+    // The same document is kept as signal history and posted to the webhook.
+    const payload = signalPayload({
+      id: crypto.randomUUID(),
+      alert,
+      signal,
+      previousState: alert.last_state,
+      state,
+      keys,
+      trailingStop: alert.config?.["trailingStop"],
+      stopRatio,
+      pct: alert.kind === "ratio_move" ? Number(alert.config?.["pct"] ?? 10) : null,
+      candles,
+      message,
+      chartUrl,
+      firedAt: new Date().toISOString(),
+    });
+    message += `\n\nOpen the chart: ${chartUrl}`;
+
+    const { error: historyError } = await db
+      .from("alert_signals")
+      .insert({ id: payload.id, alert_id: alert.id, user_id: alert.user_id, signal, payload });
+    if (historyError) console.error("alert signal history failed", alert.id, historyError.message);
 
     await deliver(db, {
       userId: alert.user_id,
@@ -137,6 +168,8 @@ async function run(): Promise<{ checked: number; fired: number }> {
       email: alert.notify_email,
       telegram: alert.notify_telegram,
       emailTo: alert.notify_email_address,
+      webhook: alert.notify_webhook,
+      payload,
       subject: `TrenchView — ${pair}`,
     });
 

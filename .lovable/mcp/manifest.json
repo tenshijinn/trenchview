@@ -195,7 +195,7 @@
                   "adx"
                 ]
               },
-              "description": "Indicators to combine; the strategy is long only while all of them agree."
+              "description": "Indicators to combine; the strategy is long only while all of them agree. Each is long when: ema (EMA 21 above EMA 55); sma (Price above SMA 200); bb (Reclaimed lower band, out above upper band); supertrend (Supertrend pointing up); usd-anchor (USD Anchor candle is green (ratio up and neither token down in USD)); vwap (Reclaimed lower VWAP band, out at VWAP centre); rsi (RSI 14 above 50); macd (MACD histogram positive); adx (+DI above -DI and ADX above 20)."
             },
             "trailing_stop": {
               "default": false,
@@ -248,7 +248,7 @@
       {
         "name": "list_alerts",
         "title": "List signal alerts",
-        "description": "List the signal alerts belonging to the signed-in TrenchView account. Members only.",
+        "description": "List the signal alerts belonging to the signed-in TrenchView account, with each alert's current state (long, flat, stopped, up, down) and delivery channels. Use `get_recent_signals` for what has fired. Members only.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -264,7 +264,7 @@
       {
         "name": "create_alert",
         "title": "Create a signal alert",
-        "description": "Create a signal alert on a token pair for the signed-in account. Combine up to 5 indicators (the alert fires when all agree), optionally with a trailing stop. Members only.",
+        "description": "Create a signal alert on a token pair for the signed-in account, on any chart timeframe. Combine up to 5 indicators (the alert fires when all agree), optionally with a trailing stop, or watch for the ratio moving by a set percentage. Deliver by email, Telegram and/or the account's webhook (see `set_alert_webhook`); every fired signal is also kept for `get_recent_signals`. Members only.",
         "annotations": {
           "readOnlyHint": false,
           "destructiveHint": false,
@@ -286,6 +286,7 @@
             },
             "timeframe": {
               "default": "1d",
+              "description": "Candle timeframe the signal is read on. Alerts are checked every five minutes on every timeframe.",
               "type": "string",
               "enum": [
                 "5m",
@@ -312,7 +313,7 @@
               ]
             },
             "signals": {
-              "description": "1 to 5 indicators to combine; the alert fires a buy only when all of them agree.",
+              "description": "1 to 5 indicators to combine; the alert fires a buy only when all of them agree. Each is long when: ema (EMA 21 above EMA 55); sma (Price above SMA 200); bb (Reclaimed lower band, out above upper band); supertrend (Supertrend pointing up); usd-anchor (USD Anchor candle is green (ratio up and neither token down in USD)); vwap (Reclaimed lower VWAP band, out at VWAP centre); rsi (RSI 14 above 50); macd (MACD histogram positive); adx (+DI above -DI and ADX above 20).",
               "minItems": 1,
               "maxItems": 5,
               "type": "array",
@@ -330,6 +331,13 @@
                   "adx"
                 ]
               }
+            },
+            "pct": {
+              "default": 10,
+              "description": "For kind ratio_move only: the percentage move of A against B, up or down, that fires the alert.",
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 1000
             },
             "trailing_stop": {
               "default": false,
@@ -355,6 +363,11 @@
             },
             "notify_telegram": {
               "default": false,
+              "type": "boolean"
+            },
+            "notify_webhook": {
+              "default": false,
+              "description": "Also post the full signal to the account's webhook address. Needs an address saved with `set_alert_webhook` or on the Alerts page.",
               "type": "boolean"
             }
           },
@@ -388,6 +401,107 @@
           "required": [
             "id"
           ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_recent_signals",
+        "title": "Get recent alert signals",
+        "description": "Return the signals that the signed-in account's alerts have fired, newest first. Each carries the pair, timeframe, signal (buy, exit, stop_hit, move_up, move_down, move_settled), ratio and USD prices at the time, trailing-stop level and price, each indicator's state and the strategy's backtest figures. Pass `since` with the time of the last signal you handled to get only newer ones. Members only.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "since": {
+              "description": "ISO time; only signals fired after it are returned.",
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            },
+            "limit": {
+              "default": 20,
+              "description": "How many signals to return at most.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_alert_webhook",
+        "title": "Get the alert webhook",
+        "description": "Show the webhook address the signed-in account's alerts post to, and whether deliveries are signed. The signing secret itself is never returned. Members only.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "set_alert_webhook",
+        "title": "Set the alert webhook",
+        "description": "Save the public https address that the signed-in account's alerts post to when they fire, so an agent is woken by a signal instead of polling. Each delivery is a JSON document with event_type \"alert\" and the pair, timeframe, signal, direction, ratio, indicators, trailing stop and backtest figures. With a secret, the body is signed with HMAC-SHA256 (hex) in X-Hub-Signature-256, X-Signature-256 and X-TrenchView-Signature as `sha256=<hex>` and in X-Webhook-Signature as the bare hex. A test delivery marked `test: true` is sent straight away. Turn it on per alert with `notify_webhook` in `create_alert`. Members only.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": true
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "description": "Public https address of the receiver."
+            },
+            "secret": {
+              "description": "Signing secret shared with the receiver. Leave out to keep the saved one.",
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 200
+            },
+            "send_test": {
+              "default": true,
+              "description": "Send a test delivery to the address now.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "url"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "remove_alert_webhook",
+        "title": "Remove the alert webhook",
+        "description": "Delete the signed-in account's webhook address. Alerts keep running and keep their email and Telegram delivery; webhook deliveries stop. Members only.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {}
         },
         "outputSchema": null
       },

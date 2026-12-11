@@ -5,13 +5,17 @@ import {
   deleteAlert,
   getAlertRunStatus,
   getTelegramLink,
+  getWebhook,
   listAlerts,
   listDeliveries,
   regenerateTelegramCode,
+  removeWebhook,
+  saveWebhook,
   sendTestAlert,
   unlinkTelegram,
   type AlertRow,
   type DeliveryRow,
+  type WebhookInfo,
 } from "@/lib/alerts.functions";
 import { getEntitlement } from "@/lib/account.functions";
 import { getMarketTokens } from "@/lib/market.functions";
@@ -29,7 +33,7 @@ export const Route = createFileRoute("/_authenticated/alerts")({
       {
         name: "description",
         content:
-          "Get an email or Telegram message when a TrenchView indicator signal fires on your token pairing.",
+          "Get an email, Telegram message or webhook call when a TrenchView indicator signal fires on your token pairing.",
       },
       { property: "og:title", content: "Signal alerts — TrenchView" },
       {
@@ -82,6 +86,19 @@ function AlertsPage() {
   const [byEmail, setByEmail] = useState(true);
   const [byTelegram, setByTelegram] = useState(false);
   const [emailTo, setEmailTo] = useState("");
+  const [byWebhook, setByWebhook] = useState(false);
+  const [hook, setHook] = useState<WebhookInfo>(null);
+  const [hookUrl, setHookUrl] = useState("");
+  const [hookSecret, setHookSecret] = useState("");
+  const [hookNote, setHookNote] = useState<string | null>(null);
+  const [hookBusy, setHookBusy] = useState(false);
+
+  const refreshWebhook = useCallback(async () => {
+    const res = await getWebhook().catch(() => null);
+    setHook(res);
+    setHookUrl(res?.url ?? "");
+    if (!res) setByWebhook(false);
+  }, []);
 
   const reload = useCallback(async () => {
     const [a, d, r] = await Promise.all([
@@ -106,6 +123,7 @@ function AlertsPage() {
       if (!ent?.member) return;
       await reload();
       void refreshTelegram();
+      void refreshWebhook();
       const res = await getMarketTokens().catch(() => null);
       if (res) {
         const all = [...(res.gainers ?? []), ...(res.rest ?? [])].filter((t) => !t.locked);
@@ -114,7 +132,7 @@ function AlertsPage() {
         setTokenB((v) => v || all[1]?.id || "");
       }
     })();
-  }, [reload, refreshTelegram]);
+  }, [reload, refreshTelegram, refreshWebhook]);
 
   // Coming back from Telegram should flip the status without a manual reload.
   useEffect(() => {
@@ -174,6 +192,7 @@ function AlertsPage() {
         notifyEmail: byEmail,
         notifyTelegram: byTelegram,
         notifyEmailAddress: byEmail && emailTo.trim() ? emailTo.trim() : null,
+        notifyWebhook: byWebhook,
       },
     });
     setSaving(false);
@@ -191,12 +210,13 @@ function AlertsPage() {
       data: {
         email: byEmail,
         telegram: byTelegram,
+        webhook: byWebhook,
         emailTo: byEmail && emailTo.trim() ? emailTo.trim() : null,
       },
     }).catch(() => null);
     setTesting(false);
     if (!res || res.results.length === 0) {
-      setTestNote("Tick email or Telegram first.");
+      setTestNote("Tick email, Telegram or webhook first.");
     } else {
       setTestNote(
         res.results
@@ -204,6 +224,29 @@ function AlertsPage() {
           .join(" · "),
       );
     }
+    await reload();
+  }
+
+  async function saveHook() {
+    setHookBusy(true);
+    setHookNote(null);
+    const res = await saveWebhook({
+      data: { url: hookUrl, secret: hookSecret.trim() || null },
+    }).catch(() => ({ ok: false, error: "Check the address, and use a signing secret of at least 8 characters." }));
+    setHookBusy(false);
+    if (!res.ok) return setHookNote(res.error ?? "Could not save that webhook address.");
+    setHookSecret("");
+    setHookNote("Saved. Send a test to check your receiver gets it.");
+    await refreshWebhook();
+  }
+
+  async function testHook() {
+    setHookBusy(true);
+    setHookNote(null);
+    const res = await sendTestAlert({ data: { email: false, telegram: false, webhook: true } }).catch(() => null);
+    setHookBusy(false);
+    const result = res?.results[0];
+    setHookNote(result?.ok ? "Test sent — your receiver accepted it." : (result?.detail ?? "The test could not be sent."));
     await reload();
   }
 
@@ -363,6 +406,15 @@ function AlertsPage() {
             />
             Telegram
           </label>
+          <label className={`flex items-center gap-2 ${hook ? "" : "text-muted-foreground"}`}>
+            <input
+              type="checkbox"
+              checked={byWebhook}
+              disabled={!hook}
+              onChange={(e) => setByWebhook(e.target.checked)}
+            />
+            Webhook{hook ? "" : " (add an address below)"}
+          </label>
           <button
             onClick={() => void runTest()}
             disabled={testing}
@@ -438,6 +490,76 @@ function AlertsPage() {
         )}
       </section>
 
+      <section className="mt-8 rounded-2xl border-2 border-border bg-card p-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-base font-semibold">Webhook</h2>
+          {hook && (
+            <span className="rounded-full bg-up/15 px-3 py-1 text-sm text-up">
+              {hook.hasSecret ? "Saved · signed" : "Saved · unsigned"}
+            </span>
+          )}
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">
+          For AI agents and trading bots. When an alert fires, TrenchView posts the full signal (pair, timeframe,
+          indicators, prices, trailing stop and backtest figures) to your address, so your agent only wakes when
+          something happens.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <label className="text-sm">
+            Webhook address
+            <input
+              type="url"
+              value={hookUrl}
+              onChange={(e) => setHookUrl(e.target.value)}
+              placeholder="https://your-agent.example.com/webhook/trenchview"
+              className="mt-1 w-full rounded-lg border-2 border-border bg-panel px-3 py-2"
+            />
+          </label>
+          <label className="text-sm">
+            Signing secret (optional)
+            <input
+              type="password"
+              autoComplete="off"
+              value={hookSecret}
+              onChange={(e) => setHookSecret(e.target.value)}
+              placeholder={hook?.hasSecret ? "Leave blank to keep the saved secret" : "The secret your receiver gave you"}
+              className="mt-1 w-full rounded-lg border-2 border-border bg-panel px-3 py-2"
+            />
+          </label>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+          <button
+            onClick={() => void saveHook()}
+            disabled={hookBusy || !hookUrl.trim()}
+            className="rounded-xl border-2 border-primary bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-60"
+          >
+            {hookBusy ? "Working…" : "Save webhook"}
+          </button>
+          {hook && (
+            <>
+              <button
+                onClick={() => void testHook()}
+                disabled={hookBusy}
+                className="rounded-xl border-2 border-border px-3 py-2 font-medium disabled:opacity-60"
+              >
+                Send test
+              </button>
+              <button
+                onClick={async () => {
+                  await removeWebhook();
+                  setHookNote("Webhook removed.");
+                  await Promise.all([refreshWebhook(), reload()]);
+                }}
+                className="ml-auto text-muted-foreground hover:text-down"
+              >
+                Remove
+              </button>
+            </>
+          )}
+        </div>
+        {hookNote && <p className="mt-3 text-xs text-muted-foreground">{hookNote}</p>}
+      </section>
+
       <section className="mt-8">
         <h2 className="text-base font-semibold">Your alerts</h2>
         {alerts.length === 0 ? (
@@ -455,7 +577,7 @@ function AlertsPage() {
                   {alertLabel(a.kind, a.config)} ·{" "}
                   {TF_WORDS[a.timeframe] ?? a.timeframe}
                   <span className="ml-2 text-muted-foreground">
-                    {[a.notify_email && (a.notify_email_address ?? "email"), a.notify_telegram && "telegram"]
+                    {[a.notify_email && (a.notify_email_address ?? "email"), a.notify_telegram && "telegram", a.notify_webhook && "webhook"]
                       .filter(Boolean)
                       .join(" + ")}
                   </span>
@@ -489,7 +611,7 @@ function AlertsPage() {
         <h2 className="text-base font-semibold">Recent notifications</h2>
         {deliveries.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">
-            Nothing sent yet. Use “Send test notification” to check email and Telegram work.
+            Nothing sent yet. Use “Send test notification” to check email, Telegram and your webhook work.
           </p>
         ) : (
           <ul className="mt-3 space-y-2">

@@ -18,8 +18,15 @@ export type AlertRecord = {
   kind: string;
   config: AlertConfig | null;
   enabled: boolean;
+  last_state: string | null;
   last_fired_at: string | null;
+  notify_email: boolean;
+  notify_telegram: boolean;
+  notify_webhook: boolean;
 };
+
+export type SignalRecord = { id: string; alert_id: string | null; signal: string; payload: unknown; created_at: string };
+export type WebhookRecord = { url: string; has_secret: boolean };
 
 export type NewAlert = {
   token_a: string;
@@ -31,19 +38,36 @@ export type NewAlert = {
   config: AlertConfig;
   notify_email: boolean;
   notify_telegram: boolean;
+  notify_webhook: boolean;
 };
 
 export interface MemberAccess {
   listAlerts(): Promise<AlertRecord[]>;
   createAlert(alert: NewAlert): Promise<string | null>;
   deleteAlert(id: string): Promise<void>;
+  /** Fired signals, newest first, optionally only those after `since` (ISO time). */
+  listSignals(since: string | null, limit: number): Promise<SignalRecord[]>;
+  getWebhook(): Promise<WebhookRecord | null>;
+  /** `secret` undefined keeps the saved one; null removes it. */
+  setWebhook(url: string, secret: string | null | undefined): Promise<void>;
+  deleteWebhook(): Promise<void>;
 }
 
 export type MemberStatus =
   | { signedIn: false }
   | { signedIn: true; owner: boolean; subscription: MemberSubscription | null };
 
-const ALERT_COLUMNS = "id,symbol_a,symbol_b,timeframe,kind,config,enabled,last_fired_at";
+const ALERT_COLUMNS =
+  "id,symbol_a,symbol_b,timeframe,kind,config,enabled,last_state,last_fired_at,notify_email,notify_telegram,notify_webhook";
+const SIGNAL_COLUMNS = "id,alert_id,signal,payload,created_at";
+
+const toSignal = (row: SignalRecord): SignalRecord => ({
+  id: row.id,
+  alert_id: row.alert_id,
+  signal: row.signal,
+  payload: row.payload,
+  created_at: row.created_at,
+});
 
 function toAlert(row: AlertRecord): AlertRecord {
   return {
@@ -54,7 +78,11 @@ function toAlert(row: AlertRecord): AlertRecord {
     kind: row.kind,
     config: row.config,
     enabled: row.enabled,
+    last_state: row.last_state,
     last_fired_at: row.last_fired_at,
+    notify_email: row.notify_email,
+    notify_telegram: row.notify_telegram,
+    notify_webhook: row.notify_webhook === true,
   };
 }
 
@@ -94,7 +122,7 @@ function keyAccess(key: string): MemberAccess {
       return ((data ?? []) as AlertRecord[]).map(toAlert);
     },
     async createAlert(alert) {
-      const { data, error } = await supabase.rpc("agent_key_create_alert", {
+      const { data, error } = await supabase.rpc("agent_key_create_alert_v2", {
         _key: key,
         _token_a: alert.token_a,
         _token_b: alert.token_b,
@@ -105,12 +133,37 @@ function keyAccess(key: string): MemberAccess {
         _config: alert.config,
         _notify_email: alert.notify_email,
         _notify_telegram: alert.notify_telegram,
+        _notify_webhook: alert.notify_webhook,
       });
       fail(error);
       return typeof data === "string" ? data : null;
     },
     async deleteAlert(id) {
       const { error } = await supabase.rpc("agent_key_delete_alert", { _key: key, _id: id });
+      fail(error);
+    },
+    async listSignals(since, limit) {
+      const { data, error } = await supabase.rpc("agent_key_list_signals", { _key: key, _since: since, _limit: limit });
+      fail(error);
+      return ((data ?? []) as SignalRecord[]).map(toSignal);
+    },
+    async getWebhook() {
+      const { data, error } = await supabase.rpc("agent_key_get_webhook", { _key: key });
+      fail(error);
+      const row = ((data ?? []) as WebhookRecord[])[0];
+      return row ? { url: row.url, has_secret: row.has_secret } : null;
+    },
+    async setWebhook(url, secret) {
+      const { error } = await supabase.rpc("agent_key_set_webhook", {
+        _key: key,
+        _url: url,
+        _secret: secret ?? null,
+        _keep_secret: secret === undefined,
+      });
+      fail(error);
+    },
+    async deleteWebhook() {
+      const { error } = await supabase.rpc("agent_key_delete_webhook", { _key: key });
       fail(error);
     },
   };
@@ -135,6 +188,34 @@ function oauthAccess(ctx: Ctx): MemberAccess {
     },
     async deleteAlert(id) {
       const { error } = await supabase.from("alerts").delete().eq("id", id);
+      fail(error);
+    },
+    async listSignals(since, limit) {
+      let query = supabase.from("alert_signals").select(SIGNAL_COLUMNS).order("created_at", { ascending: false }).limit(limit);
+      if (since) query = query.gt("created_at", since);
+      const { data, error } = await query;
+      fail(error);
+      return ((data ?? []) as SignalRecord[]).map(toSignal);
+    },
+    async getWebhook() {
+      const { data, error } = await supabase.from("alert_webhooks").select("url,has_secret").maybeSingle();
+      fail(error);
+      const row = data as WebhookRecord | null;
+      return row ? { url: row.url, has_secret: row.has_secret } : null;
+    },
+    async setWebhook(url, secret) {
+      const { data: existing, error: readError } = await supabase.from("alert_webhooks").select("user_id").maybeSingle();
+      fail(readError);
+      const { error } = existing
+        ? await supabase
+            .from("alert_webhooks")
+            .update({ url, updated_at: new Date().toISOString(), ...(secret === undefined ? {} : { secret }) })
+            .eq("user_id", ctx.getUserId())
+        : await supabase.from("alert_webhooks").insert({ user_id: ctx.getUserId(), url, secret: secret ?? null });
+      fail(error);
+    },
+    async deleteWebhook() {
+      const { error } = await supabase.from("alert_webhooks").delete().eq("user_id", ctx.getUserId());
       fail(error);
     },
   };

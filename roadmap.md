@@ -1,4 +1,5 @@
 # Community chart calls
+- [x] Deliver fired alerts to a member's webhook (signed), keep signal history, and add agent tools to read signals and manage the webhook; verified signed-in: save, test, create, fire, delivery recorded, removal. Publishing and pointing Hermes at it remain user steps.
 - [x] Add the dinosaur mode toggle and Tokens | LPs selector, preserving normal token selection; provide the separate LP screen with compact factual metrics and no mock returns.
 - [x] Show compact market-cap and price fields in both token pickers; unavailable values remain blank rather than invented.
 - [x] Connect live DEX pools to Tyrano LPs: trending/volume/TVL/fee-APR ordering, pool search, LP A vs LP B pool-price chart with indicators and backtest, and a pool figures strip; verified signed-in with Orca vs Raydium SOL/USDC on desktop and phone.

@@ -90,10 +90,9 @@ function Landing() {
             to <em>rotate.</em>
           </h1>
           <p className="tv-lede">
-            Discover which token is pumping harder, then rotate before the{" "}
-            <span className="tv-lede-tail">
-              trenches realise. <HomeRotator />
-            </span>
+            Chart 400M Crypto, Tokenised Stocks &amp; Commodity Pairs.
+            <br />
+            <HomeRotator />
           </p>
           <div className="tv-actions">
             <a className="tv-btn" href={appHref}>

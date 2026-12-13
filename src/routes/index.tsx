@@ -102,22 +102,37 @@ function Landing() {
               Learn more ↓
             </a>
           </div>
-          <a
-            className="tv-badge"
-            href="https://www.shipnlaunch.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <img
-              src="https://www.shipnlaunch.com/badges/featured-dark.svg"
-              alt="Featured on ShipNLaunch"
-              width={150}
-              height={35}
-            />
-          </a>
         </section>
 
         <div className="tv-foot">
+          <div className="tv-badges">
+            <a
+              className="tv-badge"
+              href="https://www.shipnlaunch.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <img
+                src="https://www.shipnlaunch.com/badges/featured-dark.svg"
+                alt="Featured on ShipNLaunch"
+                width={112}
+                height={26}
+              />
+            </a>
+            <a
+              className="tv-badge"
+              href="https://www.producthunt.com/products/trenchview?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-trenchview"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <img
+                alt="TrenchView - Chart 400M Tokenised Stock, Commodity and Crypto Pairs. | Product Hunt"
+                width={120}
+                height={26}
+                src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1356335&theme=dark&t=1797130026404"
+              />
+            </a>
+          </div>
           <span>
             <b>TrenchView</b> Built by Arubaito Labs Ltd, UK. Copyright 2026-2027.
           </span>

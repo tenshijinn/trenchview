@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { MembershipOffer } from "@/components/MembershipOffer";
+import { PLAN_ROWS } from "@/lib/pricing-offer";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/useAuth";
 import { AuthDialog } from "@/components/AuthDialog";
@@ -17,12 +19,13 @@ export const Route = createFileRoute("/pricing")({
       {
         name: "description",
         content:
-          "Compare the free plan with TrenchView membership: every token pairing, full search and signal alerts by email or Telegram.",
+          "Compare TrenchView’s $15/month membership: ratio charts, backtesting, stoploss, AI agents, webhook alerts, wallet tracking, news and LP pool-price comparisons.",
       },
       { property: "og:title", content: "TrenchView Membership — $15/month" },
       {
         property: "og:description",
-        content: "Unlock every token pairing and signal alerts for $15 a month.",
+        content:
+          "Ratio charts, strategy backtests, AI agent tools and webhook signals. Explore the full TrenchView offer for $15/month.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -30,16 +33,6 @@ export const Route = createFileRoute("/pricing")({
   }),
   component: PricingPage,
 });
-
-const ROWS: Array<[string, string, string]> = [
-  ["Charts, indicators & drawing", "Included", "Included"],
-  ["Backtesting & combo ranking", "Included", "Included"],
-  ["Token A / Token B choices", "Top 3 trending only", "Every token"],
-  ["Token search", "—", "Included"],
-  ["Signal alerts by email", "—", "Included"],
-  ["Signal alerts by Telegram", "—", "Included"],
-  ["AI assistant access (Claude, ChatGPT)", "—", "Included"],
-];
 
 function PricingPage() {
   const { user, loading } = useAuth();
@@ -119,28 +112,28 @@ function PricingPage() {
           ← Back to charts
         </Link>
 
-        <h1 className="mt-5 text-3xl font-bold sm:text-4xl">
-          Unlock more tokens to rotate.
-        </h1>
+        <h1 className="mt-5 text-3xl font-bold sm:text-4xl">TrenchView Membership.</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">
-          Membership is $15 a month. Pay by card, or with USDC from your Solana wallet.
+          Your charts, research and signals in one place for $15 a month. Pay by card, or with USDC
+          from your Solana wallet.
         </p>
 
-        <div className="mt-8 overflow-hidden rounded-2xl border-2 border-border">
-          <table className="w-full text-left text-sm">
+        <MembershipOffer />
+
+        <h2 className="mt-10 text-2xl font-bold">Free vs membership</h2>
+        <div className="mt-5 overflow-x-auto rounded-lg border border-border">
+          <table className="w-full min-w-[540px] text-left text-sm">
             <thead>
               <tr>
                 <th className="bg-panel px-4 py-3 font-semibold">What you get</th>
-                <th className="bg-panel/50 px-4 py-3 font-semibold text-muted-foreground">
-                  Free
-                </th>
+                <th className="bg-panel/50 px-4 py-3 font-semibold text-muted-foreground">Free</th>
                 <th className="bg-primary/15 border-l-2 border-primary px-4 py-3 font-semibold text-primary">
                   Member — $15/mo
                 </th>
               </tr>
             </thead>
             <tbody>
-              {ROWS.map(([label, free, paid]) => (
+              {PLAN_ROWS.map(([label, free, paid]) => (
                 <tr key={label} className="border-t border-border">
                   <td className="px-4 py-3">{label}</td>
                   <td className="bg-muted/40 px-4 py-3 text-muted-foreground">{free}</td>
@@ -153,7 +146,17 @@ function PricingPage() {
           </table>
         </div>
 
-        <div className="mt-8 rounded-2xl border-2 border-border bg-card p-5">
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+          ¹ Sign in to save your tracking list or publish calls. Wallet tracking and news are beta
+          features in Tyranno Trenches (Tokens). Availability depends on the asset; membership does
+          not create missing history, news or swap routes. LP charts show pool prices, not LP
+          investment returns.
+        </p>
+
+        <div
+          id="membership-checkout"
+          className="mt-8 scroll-mt-6 rounded-lg border-2 border-border bg-card p-5"
+        >
           {member ? (
             <div>
               <p className="text-lg font-semibold text-up">You’re a member.</p>
@@ -219,9 +222,7 @@ function PricingPage() {
             <div className="grid gap-6 sm:grid-cols-2">
               <div>
                 <h2 className="text-base font-semibold">Pay by card</h2>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  $15 a month, cancel any time.
-                </p>
+                <p className="mt-1 text-xs text-muted-foreground">$15 a month, cancel any time.</p>
                 {showCard ? (
                   <div className="mt-3">
                     <StripeEmbeddedCheckout referralCode={appliedCode ?? undefined} />

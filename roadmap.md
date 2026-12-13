@@ -51,3 +51,8 @@
 
 # Tyranno Trenches beta: tracked wallets and news
 - [x] "[token] held by x +N more" labels bottom-left (Token A) and bottom-right (Token B) for Solana tokens, expanding upwards on hover/tap; Tracking tab beside Watchlist and Community with ten built-in wallets and add/remove for signed-in users; news circles along the chart's bottom edge. Verified signed-in on SOL/USDC at desktop and phone sizes, including adding and removing a wallet.
+
+# Homepage badges and membership offer
+- [x] Put smaller Product Hunt and ShipNLaunch badges beside the homepage copyright.
+- [x] Research trading platforms and Telegram bots; present a sourced, clearly estimated feature value stack using stoploss wording.
+- [x] Refresh the free/member table for current features without changing access or checkout; verify desktop/mobile and value arithmetic.

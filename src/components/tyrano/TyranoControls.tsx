@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
 export function DinosaurIcon({ className = "h-5 w-5" }: { className?: string }) {
@@ -5,8 +6,11 @@ export function DinosaurIcon({ className = "h-5 w-5" }: { className?: string }) 
 }
 
 export function TyranoToggle({ active, onToggle }: { active: boolean; onToggle: () => void }) {
-  return <Button variant={active ? "default" : "outline"} size="sm" onClick={onToggle} aria-pressed={active} aria-label="Tyranno Trenches mode" title="Tyranno Trenches mode" className="shrink-0 gap-2">
+  // Each switch-on replays the streak that runs once around the button's border.
+  const [zap, setZap] = useState(0);
+  return <Button variant={active ? "default" : "outline"} size="sm" onClick={() => { if (!active) setZap((n) => n + 1); onToggle(); }} aria-pressed={active} aria-label="Tyranno Trenches mode" title="Tyranno Trenches mode" className="relative shrink-0 gap-2 transition-transform active:scale-95">
     <DinosaurIcon /><span className="max-lg:hidden">Tyranno Trenches</span>
+    {zap && active ? <span key={zap} data-testid="tyranno-zap" className="tv-zap" aria-hidden="true"><i /></span> : null}
   </Button>;
 }
 

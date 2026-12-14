@@ -856,3 +856,89 @@ html:has(.tv-fold){scroll-behavior:smooth}
   .rot-toggle{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);background:none;border:0;cursor:pointer;opacity:.7}
   .rot-toggle:hover,.rot-toggle:focus-visible{opacity:1;color:var(--ink)}
 }
+
+/* Tyranno Trenches motion: laser burst from the background artwork's eyes, the mode button's border streak and news circles popping in. */
+:root { --tyranno-laser: oklch(0.9 0.19 102); --tyranno-laser-hot: oklch(0.99 0.06 102); }
+@property --tv-zap-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+
+.tv-tyranno-in { animation: tv-tyranno-in .45s ease-out backwards; }
+@keyframes tv-tyranno-in { from { opacity: 0; scale: .94; } }
+
+.tv-lasers { position: absolute; inset: 0; pointer-events: none; }
+.tv-laser-eye { position: absolute; width: 13.4%; aspect-ratio: 1; translate: -50% -50%; }
+.tv-laser-eye > i { position: absolute; display: block; opacity: 0; }
+.tv-laser-star {
+  inset: 0; background: var(--tyranno-laser-hot);
+  clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%);
+  animation: tv-laser-star 1.15s ease-out both;
+}
+.tv-laser-glow {
+  inset: -90%; border-radius: 50%;
+  background: radial-gradient(circle, var(--tyranno-laser-hot) 0, var(--tyranno-laser) 18%, transparent 62%);
+  animation: tv-laser-glow 1.15s ease-out both;
+}
+.tv-laser-streak {
+  left: 50%; top: 50%; width: 900%; height: 2px; translate: -50% -50%;
+  background: linear-gradient(90deg, transparent, var(--tyranno-laser) 35%, var(--tyranno-laser-hot) 50%, var(--tyranno-laser) 65%, transparent);
+  animation: tv-laser-streak .9s ease-out .05s both;
+}
+.tv-laser-beam {
+  left: 50%; top: 50%; width: 200vw; height: 5px; translate: 0 -50%; transform-origin: 0 50%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--tyranno-laser-hot), var(--tyranno-laser) 12%);
+  box-shadow: 0 0 10px 1px var(--tyranno-laser), 0 0 26px 4px color-mix(in oklab, var(--tyranno-laser) 55%, transparent);
+  animation: tv-laser-beam .85s cubic-bezier(.2, .8, .2, 1) .18s both;
+}
+.tv-laser-eye.is-left .tv-laser-beam { rotate: 162deg; }
+.tv-laser-eye.is-right .tv-laser-beam { rotate: 18deg; }
+@keyframes tv-laser-star {
+  0% { opacity: 0; scale: .2; rotate: -30deg; }
+  16% { opacity: 1; scale: 1.7; rotate: 0deg; }
+  70% { opacity: 1; scale: 1.15; }
+  100% { opacity: 0; scale: 1; }
+}
+@keyframes tv-laser-glow {
+  0% { opacity: 0; scale: .2; }
+  16% { opacity: .95; scale: 1.25; }
+  70% { opacity: .6; scale: 1; }
+  100% { opacity: 0; scale: .8; }
+}
+@keyframes tv-laser-streak {
+  0% { opacity: 0; scale: 0 1; }
+  25% { opacity: .9; scale: 1 1; }
+  100% { opacity: 0; scale: 1.15 1; }
+}
+@keyframes tv-laser-beam {
+  0% { opacity: 1; scale: 0 1; }
+  22% { opacity: 1; scale: 1 1.4; }
+  65% { opacity: 1; scale: 1 1; }
+  100% { opacity: 0; scale: 1 0; }
+}
+
+.tv-zap, .tv-zap > i { position: absolute; border-radius: inherit; pointer-events: none; }
+.tv-zap {
+  inset: -2px; padding: 2px;
+  background: conic-gradient(from var(--tv-zap-angle), transparent 0 58%, var(--tyranno-laser) 86%, var(--tyranno-laser-hot) 97%, transparent 100%);
+  mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+  mask-composite: exclude;
+  animation: tv-zap .6s cubic-bezier(.4, 0, .2, 1) both;
+}
+.tv-zap > i { inset: 0; animation: tv-zap-glow .6s ease-out both; }
+@keyframes tv-zap {
+  0% { --tv-zap-angle: 0deg; opacity: 0; }
+  12%, 80% { opacity: 1; }
+  100% { --tv-zap-angle: 360deg; opacity: 0; }
+}
+@keyframes tv-zap-glow {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  45% { box-shadow: 0 0 14px 2px color-mix(in oklab, var(--tyranno-laser) 70%, transparent); }
+}
+
+.tv-news-pop { animation: tv-news-pop .42s cubic-bezier(.34, 1.56, .64, 1) backwards; }
+@keyframes tv-news-pop { from { opacity: 0; transform: translateY(16px) scale(.3); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-lasers { display: none; }
+  .tv-tyranno-in, .tv-zap, .tv-zap > i, .tv-news-pop { animation: none; }
+  .tv-zap { display: none; }
+}

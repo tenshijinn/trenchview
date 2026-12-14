@@ -6,6 +6,9 @@ import { compactAmount, compactUsd, heldByText, newsByCandle, type Holding, type
 
 type Side = { id: string; symbol: string };
 
+const NEWS_POP_AFTER_MS = 1000;
+const NEWS_POP_STAGGER_MS = 45;
+
 /** Opens on mouse hover and toggles on tap, so phones are not closed again by the synthetic hover before a click. */
 function useHoverTap() {
   const [open, setOpen] = useState(false);
@@ -62,7 +65,7 @@ function relativeTime(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-function NewsMarker({ x, plotWidth, paneHeight, items, symbols }: { x: number; plotWidth: number; paneHeight: number; items: NewsItem[]; symbols: Map<string, string> }) {
+function NewsMarker({ x, plotWidth, paneHeight, items, symbols, popDelay }: { x: number; plotWidth: number; paneHeight: number; items: NewsItem[]; symbols: Map<string, string>; popDelay: number | null }) {
   const { open, ref, wrapper, trigger } = useHoverTap();
   const cardWidth = Math.min(260, Math.max(160, plotWidth - 16));
   // The card stays inside the plot even when its marker sits near an edge.
@@ -80,7 +83,8 @@ function NewsMarker({ x, plotWidth, paneHeight, items, symbols }: { x: number; p
       </div>
     </div> : null}
     <button type="button" {...trigger} aria-label={`${items.length} news ${items.length === 1 ? "article" : "articles"}`}
-      className={`flex h-[18px] min-w-[18px] -translate-x-1/2 items-center justify-center rounded-full border bg-panel px-1 text-[9px] font-bold leading-none shadow-panel ${open ? "border-primary text-primary" : "border-border text-muted-foreground hover:border-primary hover:text-primary"}`}>
+      style={popDelay === null ? undefined : { animationDelay: `${popDelay}ms` }}
+      className={`${popDelay === null ? "" : "tv-news-pop "}flex h-[18px] min-w-[18px] -translate-x-1/2 items-center justify-center rounded-full border bg-panel px-1 text-[9px] font-bold leading-none shadow-panel ${open ? "border-primary text-primary" : "border-border text-muted-foreground hover:border-primary hover:text-primary"}`}>
       {items.length > 1 ? items.length : <Newspaper className="h-2.5 w-2.5" />}
     </button>
   </div>;
@@ -96,6 +100,15 @@ export function TyranoOverlays({ chart, candles, bucket, a, b, holders, news, on
 }) {
   const groups = useMemo(() => newsByCandle(candles.map((c) => c.time as number), bucket, news), [candles, bucket, news]);
   const [layout, setLayout] = useState<{ width: number; height: number; marks: { x: number; items: NewsItem[] }[] }>({ width: 0, height: 0, marks: [] });
+  // News circles pop up from the bottom edge one second after the candles appear; later pans and zooms show them at once.
+  const shownAt = useRef(0);
+  const intro = useRef<{ delay: number } | null>(null);
+  const introTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [introDone, setIntroDone] = useState(false);
+  useEffect(() => {
+    shownAt.current = performance.now();
+    return () => { if (introTimer.current) clearTimeout(introTimer.current); };
+  }, []);
   useEffect(() => {
     if (!chart) return;
     let frame = 0, lastTick = 0;
@@ -114,6 +127,11 @@ export function TyranoOverlays({ chart, candles, bucket, a, b, holders, news, on
           if (prev && x - prev.x < 22) prev.items = [...g.items, ...prev.items];
           else marks.push({ x: Math.round(x), items: g.items });
         }
+        if (marks.length && !intro.current) {
+          const delay = Math.max(0, NEWS_POP_AFTER_MS - (performance.now() - shownAt.current));
+          intro.current = { delay };
+          introTimer.current = setTimeout(() => setIntroDone(true), delay + NEWS_POP_STAGGER_MS * marks.length + 600);
+        }
         const next = { width, height, marks };
         setLayout((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
       }
@@ -128,7 +146,7 @@ export function TyranoOverlays({ chart, candles, bucket, a, b, holders, news, on
   if (a) pills.push(<HeldByPill key={"a" + a.id} side={a} holders={holders[a.id] ?? []} align="left" onManage={onManage} />);
   if (b) pills.push(<HeldByPill key={"b" + b.id} side={b} holders={holders[b.id] ?? []} align="right" onManage={onManage} />);
   return <div data-chart-ui data-snapshot-exclude="true" className="pointer-events-none absolute left-0 top-0" style={{ width: layout.width, height: layout.height }}>
-    {layout.marks.map((m) => <NewsMarker key={m.x} x={m.x} plotWidth={layout.width} paneHeight={layout.height} items={m.items} symbols={symbols} />)}
+    {layout.marks.map((m, i) => <NewsMarker key={m.x} popDelay={introDone || !intro.current ? null : intro.current.delay + i * NEWS_POP_STAGGER_MS} x={m.x} plotWidth={layout.width} paneHeight={layout.height} items={m.items} symbols={symbols} />)}
     {pills}
   </div>;
 }

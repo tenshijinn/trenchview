@@ -22,9 +22,9 @@ export const PLAN_ROWS: PlanRow[] = [
     member: "All assets + search",
     worth: 15,
     detail:
-      "Compare relative strength directly, with indicators, drawing tools and USD Anchor. Members can search and chart every available asset.",
+      "Compare two assets on one ratio chart. Use indicators, drawing tools and USD Anchor. Members can search all available assets.",
     basis:
-      "Estimated charting value. TradingView advertises Essential from $12.95/mo; offers and billing terms vary.",
+      "Value estimate: $15/mo. TradingView Essential starts at $12.95/mo; billing terms vary.",
     source: "https://www.tradingview.com/pricing/",
     sourceName: "TradingView pricing",
   },
@@ -34,9 +34,9 @@ export const PLAN_ROWS: PlanRow[] = [
     member: "Included",
     worth: 25,
     detail:
-      "Test your rotation strategy, compare indicator combinations and review trade-by-trade results.",
+      "Test rotation strategies with stoploss. Rank indicator combinations. Review each trade's results.",
     basis:
-      "Estimated research value. TrendSpider bundles backtesting with its wider platform; promotional and annual rates vary.",
+      "Value estimate: $25/mo. TrendSpider includes backtesting in paid plans; prices vary.",
     source: "https://trendspider.com/pricing/",
     sourceName: "TrendSpider pricing",
   },
@@ -46,9 +46,9 @@ export const PLAN_ROWS: PlanRow[] = [
     member: "Included",
     worth: 20,
     detail:
-      "Get entry, exit and stoploss signals on your selected timeframe, with a recorded signal history.",
+      "Get entry, exit and stoploss signals on your chosen timeframe. Send them to Email, Telegram or a webhook. Review past signals.",
     basis:
-      "Estimated signal-workflow value. 3Commas Starter is $20/mo monthly ($15/mo annually), including signal bots and execution.",
+      "Value estimate: $20/mo. 3Commas Starter costs $20/mo on monthly billing and also places trades.",
     source: "https://3commas.io/pricing",
     sourceName: "3Commas pricing",
   },
@@ -58,9 +58,9 @@ export const PLAN_ROWS: PlanRow[] = [
     member: "Included",
     worth: 20,
     detail:
-      "Let your agent compare tokens, backtest strategies, create alerts and read fired signals through MCP.",
+      "Connect your AI agent through MCP. Compare tokens and backtest strategies. Create alerts and read triggered signals.",
     basis:
-      "Estimated integration value. Coinrule Investor is $29.99/mo monthly and includes AI agents and execution. Your AI service is separate.",
+      "Value estimate: $20/mo. Coinrule Investor costs $29.99/mo on monthly billing and also places trades. Your AI service costs are separate.",
     source: "https://cloud.coinrule.com/docs/billing/plans-overview",
     sourceName: "Coinrule plans",
   },
@@ -71,31 +71,31 @@ export const PLAN_ROWS: PlanRow[] = [
     member: "Included",
     worth: 20,
     detail:
-      "See which tracked wallets hold your charted tokens, with ten defaults and your own tracking list. Sign in to save your list. In Tyranno Trenches (Tokens).",
+      "See which wallets hold your charted Solana tokens. Start with ten default wallets or add your own. Sign in to save your list. Available in Tyranno Trenches (Tokens).",
     basis:
-      "Estimated in-chart convenience value. Cielo has free tracking; Pro costs $59/mo monthly ($49/mo annually) with much broader limits.",
+      "Value estimate: $20/mo. Cielo offers free tracking; Pro costs $59/mo on monthly billing with higher limits.",
     source: "https://docs.cielo.finance/wallet-tracking/subscribe",
     sourceName: "Cielo plans",
   },
   {
     name: "Token news on the chart",
     beta: true,
-    free: "On available pairs",
+    free: "Top 3 gainers",
     member: "On all available pairs",
     worth: 5,
-    detail: "Place related headlines on the timeline next to the price action in Tyranno Trenches.",
+    detail: "Read token news beside the candles. Open each headline from the chart timeline. Available in Tyranno Trenches.",
     basis:
-      "Estimated convenience value, not the cost of a news subscription or the underlying data API. Coverage varies by token.",
+      "Value estimate: $5/mo for in-chart news. News coverage varies by token.",
   },
   {
     name: "Flexible history & deeper research",
-    free: "On available pairs",
+    free: "Top 3 gainers",
     member: "On all available pairs",
     worth: 5,
     detail:
-      "Choose your history range; Tyranno Trenches adds Max where the asset feed supports it.",
+      "Choose how much price history to view. Use Max in Tyranno Trenches when the data feed supports it.",
     basis:
-      "Estimated research convenience value. Available history depends on the listing and provider.",
+      "Value estimate: $5/mo. History length depends on the asset and data feed.",
   },
   {
     name: "LP pool-price comparisons",
@@ -103,36 +103,36 @@ export const PLAN_ROWS: PlanRow[] = [
     member: "All pools + search",
     worth: 10,
     detail:
-      "Compare genuine on-chain pool prices, backtest them and inspect pool liquidity and volume.",
+      "Compare on-chain LP pool prices. Backtest your strategy. Check pool liquidity and volume.",
     basis:
-      "Estimated comparison value. Pool-price charts are not LP position returns; fees and impermanent loss are not simulated.",
+      "Value estimate: $10/mo. Charts show pool prices, not LP returns. Fees and impermanent loss are not included in backtests.",
   },
   {
     name: "Saved-pair watchlist",
     free: null,
     member: "Included",
     worth: 5,
-    detail: "Keep your pairs close and reopen them in one tap.",
-    basis: "Estimated workflow value.",
+    detail: "Save your favourite pairs. Reopen them in one tap.",
+    basis: "Value estimate: $5/mo for saved-pair access.",
   },
   {
     name: "Community feed, calls & chart sharing",
-    free: "On available pairs",
+    free: "Top 3 gainers",
     member: "On all available pairs",
     worth: 0,
     detail:
-      "Follow calls with recorded entries and share your chart with overlays. Sign in to publish calls.",
-    basis: "Included bonus. Community browsing and chart sharing are also available free.",
+      "Follow community calls with recorded entry prices. Share charts with overlays. Sign in to publish your own calls.",
+    basis: "Included bonus. Free access is limited to the Top 3 gainers.",
   },
   {
     name: "DEX swap links & Hyperliquid trade insights",
-    free: "On available pairs",
+    free: "Top 3 gainers",
     member: "On all available pairs",
     worth: 0,
     detail:
-      "Compare supported swap routes and inspect funding, leverage limits, open interest and volume before opening the venue.",
+      "Compare supported DEX swap routes. Check Hyperliquid funding, leverage limits, open interest and volume. Open the trading platform to place your order.",
     basis:
-      "Included bonus. DEX and Hyperliquid access is available without a subscription; venue, network and trading fees still apply.",
+      "Included bonus. Trading platform and network fees still apply. TrenchView does not place trades for you.",
   },
 ];
 

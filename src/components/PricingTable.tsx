@@ -1,9 +1,17 @@
 import { useState } from "react";
-import { ArrowDown, ArrowUpRight, ChevronDown, X } from "lucide-react";
+import { ArrowDown, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MEMBERSHIP_MONTHLY_USD, PLAN_ROWS, TOTAL_ESTIMATED_WORTH_USD } from "@/lib/pricing-offer";
 
 const cell = "px-2.5 py-3 align-top sm:px-4";
+
+function PlanValue({ value }: { value: string }) {
+  return value === "Included" ? (
+    <span role="img" aria-label="Included">✅</span>
+  ) : (
+    <>{value}</>
+  );
+}
 
 export function PricingTable() {
   // Tap pins a row open (phones); desktop also opens rows on hover through CSS.
@@ -63,7 +71,7 @@ export function PricingTable() {
                         {row.name}
                         {row.beta ? (
                           <span className="ml-1.5 inline-block rounded-full bg-primary/15 px-1.5 py-px align-middle text-[10px] font-semibold uppercase text-primary">
-                            Beta
+                            🦖 Beta
                           </span>
                         ) : null}
                       </span>
@@ -74,7 +82,7 @@ export function PricingTable() {
                     </button>
                   </th>
                   <td className={`${cell} bg-muted/40 text-muted-foreground`}>
-                    {row.free ?? (
+                    {row.free !== null ? <PlanValue value={row.free} /> : (
                       <>
                         <X aria-hidden="true" strokeWidth={3} className="size-4 text-destructive" />
                         <span className="sr-only">Not included</span>
@@ -82,7 +90,7 @@ export function PricingTable() {
                     )}
                   </td>
                   <td className={`${cell} border-l-2 border-primary/40 bg-primary/5`}>
-                    <span className="font-medium text-foreground">{row.member}</span>
+                    <span className="font-medium text-foreground"><PlanValue value={row.member} /></span>
                     <span className="mt-0.5 block font-mono text-[11px] leading-tight text-muted-foreground">
                       {row.worth > 0 ? (
                         <>
@@ -102,23 +110,13 @@ export function PricingTable() {
                     >
                       <div className="overflow-hidden">
                         <div className="border-l-2 border-primary px-2.5 pb-3 pt-1 sm:px-4">
-                          <p className="text-foreground">{row.detail}</p>
+                          <ul className="list-disc space-y-1 pl-4 text-foreground">
+                            {row.detail.split(". ").map((detail) => (
+                              <li key={detail}>{detail.replace(/\.$/, "")}</li>
+                            ))}
+                          </ul>
                           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                             {row.basis}
-                            {row.source ? (
-                              <>
-                                {" "}
-                                <a
-                                  href={row.source}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 underline underline-offset-2"
-                                >
-                                  {row.sourceName}
-                                  <ArrowUpRight className="size-3" />
-                                </a>
-                              </>
-                            ) : null}
                           </p>
                         </div>
                       </div>
@@ -135,7 +133,7 @@ export function PricingTable() {
         <div>
           <p className="text-sm text-muted-foreground">
             Total estimated standalone worth*{" "}
-            <span className="font-mono text-foreground line-through decoration-muted-foreground">
+            <span className="font-mono text-up line-through decoration-up">
               ${TOTAL_ESTIMATED_WORTH_USD.toFixed(2)}/month
             </span>
           </p>

@@ -2,4 +2,4 @@
 - Remote token icons inside the chart snapshot area carry `data-snapshot-exclude`, because CoinGecko images have no CORS headers and one of them makes the share-image capture fail.
 - The landing page below the hero lives in `home/`: `HomeFold.tsx` holds the owner's markup, `home-fold-script.js` (typed by its `.d.ts`) is the owner's plain script started client-side through a dynamic import, and its styles sit nested under `.tv-fold` in `styles.css`; this keeps the supplied design verbatim and its generic class names (`.card`, `.chart`, `.btn`) and icon data out of the rest of the app and the server bundle. The script may only touch elements inside the root it is given, and must not use Tailwind utility names as state classes (`hidden` became `amt-hidden`).
 
-- Keep offer data in `pricing-offer.ts`; distinguish estimated worth from competitor prices to avoid false savings.
+- Keep offer data in `pricing-offer.ts` as one list of rows that feeds the comparison table (`PricingTable.tsx`), its details and the total; distinguish estimated worth from competitor prices to avoid false savings.

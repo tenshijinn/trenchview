@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { MembershipOffer } from "@/components/MembershipOffer";
-import { PLAN_ROWS } from "@/lib/pricing-offer";
+import { PricingTable } from "@/components/PricingTable";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/useAuth";
 import { AuthDialog } from "@/components/AuthDialog";
@@ -113,45 +112,9 @@ function PricingPage() {
         </Link>
 
         <h1 className="mt-5 text-3xl font-bold sm:text-4xl">TrenchView Membership.</h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">
-          Your charts, research and signals in one place for $15 a month. Pay by card, or with USDC
-          from your Solana wallet.
-        </p>
+        <p className="mt-2 text-muted-foreground">Everything below for $15 a month.</p>
 
-        <MembershipOffer />
-
-        <h2 className="mt-10 text-2xl font-bold">Free vs membership</h2>
-        <div className="mt-5 overflow-x-auto rounded-lg border border-border">
-          <table className="w-full min-w-[540px] text-left text-sm">
-            <thead>
-              <tr>
-                <th className="bg-panel px-4 py-3 font-semibold">What you get</th>
-                <th className="bg-panel/50 px-4 py-3 font-semibold text-muted-foreground">Free</th>
-                <th className="bg-primary/15 border-l-2 border-primary px-4 py-3 font-semibold text-primary">
-                  Member — $15/mo
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {PLAN_ROWS.map(([label, free, paid]) => (
-                <tr key={label} className="border-t border-border">
-                  <td className="px-4 py-3">{label}</td>
-                  <td className="bg-muted/40 px-4 py-3 text-muted-foreground">{free}</td>
-                  <td className="bg-primary/5 border-l-2 border-primary/40 px-4 py-3 font-medium text-foreground">
-                    {paid}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-          ¹ Sign in to save your tracking list or publish calls. Wallet tracking and news are beta
-          features in Tyranno Trenches (Tokens). Availability depends on the asset; membership does
-          not create missing history, news or swap routes. LP charts show pool prices, not LP
-          investment returns.
-        </p>
+        <PricingTable />
 
         <div
           id="membership-checkout"
@@ -286,6 +249,19 @@ function PricingPage() {
             </div>
           )}
         </div>
+
+        <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
+          *Our editorial estimates of each feature’s standalone monthly worth, not prices we charge
+          separately, a guaranteed saving, or a like-for-like replacement of competitor plans.
+          Competitor subscriptions bundle extra capabilities and are not added together. Prices
+          checked 13 December 2026; USD unless stated, before taxes. Free alternatives exist.
+        </p>
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+          Availability depends on the asset; membership does not create missing history, news or
+          swap routes. LP charts show pool prices, not LP investment returns. TrenchView sends
+          signals to your receiver; it does not place trades for you, unlike execution platforms
+          such as 3Commas and Coinrule or Telegram trading bots that charge per trade.
+        </p>
       </div>
       <AuthDialog open={dialog} onClose={() => setDialog(false)} />
     </main>

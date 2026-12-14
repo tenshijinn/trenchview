@@ -65,6 +65,7 @@ import { getMarketTokens, getRatioCandles } from "@/lib/market.functions";
 import { applyFeedRelink, checkFeedRelink } from "@/lib/feed-relink.functions";
 import type { FeedRelink } from "@/lib/feed-relink";
 import { BrandLogo } from "./BrandLogo";
+import tyrannoArt from "@/assets/trenchview-tyranno-laser-eyes.svg.asset.json";
 
 import { isSignalKey, runBacktest } from "@/lib/backtest";
 import { tradeLevels } from "@/lib/trade-levels";
@@ -1548,9 +1549,17 @@ export function ChartWorkspace({
   return (
     <div className="flex h-dvh flex-col gap-3 overflow-clip p-3 max-sm:gap-2 sm:p-4">
       <header className="flex flex-wrap items-center justify-between gap-2 px-1 sm:gap-3 sm:px-2">
-        <a href="/" className="shrink-0" aria-label="TrenchView home">
-          <BrandLogo imageClassName="h-7 w-auto max-w-[217px] object-contain" />
-        </a>
+        <div className="flex items-center gap-2 self-stretch">
+          <a href="/" className="shrink-0" aria-label="TrenchView home">
+            <BrandLogo imageClassName="h-7 w-auto max-w-[217px] object-contain" />
+          </a>
+          {/* Sits on the header's bottom edge so its teeth reach just over the chart card's top line. */}
+          {tyranoMode ? (
+            <span data-testid="tyranno-header-icon" className="pointer-events-none relative z-20 w-[120px] shrink-0 self-stretch max-sm:w-[92px] max-[359px]:hidden sm:max-md:hidden" aria-hidden="true">
+              <img src={tyrannoArt.url} alt="" width={1431} height={573} className="absolute bottom-[-14px] left-0 h-auto w-full max-w-none max-sm:bottom-[-10px]" />
+            </span>
+          ) : null}
+        </div>
         <p className="order-last basis-full text-sm font-semibold max-sm:hidden md:hidden">
           {headline}
         </p>
@@ -1695,11 +1704,22 @@ export function ChartWorkspace({
 
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col" onPointerDownCapture={onAreaPointerDown} onPointerMove={onAreaHover} onDoubleClick={onAreaDoubleClick} onMouseDownCapture={(e) => { if (blockMouseRef.current) e.stopPropagation(); }} onTouchStartCapture={(e) => { if (blockMouseRef.current) e.stopPropagation(); }}>
             <div className="pointer-events-none absolute inset-0 z-[1] flex min-h-0 items-center justify-center overflow-hidden" aria-hidden="true">
-              <BrandLogo
-                alt=""
-                className="w-[min(62%,620px)] max-w-[calc(100%-48px)] opacity-33 grayscale"
-                imageClassName="h-auto w-full object-contain"
-              />
+              {tyranoMode ? (
+                <img
+                  data-testid="tyranno-watermark"
+                  src={tyrannoArt.url}
+                  alt=""
+                  width={1431}
+                  height={573}
+                  className="h-auto w-[min(62%,420px)] max-w-[calc(100%-48px)] object-contain opacity-33 grayscale"
+                />
+              ) : (
+                <BrandLogo
+                  alt=""
+                  className="w-[min(62%,620px)] max-w-[calc(100%-48px)] opacity-33 grayscale"
+                  imageClassName="h-auto w-full object-contain"
+                />
+              )}
             </div>
             <div ref={mainRef} className="relative z-[2] min-h-0 flex-1" />
             <ChartSwapCard key={`${tokenA?.id ?? ""}:${tokenB?.id ?? ""}`} tokenA={lpMode ? null : tokenA} tokenB={lpMode ? null : tokenB} priceScaleWidth={() => chartRef.current?.priceScale("right").width() ?? 80} />

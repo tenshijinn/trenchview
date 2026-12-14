@@ -5,14 +5,6 @@ import { MEMBERSHIP_MONTHLY_USD, PLAN_ROWS, TOTAL_ESTIMATED_WORTH_USD } from "@/
 
 const cell = "px-2.5 py-3 align-top sm:px-4";
 
-function PlanValue({ value }: { value: string }) {
-  return value === "Included" ? (
-    <span role="img" aria-label="Included">✅</span>
-  ) : (
-    <>{value}</>
-  );
-}
-
 export function PricingTable() {
   // Tap pins a row open (phones); desktop also opens rows on hover through CSS.
   const [open, setOpen] = useState<string | null>(null);
@@ -82,7 +74,7 @@ export function PricingTable() {
                     </button>
                   </th>
                   <td className={`${cell} bg-muted/40 text-muted-foreground`}>
-                    {row.free !== null ? <PlanValue value={row.free} /> : (
+                    {row.free !== null ? row.free : (
                       <>
                         <X aria-hidden="true" strokeWidth={3} className="size-4 text-destructive" />
                         <span className="sr-only">Not included</span>
@@ -90,8 +82,8 @@ export function PricingTable() {
                     )}
                   </td>
                   <td className={`${cell} border-l-2 border-primary/40 bg-primary/5`}>
-                    <span className="font-medium text-foreground"><PlanValue value={row.member} /></span>
-                    <span className="mt-0.5 block font-mono text-[11px] leading-tight text-muted-foreground">
+                    <span className="font-medium text-foreground">{row.member}</span>
+                    <span className="mt-0.5 block text-right font-mono text-[11px] leading-tight text-muted-foreground">
                       {row.worth > 0 ? (
                         <>
                           Worth <strong className="text-primary">${row.worth}/mo</strong>*
@@ -133,7 +125,7 @@ export function PricingTable() {
         <div>
           <p className="text-sm text-muted-foreground">
             Total estimated standalone worth*{" "}
-            <span className="font-mono text-up line-through decoration-up">
+            <span className="font-mono text-up">
               ${TOTAL_ESTIMATED_WORTH_USD.toFixed(2)}/month
             </span>
           </p>

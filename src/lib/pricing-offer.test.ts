@@ -15,7 +15,7 @@ describe("membership offer", () => {
     expect(row("DEX swap links & Hyperliquid trade insights")?.worth).toBe(0);
   });
   it("limits free community calls and sharing to the top three gainers", () => {
-    expect(row("Community feed, calls & chart sharing")?.free).toBe("Top 3 gainers");
+    expect(row("Community feed, calls & chart sharing")?.free).toBe("✅ Top 3 Gainers Only");
   });
   it("marks only wallet tracking and chart news as beta", () => {
     expect(PLAN_ROWS.filter((r) => r.beta).map((r) => r.name)).toEqual([

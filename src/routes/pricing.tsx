@@ -129,7 +129,9 @@ function PricingPage() {
                 </p>
               ) : (
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {ent?.source === "solana"
+                  {ent?.source === "comp"
+                    ? "Complimentary access — runs until "
+                    : ent?.source === "solana"
                     ? "Wallet pass — access runs until "
                     : ent?.status === "trialing"
                       ? "Free trial — first payment on "
@@ -147,7 +149,7 @@ function PricingPage() {
                 >
                   Set up alerts
                 </Link>
-                {ent?.source === "owner" ? null : ent?.source === "solana" ? (
+                {ent?.source === "owner" || ent?.source === "comp" ? null : ent?.source === "solana" ? (
                   <span className="self-center text-xs text-muted-foreground">
                     Wallet passes don’t renew automatically — pay again to extend.
                   </span>
@@ -163,7 +165,7 @@ function PricingPage() {
               </div>
               {portalError ? (
                 <p className="mt-2 text-xs text-down">{portalError}</p>
-              ) : (
+              ) : ent?.source === "owner" || ent?.source === "comp" || ent?.source === "solana" ? null : (
                 <p className="mt-2 text-xs text-muted-foreground">
                   Cancel, change card or get invoices — opens in a new tab.
                 </p>

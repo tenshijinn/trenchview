@@ -56,3 +56,4 @@
 - [x] Put smaller Product Hunt and ShipNLaunch badges beside the homepage copyright.
 - [x] Research trading platforms and Telegram bots; present a sourced, clearly estimated feature value stack using stoploss wording.
 - [x] Refresh the free/member table for current features without changing access or checkout; verify desktop/mobile and value arithmetic.
+- [x] Reviewer login supergecko@trenchview.app with complimentary member access (not owner) until 31 March 2027, verified signed in; licensing pack (BUSL-1.1) and README added. Source headers on individual files and the public repository check remain user decisions.

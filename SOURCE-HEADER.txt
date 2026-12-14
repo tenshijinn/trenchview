@@ -1,0 +1,4 @@
+// Copyright © 2026 Arubaito Labs Ltd.
+// SPDX-License-Identifier: BUSL-1.1
+// TrenchView v1.0 — Change Date: 2028-12-14; Change License: GPL-3.0-only.
+// See LICENSE and AGENTS.md before reuse or production deployment.

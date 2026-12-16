@@ -113,6 +113,13 @@
       "when": 1797286328585,
       "tag": "0015_allow_complimentary_membership",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797463659233,
+      "tag": "0016_comp_invites",
+      "breakpoints": true
     }
   ]
 }

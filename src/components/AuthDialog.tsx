@@ -8,7 +8,9 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const [mode, setMode] = useState<"in" | "up">("in");
+  /** "link" emails a one-tap sign-in link; "in"/"up" are the password forms. */
+  const [mode, setMode] = useState<"link" | "in" | "up">("link");
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   if (!open) return null;
 
@@ -26,7 +28,15 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
     setBusy(true);
     setMsg(null);
     try {
-      if (mode === "up") {
+      if (mode === "link") {
+        const address = email.trim();
+        const { error } = await supabase.auth.signInWithOtp({
+          email: address,
+          options: { emailRedirectTo: window.location.origin },
+        });
+        if (error) throw error;
+        setSentTo(address);
+      } else if (mode === "up") {
         const { error } = await supabase.auth.signUp({
           email,
           password,
@@ -46,6 +56,12 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
     }
   };
 
+  const switchMode = (next: "link" | "in" | "up") => {
+    setMode(next);
+    setMsg(null);
+    setSentTo(null);
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
@@ -62,7 +78,7 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
         >
           <X className="h-4 w-4" />
         </button>
-        <h2 className="text-lg font-bold">{mode === "in" ? "Sign in" : "Create account"}</h2>
+        <h2 className="text-lg font-bold">{mode === "up" ? "Create account" : "Sign in"}</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Charts stay free. Sign in to unlock all tokens and alerts.
         </p>
@@ -78,43 +94,84 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
           <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
         </div>
 
-        <form onSubmit={submit} className="flex flex-col gap-2">
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@email.com"
-            className="rounded-lg border border-border bg-panel px-3 py-2 text-sm outline-none"
-          />
-          <input
-            type="password"
-            required
-            minLength={6}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
-            className="rounded-lg border border-border bg-panel px-3 py-2 text-sm outline-none"
-          />
-          <button
-            disabled={busy}
-            className="mt-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground disabled:opacity-60"
-          >
-            {busy ? "Please wait…" : mode === "in" ? "Sign in" : "Create account"}
-          </button>
-        </form>
+        {sentTo ? (
+          <div className="rounded-lg border border-border bg-panel p-3 text-sm">
+            <p className="font-semibold">Check your inbox</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              We sent a sign-in link to {sentTo}. Open it on this device to sign in. No password
+              needed.
+            </p>
+            <button
+              onClick={() => setSentTo(null)}
+              className="mt-2 text-xs text-muted-foreground underline hover:text-foreground"
+            >
+              Use a different email
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="flex flex-col gap-2">
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              aria-label="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@email.com"
+              className="rounded-lg border border-border bg-panel px-3 py-2 text-sm outline-none"
+            />
+            {mode !== "link" ? (
+              <input
+                type="password"
+                required
+                minLength={6}
+                aria-label="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                className="rounded-lg border border-border bg-panel px-3 py-2 text-sm outline-none"
+              />
+            ) : null}
+            <button
+              disabled={busy}
+              className="mt-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground disabled:opacity-60"
+            >
+              {busy
+                ? "Please wait…"
+                : mode === "link"
+                  ? "Email me a sign-in link"
+                  : mode === "in"
+                    ? "Sign in"
+                    : "Create account"}
+            </button>
+          </form>
+        )}
 
         {msg ? <p className="mt-2 text-xs text-muted-foreground">{msg}</p> : null}
 
-        <button
-          onClick={() => {
-            setMode(mode === "in" ? "up" : "in");
-            setMsg(null);
-          }}
-          className="mt-3 w-full text-xs text-muted-foreground hover:text-foreground"
-        >
-          {mode === "in" ? "No account? Create one" : "Already have an account? Sign in"}
-        </button>
+        {mode === "link" ? (
+          <button
+            onClick={() => switchMode("in")}
+            className="mt-3 w-full text-xs text-muted-foreground hover:text-foreground"
+          >
+            Use a password instead
+          </button>
+        ) : (
+          <div className="mt-3 flex flex-col gap-1">
+            <button
+              onClick={() => switchMode(mode === "in" ? "up" : "in")}
+              className="w-full text-xs text-muted-foreground hover:text-foreground"
+            >
+              {mode === "in" ? "No account? Create one" : "Already have an account? Sign in"}
+            </button>
+            <button
+              onClick={() => switchMode("link")}
+              className="w-full text-xs text-muted-foreground hover:text-foreground"
+            >
+              Email me a sign-in link instead
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

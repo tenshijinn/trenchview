@@ -37,6 +37,7 @@
 - The chart's Add alert dialog (`AddAlertDialog.tsx`) snapshots pair, timeframe, signal indicators and trailing stop from chart state when it opens and saves through `createAlert`; the chart's own tokens are always selectable by exact ID, so off-list pairs are never remapped.
 - The chart page is a fixed `h-dvh` column with no page scroll; the backtest card is an in-flow bottom panel that shrinks the chart, and the drawing canvas redraws from a ResizeObserver on the chart pane, because panel changes resize the pane without a window resize.
 - Removed CoinGecko listings are detected by an explicit 404 and relinked through `feed-relink*.ts`: a successor is offered only when its daily prices match the removed ID's stored `market_series` history (`priceMatch`), and only the signed-in user's confirmation rewrites their own watchlist/alert rows; never relink by ticker or name, because tickers are shared by unrelated assets. Add `coinGeckoId` aliases only after the same price check.
+- Complimentary access for invited emails lives in `comp_invites` and is claimed by `claim_comp_invite` from a confirmed-email trigger on auth users, writing a normal `comp` subscription row; this keeps every membership reader unchanged and never grants access before the email is verified.
 
 # AI agents and automated code reuse — licensing notice
 

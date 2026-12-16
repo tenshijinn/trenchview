@@ -317,6 +317,25 @@ export type Database = {
         }
         Relationships: []
       }
+      comp_invites: {
+        Row: {
+          access_until: string
+          created_at: string
+          email: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_until: string
+          created_at?: string
+          email: string
+        }
+        Update: {
+          access_until?: string
+          created_at?: string
+          email?: string
+        }
+        Relationships: []
+      }
       job_runs: {
         Row: {
           checked: number
@@ -713,6 +732,10 @@ export type Database = {
           sub_status: string
           uid: string
         }[]
+      }
+      claim_comp_invite: {
+        Args: { _email: string; _user_id: string }
+        Returns: boolean
       }
       has_active_subscription: { Args: { _user_id: string }; Returns: boolean }
     }

@@ -8,7 +8,7 @@ export default defineAppTool({
   name: "set_alert_webhook",
   title: "Set the alert webhook",
   description:
-    "Save the public https address that the signed-in account's alerts post to when they fire, so an agent is woken by a signal instead of polling. Each delivery is a JSON document with event_type \"alert\" and the pair, timeframe, signal, direction, ratio, indicators, trailing stop and backtest figures. With a secret, the body is signed with HMAC-SHA256 (hex) in X-Hub-Signature-256, X-Signature-256 and X-TrenchView-Signature as `sha256=<hex>` and in X-Webhook-Signature as the bare hex. A test delivery marked `test: true` is sent straight away. Turn it on per alert with `notify_webhook` in `create_alert`. Members only.",
+    "Save the public https address that the signed-in account's alerts post to when they fire, so an agent is woken by a signal instead of polling. Each delivery is a JSON document with event_type \"alert\" and the pair, timeframe, signal, direction, ratio, indicators, trailing stop and backtest figures, plus `action` (BUY = swap token B into token A, SELL = swap token A back into token B) and a `trade` block naming the sell and buy tokens with their chains, contract addresses, decimals and whether it is a same-chain SWAP or a BRIDGE_AND_SWAP. With a secret, the body is signed with HMAC-SHA256 (hex) in X-Hub-Signature-256, X-Signature-256 and X-TrenchView-Signature as `sha256=<hex>` and in X-Webhook-Signature as the bare hex. A test delivery marked `test: true` is sent straight away. Turn it on per alert with `notify_webhook` in `create_alert`. Members only.",
   inputSchema: {
     url: z.string().min(1).max(500).describe("Public https address of the receiver."),
     secret: z

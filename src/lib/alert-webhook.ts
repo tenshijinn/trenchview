@@ -5,6 +5,7 @@ import type { Candle } from "./indicators";
 import { runBacktest, signalFor } from "./backtest";
 import { SIGNAL_LABELS } from "./alert-signal";
 import { STOP_LEVELS, stopAtr } from "./stop-levels";
+import { tradeAction, tradeLeg, type TokenAsset } from "./token-contracts";
 
 export type UrlCheck = { ok: true; url: string } | { ok: false; error: string };
 
@@ -73,6 +74,8 @@ export function signalPayload(opts: {
   chartUrl: string;
   firedAt: string;
   test?: boolean;
+  /** Chains and contract addresses of both tokens, looked up by exact ID; omitted when not looked up. */
+  assets?: { a: TokenAsset; b: TokenAsset; resolved: boolean };
 }) {
   const { alert, keys, candles } = opts;
   const last = candles[candles.length - 1] ?? null;
@@ -86,6 +89,11 @@ export function signalPayload(opts: {
     long: lastIndex >= 0 ? signalFor(k, candles)[lastIndex] === true : false,
   }));
   const stats = keys.length && candles.length ? runBacktest(candles, keys, atr).stats : null;
+  const assets = opts.assets ?? {
+    a: { id: alert.token_a, symbol: alert.symbol_a.toUpperCase(), chains: [] },
+    b: { id: alert.token_b, symbol: alert.symbol_b.toUpperCase(), chains: [] },
+    resolved: false,
+  };
   return {
     event: "alert",
     event_type: "alert",
@@ -94,6 +102,8 @@ export function signalPayload(opts: {
     alert_id: alert.id,
     signal: opts.signal,
     direction: DIRECTION[opts.signal],
+    // BUY = swap token B into token A; SELL = swap token A back into token B; null = not a trade signal.
+    action: tradeAction(opts.signal),
     pair: `${alert.symbol_a.toUpperCase()}/${alert.symbol_b.toUpperCase()}`,
     token_a: alert.token_a,
     token_b: alert.token_b,
@@ -128,6 +138,8 @@ export function signalPayload(opts: {
           usd_return_pct: num(stats.usdReturn),
         }
       : null,
+    trade: tradeLeg(opts.signal, assets.a, assets.b, assets.resolved),
+    assets: { token_a: assets.a, token_b: assets.b },
     message: opts.message,
     chart_url: opts.chartUrl,
     timestamp: opts.firedAt,
@@ -138,9 +150,16 @@ export type SignalPayload = ReturnType<typeof signalPayload>;
 
 /** A sample document for the "send test" buttons; marked `test: true` so receivers can ignore it. */
 export function testPayload(id: string, firedAt: string, chartUrl: string): SignalPayload {
+  // A fixed, well-known Solana pair so the sample shows a complete trade block without a lookup.
+  const assets = {
+    a: { id: "solana", symbol: "SOL", chains: [{ chain: "solana", family: "solana" as const, chain_id: null, contract: "So11111111111111111111111111111111111111112", native: true, decimals: 9 }] },
+    b: { id: "usd-coin", symbol: "USDC", chains: [{ chain: "solana", family: "solana" as const, chain_id: null, contract: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", native: false, decimals: 6 }] },
+    resolved: true,
+  };
   return signalPayload({
     id,
-    alert: { id: null, token_a: "solana", token_b: "bitcoin", symbol_a: "SOL", symbol_b: "BTC", timeframe: "1h" },
+    assets,
+    alert: { id: null, token_a: "solana", token_b: "usd-coin", symbol_a: "SOL", symbol_b: "USDC", timeframe: "1h" },
     signal: "test",
     previousState: "flat",
     state: "long",

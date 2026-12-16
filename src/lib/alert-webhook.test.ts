@@ -121,3 +121,53 @@ test("monthly alerts run on two years of history: 24 candles are enough", () => 
   expect(minAlertCandles("signals")).toBeLessThanOrEqual(24);
   expect(minAlertCandles("ratio_move")).toBe(2);
 });
+
+test("a buy swaps token B into token A and a stop swaps back, with exact contracts", async () => {
+  const { tokenChains, tradeLeg } = await import("./token-contracts");
+  const jup = {
+    id: "jupiter-exchange-solana",
+    platforms: { solana: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN" },
+    detail_platforms: { solana: { decimal_place: 6 } },
+  };
+  const a = { id: jup.id, symbol: "JUP", chains: tokenChains(jup, jup.id) };
+  const b = { id: "solana", symbol: "SOL", chains: tokenChains({ id: "solana", platforms: {} }, "solana") };
+  const buy = tradeLeg("buy", a, b, true)!;
+  expect(buy).toMatchObject({ action: "BUY", route: "SWAP", cross_chain: false, executable: true });
+  expect(buy.sell).toMatchObject({ role: "token_b", id: "solana" });
+  expect(buy.buy).toMatchObject({ role: "token_a", id: jup.id });
+  expect(buy.shared_chain).toMatchObject({
+    chain: "solana",
+    sell_contract: "So11111111111111111111111111111111111111112",
+    buy_contract: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+    sell_decimals: 9,
+    buy_decimals: 6,
+  });
+  for (const s of ["exit", "stop_hit"]) {
+    const sell = tradeLeg(s, a, b, true)!;
+    expect(sell.action).toBe("SELL");
+    expect(sell.sell.id).toBe(jup.id);
+    expect(sell.buy.id).toBe("solana");
+  }
+  expect(tradeLeg("move_up", a, b, true)).toBeNull();
+});
+
+test("tokens on different chains ask for a bridge, and unknown tokens are never tradable", async () => {
+  const { tokenChains, tradeLeg } = await import("./token-contracts");
+  const baseToken = { id: "brett", platforms: { base: "0x532f27101965dd16442E59d40670FaF5eBB142E4" }, detail_platforms: { base: { decimal_place: 18 } } };
+  const a = { id: "brett", symbol: "BRETT", chains: tokenChains(baseToken, "brett") };
+  const sol = { id: "solana", symbol: "SOL", chains: tokenChains({ id: "solana" }, "solana") };
+  expect(a.chains[0]).toMatchObject({ chain: "base", chain_id: 8453, family: "evm", decimals: 18 });
+  expect(tradeLeg("buy", a, sol, true)).toMatchObject({ route: "BRIDGE_AND_SWAP", cross_chain: true, shared_chain: null, executable: true });
+  // A listing fetched for another ID, or an exchange instrument, gives no addresses.
+  expect(tokenChains(baseToken, "brett-2")).toEqual([]);
+  expect(tokenChains({ id: "hl:BTC" }, "hl:BTC")).toEqual([]);
+  const unknown = { id: "x", symbol: "X", chains: [] };
+  expect(tradeLeg("buy", unknown, sol, false)).toMatchObject({ executable: false, route: null, cross_chain: null, addresses_resolved: false });
+});
+
+test("the test delivery shows a complete sample trade", () => {
+  const p = testPayload("id", "t", "u");
+  expect(p.action).toBe("BUY");
+  expect(p.trade).toMatchObject({ route: "SWAP", executable: true });
+  expect(p.trade?.sell.id).toBe("usd-coin");
+});

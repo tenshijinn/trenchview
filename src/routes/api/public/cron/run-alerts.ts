@@ -138,10 +138,14 @@ async function run(): Promise<{ checked: number; fired: number }> {
       }
     }
     const chartUrl = `${SITE}/app?a=${alert.token_a}&b=${alert.token_b}`;
+    // Agents trade from this document, so name each token's chains and contracts by exact ID.
+    const { resolveAssets } = await import("@/lib/token-contracts.server");
+    const assets = await resolveAssets(alert);
     // The same document is kept as signal history and posted to the webhook.
     const payload = signalPayload({
       id: crypto.randomUUID(),
       alert,
+      assets,
       signal,
       previousState: alert.last_state,
       state,

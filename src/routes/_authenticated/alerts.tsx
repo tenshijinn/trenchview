@@ -24,6 +24,7 @@ import { SIGNAL_KEYS, SIGNAL_RULES } from "@/lib/backtest";
 import { alertLabel, MAX_ALERT_SIGNALS, SIGNAL_LABELS } from "@/lib/alert-signal";
 import { STOP_HELP, type StopAtr } from "@/lib/stop-levels";
 import { StopLevelSwitch } from "@/components/StopLevelSwitch";
+import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/_authenticated/alerts")({
   staticData: { sitemap: false },
@@ -65,6 +66,7 @@ function when(iso: string | null): string {
 type TgState = { code: string; linked: boolean; muted: boolean; bot: string | null };
 
 function AlertsPage() {
+  const { user, loading, revision } = useAuth();
   const [member, setMember] = useState<boolean | null>(null);
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
   const [tokens, setTokens] = useState<Token[]>([]);
@@ -117,14 +119,26 @@ function AlertsPage() {
   }, []);
 
   useEffect(() => {
+    if (loading) return;
+    let cancelled = false;
+    setMember(null);
+    setAlerts([]);
+    setDeliveries([]);
+    setTokens([]);
+    setTg(null);
+    setHook(null);
+    setHookUrl("");
+    setHookSecret("");
     void (async () => {
       const ent = await getEntitlement().catch(() => null);
+      if (cancelled) return;
       setMember(ent?.member ?? false);
       if (!ent?.member) return;
       await reload();
       void refreshTelegram();
       void refreshWebhook();
       const res = await getMarketTokens().catch(() => null);
+      if (cancelled) return;
       if (res) {
         const all = [...(res.gainers ?? []), ...(res.rest ?? [])].filter((t) => !t.locked);
         setTokens(all);
@@ -132,7 +146,8 @@ function AlertsPage() {
         setTokenB((v) => v || all[1]?.id || "");
       }
     })();
-  }, [reload, refreshTelegram, refreshWebhook]);
+    return () => { cancelled = true; };
+  }, [reload, refreshTelegram, refreshWebhook, loading, user?.id, revision]);
 
   // Coming back from Telegram should flip the status without a manual reload.
   useEffect(() => {

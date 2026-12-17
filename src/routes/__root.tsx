@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { AuthProvider, useAuth } from "@/hooks/useAuth";
 
 function NotFoundComponent() {
   return (
@@ -125,9 +126,27 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+      <AuthRefresh />
       {/* Required: nested routes render here; global feedback stays mounted once. */}
       <Outlet />
       <Toaster />
+      </AuthProvider>
     </QueryClientProvider>
   );
+}
+
+function AuthRefresh() {
+  const { user, revision } = useAuth();
+  const router = useRouter();
+  const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    if (!revision) return;
+    // Effects run outside the auth callback's session lock. Never refetch private
+    // queries on sign-out; the route gate handles protected pages.
+    if (!user) queryClient.clear();
+    else void queryClient.invalidateQueries();
+    void router.invalidate();
+  }, [revision, user, router, queryClient]);
+  return null;
 }

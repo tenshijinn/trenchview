@@ -58,7 +58,7 @@ export function TokenPicker({
 
   useEffect(() => {
     const f = q.trim();
-    if (f.length < 2) {
+    if (f.length < 2 || !member) {
       setRemote([]);
       return;
     }
@@ -80,7 +80,7 @@ export function TokenPicker({
       cancelled = true;
       clearTimeout(t);
     };
-  }, [q, base, top]);
+  }, [q, base, top, member]);
 
 
   return (

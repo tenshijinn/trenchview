@@ -1,22 +1,33 @@
-import { useEffect, useState } from "react";
-import type { User } from "@supabase/supabase-js";
+import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { initialAuthState, nextAuthState } from "./auth-state";
 
-export function useAuth() {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+const AuthContext = createContext(initialAuthState);
+
+/** One app-wide subscription so every feature observes the same identity transition. */
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState(initialAuthState);
 
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
-      setUser(session?.user ?? null);
-      setLoading(false);
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      setState(current => nextAuthState(current, event, session?.user ?? null));
     });
     supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user ?? null);
-      setLoading(false);
+      setState(current => nextAuthState(current, "INITIAL_SESSION", data.session?.user ?? null));
     });
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  return { user, loading, signOut: () => supabase.auth.signOut() };
+  return createElement(AuthContext.Provider, { value: state }, children);
+}
+
+export function useAuth() {
+  const state = useContext(AuthContext);
+  const queryClient = useQueryClient();
+  return { ...state, signOut: async () => {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    return supabase.auth.signOut();
+  } };
 }

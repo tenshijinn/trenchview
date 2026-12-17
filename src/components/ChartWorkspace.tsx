@@ -165,7 +165,10 @@ export function ChartWorkspace({
   const [palette, setPalette] = useState("classic");
   const [universe, setUniverse] = useState<Token[]>([]);
   const [gainers, setGainers] = useState<Token[]>([]);
-  const [member, setMember] = useState(false);
+  const { user, loading: authLoading, revision: authRevision } = useAuth();
+  const [access, setAccess] = useState({ identity: "", revision: -1, member: false });
+  const identity = user?.id ?? "";
+  const member = !authLoading && access.identity === identity && access.revision === authRevision && access.member;
   const [tyranoMode, setTyranoMode] = useState(false);
   /** Times the visitor switched Tyranno Trenches on in this visit; each one replays the laser burst. */
   const [laserBurst, setLaserBurst] = useState(0);
@@ -222,7 +225,7 @@ export function ChartWorkspace({
     lpModeSeenRef.current = lpMode;
   }, [lpMode, modeRestored]);
   useEffect(() => {
-    if (!lpMode) return;
+    if (!lpMode || authLoading) return;
     let cancelled = false;
     setLpList({ loading: true, error: null });
     getLpPools()
@@ -242,8 +245,7 @@ export function ChartWorkspace({
       })
       .catch(() => { if (!cancelled) setLpList({ loading: false, error: "Pool data is unavailable right now." }); });
     return () => { cancelled = true; };
-  }, [lpMode, member]);
-  const { user } = useAuth();
+  }, [lpMode, member, authLoading, identity, authRevision]);
   const [watch, setWatch] = useState<WatchItem[]>([]);
   const [dockOpen, setDockOpen] = useState(false);
   const [dockTab, setDockTab] = useState<DockTab>("watchlist");
@@ -267,10 +269,14 @@ export function ChartWorkspace({
     if (selectedCall && focusedCall === selectedCall.id && selectedCall.token_a === tokenA?.id && selectedCall.token_b === tokenB?.id && !calls.some(c => c.id === selectedCall.id)) calls.push(selectedCall);
     return calls;
   }, [community.entries, tokenA?.id, tokenB?.id, showCommunity, user?.id, selectedCall, focusedCall]);
+  const watchGeneration = useRef(0);
   const loadWatch = useCallback(() => {
-    if (!user) return setWatch([]);
-    listWatchlist().then((r) => setWatch(r.items)).catch(() => {});
-  }, [user]);
+    const generation = ++watchGeneration.current;
+    if (!user || !member) return setWatch([]);
+    listWatchlist().then((r) => {
+      if (watchGeneration.current === generation) setWatch(r.items);
+    }).catch(() => {});
+  }, [user, member]);
   useEffect(() => { loadWatch(); }, [loadWatch, member]);
   useEffect(() => {
     const t = setTimeout(() => window.dispatchEvent(new Event("resize")), 50);
@@ -372,7 +378,9 @@ export function ChartWorkspace({
   }, [palette]);
 
   /* ---------- market tokens ---------- */
+  const loadedPair = useRef<string | null>(null);
   useEffect(() => {
+    if (authLoading) return;
     const cached = cachedMarket();
     const cachedAll = [...cached.gainers, ...cached.rest];
     if (cachedAll.length) {
@@ -394,7 +402,7 @@ export function ChartWorkspace({
     void getMarketTokens()
       .then((m) => {
         if (cancelled) return;
-        setMember(m.member);
+        setAccess({ identity, revision: authRevision, member: m.member });
         const all = [...m.gainers, ...m.rest];
         if (!all.length) return;
         setGainers(m.gainers);
@@ -404,17 +412,20 @@ export function ChartWorkspace({
         const linkB = initialB ? all.find((coin) => coin.id === coinGeckoId(initialB)) : undefined;
         const usable = (t: Token | undefined) =>
           !!t && (m.member || !t.locked);
-        if (linkA && linkB && usable(linkA) && usable(linkB)) {
-          setTokenA(linkA);
-          setTokenB(linkB);
-        } else if (m.member && initialA && initialB) {
-          setTokenA(linkA ?? fallbackToken(initialA));
-          setTokenB(linkB ?? fallbackToken(initialB));
-        } else {
-          // Default pair: today's two strongest 24h movers.
-          setTokenA(m.gainers[0] ?? all[0] ?? null);
-          setTokenB(m.gainers[1] ?? all[1] ?? null);
-        }
+        const pairKey = JSON.stringify([initialA, initialB]);
+        const preserve = loadedPair.current === pairKey;
+        loadedPair.current = pairKey;
+        const linked = linkA && linkB && usable(linkA) && usable(linkB);
+        const offList = m.member && initialA && initialB;
+        const defaultA = linked ? linkA : offList ? linkA ?? fallbackToken(initialA) : m.gainers[0] ?? all[0] ?? null;
+        const defaultB = linked ? linkB : offList ? linkB ?? fallbackToken(initialB) : m.gainers[1] ?? all[1] ?? null;
+        // Rechecking access must not replace the pair the visitor is working on.
+        const keep = (current: Token | null, fallback: Token | null) => {
+          const fresh = all.find(t => t.id === current?.id);
+          return preserve && current && (m.member || usable(fresh)) ? fresh ?? current : fallback;
+        };
+        setTokenA(current => keep(current, defaultA));
+        setTokenB(current => keep(current, defaultB));
       })
       .catch(() => {
         if (cancelled) return;
@@ -425,7 +436,7 @@ export function ChartWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [initialA, initialB]);
+  }, [initialA, initialB, authLoading, identity, authRevision]);
 
 
   /* ---------- chart bootstrap (browser only) ---------- */
@@ -463,6 +474,7 @@ export function ChartWorkspace({
 
   /* ---------- data ---------- */
   useEffect(() => {
+    if (authLoading) return;
     if (lpMode && (!lpA || !lpB)) {
       // Never leave the previous token chart under an incomplete pool selection.
       setCandles([]);
@@ -527,7 +539,7 @@ export function ChartWorkspace({
       if (timer) clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tokenA, tokenB, tf, lpMode, activeRange?.k]);
+  }, [tokenA, tokenB, tf, lpMode, activeRange?.k, authLoading, identity, authRevision, member]);
 
   /* ---------- removed listings: offer the price-verified successor ---------- */
   const lastCandleTime = candles[candles.length - 1]?.time;

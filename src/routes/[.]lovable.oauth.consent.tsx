@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { getEntitlement } from "@/lib/account.functions";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
 
 type OAuthApi = {
   getAuthorizationDetails: (
@@ -35,6 +36,7 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
 });
 
 function Consent() {
+  const { user, loading, revision } = useAuth();
   const { authorization_id } = Route.useSearch();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [details, setDetails] = useState<any>(null);
@@ -43,7 +45,10 @@ function Consent() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (loading) return;
     let cancelled = false;
+    setMember(null);
+    setDetails(null);
     (async () => {
       const { data } = await supabase.auth.getSession();
       if (cancelled) return;
@@ -75,7 +80,7 @@ function Consent() {
     return () => {
       cancelled = true;
     };
-  }, [authorization_id]);
+  }, [authorization_id, loading, user?.id, revision]);
 
   async function decide(approve: boolean) {
     setBusy(true);

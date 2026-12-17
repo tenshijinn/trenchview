@@ -82,7 +82,7 @@ Tyranno Trenches includes native Solana tooling designed for high-speed discover
 5. Click **LPs** at the top left to switch into pool-to-pool ratio charting with trending pairs.
 
 ### Reviewer Access
-Some features need a member account. Reviewers receive a member login with the submission, so no payment is needed. Sign in with **Sign in → email and password** on the live app.
+Some features need a member account. Reviewers receive a member login with the submission, so no payment is needed. On the live app, choose **Sign in → Use a password instead** and enter the supplied reviewer credentials. Other users can choose **Continue with Google** or **Email me a sign-in link**. Member features update after sign-in without refreshing the page.
 
 ---
 

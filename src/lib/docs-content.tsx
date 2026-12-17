@@ -414,6 +414,7 @@ export const DOCS: DocPage[] = [
     headings: [{ id: "compare", text: "Plans" }, { id: "pay", text: "Paying" }, { id: "referral", text: "Referral codes" }, { id: "manage", text: "Manage or cancel" }],
     body: <>
       <H id="compare">Plans</H>
+      <P>Choose <B>Continue with Google</B> or <B>Email me a sign-in link</B> to sign in. Already have a password? Choose <B>Use a password instead</B>. Once your membership is checked, token search, favorites, alerts, LP access, Community and Connect AI update without a page refresh. Complimentary accounts get member access without payment.</P>
       <Table head={["", "Free", "Member — $15/month"]} rows={[
         ["Tokens", "Top 3 gainers for A and B", "Every token"], ["DEX pools (Tyranno Trenches LPs)", "Top 3 trending pools", "Every pool, with search"], ["Swap from the chart", "Yes", "Yes"], ["Indicators, drawing, colours", "Yes", "Yes"],
         ["Backtesting", "Yes", "Yes"], ["Watchlist", "—", "Up to 50 pairs"], ["Community calls & chart pins", "—", "Yes"], ["Email & Telegram alerts", "—", "Yes"], ["AI assistant connections", "—", "Yes"],
@@ -434,6 +435,7 @@ export const DOCS: DocPage[] = [
     body: <>
       <H id="faq">Questions</H>
       <P><B>Why can't I open some tokens?</B> Free users can chart the top 3 gainers. Become a member to unlock all tokens.</P>
+      <P><B>Do I need to refresh after signing in?</B> No. TrenchView checks your membership after sign-in and updates member features automatically. Signing out removes member access and clears the previous account's saved data from view.</P>
       <P><B>A weekly chart says "Not enough price history".</B> The token is too new for that timeframe — try a shorter one.</P>
       <P><B>I'm lost after zooming.</B> Press Reset (magnifying glass) in the toolbar, or More → Reset zoom on phones.</P>
       <P><B>Why don't I see the Swap button?</B> It only appears when both tokens are verified Solana tokens. See <a className="text-primary underline" href="/docs/swap">Swap from the chart</a>.</P>

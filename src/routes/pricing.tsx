@@ -34,7 +34,7 @@ export const Route = createFileRoute("/pricing")({
 });
 
 function PricingPage() {
-  const { user, loading } = useAuth();
+  const { user, loading, revision } = useAuth();
   const [dialog, setDialog] = useState(false);
   const [ent, setEnt] = useState<Entitlement | null>(null);
   const [payTo, setPayTo] = useState<{ address: string | null; amount: number } | null>(null);
@@ -92,8 +92,14 @@ function PricingPage() {
   }
 
   useEffect(() => {
-    if (!loading) void refresh();
-  }, [loading, user?.id]);
+    if (loading) return;
+    let cancelled = false;
+    setEnt(null);
+    void getEntitlement().then(value => { if (!cancelled) setEnt(value); }).catch(() => {
+      if (!cancelled) setEnt({ member: false, until: null, source: null, status: null, environment: null });
+    });
+    return () => { cancelled = true; };
+  }, [loading, user?.id, revision]);
 
   useEffect(() => {
     void getSolanaPayTo()

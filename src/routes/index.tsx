@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { HomeRotator } from "@/components/HomeRotator";
 import videoAsset from "@/assets/tokens-bg-video-web.webm.asset.json";
+import longtailAsset from "@/assets/longtail-coingecko.png.asset.json";
 import { BrandLogo } from "@/components/BrandLogo";
 import { HomeFold } from "@/components/home/HomeFold";
 import { getTopGainerPair, type TrendingPair } from "@/lib/market.functions";
@@ -130,6 +131,19 @@ function Landing() {
                 width={120}
                 height={26}
                 src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1356335&theme=dark&t=1797130026404"
+              />
+            </a>
+            <a
+              className="tv-badge"
+              href="https://x.com/Arubaito_App/status/2132223734551617896"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <img
+                src={longtailAsset.url}
+                alt="We're in Longtail Hackathon — CoinGecko API × Superteam"
+                width={929}
+                height={124}
               />
             </a>
           </div>

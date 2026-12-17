@@ -18,8 +18,8 @@ test("5m and 15m alerts share one history; longer timeframes get their own, afte
   expect(keys).toEqual([
     { tokenId: "bitcoin", days: "1" },
     { tokenId: "solana", days: "1" },
-    { tokenId: "bitcoin", days: "365" },
-    { tokenId: "ethereum", days: "365" },
+    { tokenId: "bitcoin", days: "730" },
+    { tokenId: "ethereum", days: "730" },
   ]);
 });
 

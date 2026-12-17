@@ -12,6 +12,29 @@ export const HISTORY_RANGES: HistoryRange[] = [
   { k: "all", label: "All", days: "max", deep: true },
 ];
 
+export const DEFAULT_HISTORY_RANGE = "2y";
+export const HISTORY_RANGE_STORAGE_KEY = "tv-history-range";
+type RangeStorage = Pick<Storage, "getItem" | "setItem">;
+
+/** Keep the preferred range independent of the current candle size and mode. */
+export function readHistoryRange(storage: RangeStorage): string | null {
+  try {
+    const key = storage.getItem(HISTORY_RANGE_STORAGE_KEY);
+    if (key === "auto") return null;
+    return HISTORY_RANGES.some((range) => range.k === key) ? key : DEFAULT_HISTORY_RANGE;
+  } catch {
+    return DEFAULT_HISTORY_RANGE;
+  }
+}
+
+export function saveHistoryRange(storage: RangeStorage, key: string | null): void {
+  try {
+    storage.setItem(HISTORY_RANGE_STORAGE_KEY, key ?? "auto");
+  } catch {
+    // History controls remain usable when browser storage is blocked.
+  }
+}
+
 /** Longest window the price feeds serve at a fine enough interval for this candle size. */
 export function maxRangeDays(bucketSec: number): number {
   if (bucketSec < 3600) return 1;

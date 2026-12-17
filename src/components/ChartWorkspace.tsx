@@ -61,7 +61,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
 import { cachedMarket, storeMarket, TIMEFRAMES, type Token } from "@/lib/market";
-import { HISTORY_RANGES, rangeAllowed, resolveRange } from "@/lib/history-range";
+import { DEFAULT_HISTORY_RANGE, HISTORY_RANGES, rangeAllowed, readHistoryRange, resolveRange, saveHistoryRange } from "@/lib/history-range";
 import { getMarketTokens, getRatioCandles } from "@/lib/market.functions";
 import { applyFeedRelink, checkFeedRelink } from "@/lib/feed-relink.functions";
 import type { FeedRelink } from "@/lib/feed-relink";
@@ -284,7 +284,16 @@ export function ChartWorkspace({
   }, [dockOpen]);
   const [tf, setTf] = useState("1d");
   /** Chosen history range key; null is Auto (the timeframe's own window). Deeper ranges exist in Tyranno Trenches mode only. */
-  const [rangeKey, setRangeKey] = useState<string | null>(null);
+  const [rangeKey, setRangeKey] = useState<string | null>(DEFAULT_HISTORY_RANGE);
+  const [rangeRestored, setRangeRestored] = useState(false);
+  useEffect(() => {
+    try { setRangeKey(readHistoryRange(window.localStorage)); } catch { /* Storage can be blocked. */ }
+    setRangeRestored(true);
+  }, []);
+  useEffect(() => {
+    if (!rangeRestored) return;
+    try { saveHistoryRange(window.localStorage, rangeKey); } catch { /* Optional preference. */ }
+  }, [rangeKey, rangeRestored]);
   const tfBucket = TIMEFRAMES.find((t) => t.k === tf)?.bucket ?? 86400;
   const activeRange = resolveRange(rangeKey, tfBucket, tyranoMode);
   const rangeChips = (
@@ -474,7 +483,7 @@ export function ChartWorkspace({
 
   /* ---------- data ---------- */
   useEffect(() => {
-    if (authLoading) return;
+    if (authLoading || !rangeRestored) return;
     if (lpMode && (!lpA || !lpB)) {
       // Never leave the previous token chart under an incomplete pool selection.
       setCandles([]);
@@ -539,7 +548,7 @@ export function ChartWorkspace({
       if (timer) clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tokenA, tokenB, tf, lpMode, activeRange?.k, authLoading, identity, authRevision, member]);
+  }, [tokenA, tokenB, tf, lpMode, activeRange?.k, rangeRestored, authLoading, identity, authRevision, member]);
 
   /* ---------- removed listings: offer the price-verified successor ---------- */
   const lastCandleTime = candles[candles.length - 1]?.time;

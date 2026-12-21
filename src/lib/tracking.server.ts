@@ -1,3 +1,4 @@
+import { counted } from "./api-usage.server";
 import type { WalletBalance } from "./tracking";
 
 const CG_PRO = "https://pro-api.coingecko.com/api/v3";
@@ -30,10 +31,10 @@ export async function walletBalances(address: string): Promise<Entry | null> {
   if (!key) return null;
   const task = (async (): Promise<Entry | null> => {
     try {
-      const res = await fetch(`${CG_PRO}/onchain/wallets/${encodeURIComponent(address)}/balances?networks=solana&per_page=100&value_usd_min=1`, {
+      const res = await counted("coingecko-analyst", "onchain/wallets/:id/balances", () => fetch(`${CG_PRO}/onchain/wallets/${encodeURIComponent(address)}/balances?networks=solana&per_page=100&value_usd_min=1`, {
         headers: { accept: "application/json", "user-agent": "Mozilla/5.0 (compatible; TrenchView/1.0)", "x-cg-pro-api-key": key },
         signal: AbortSignal.timeout(12_000),
-      });
+      }));
       if (!res.ok) {
         console.error("walletBalances failed", res.status);
         return hit ?? null;

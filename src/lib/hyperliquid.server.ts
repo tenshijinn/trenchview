@@ -1,3 +1,4 @@
+import { counted } from "./api-usage.server";
 import type { Series, Token } from "./market";
 import type { PerpStats } from "./hyperliquid-trade";
 import { priceMatches } from "./binance-history.server";
@@ -11,10 +12,11 @@ let catalog: { at: number; rows: Instrument[]; perps: Map<string, PerpStats> } |
 let pending: Promise<Instrument[]> | null = null;
 
 async function info<T>(body: unknown): Promise<T> {
-  const response = await fetch("https://api.hyperliquid.xyz/info", {
+  const kind = body && typeof body === "object" && "type" in body ? String((body as { type: unknown }).type) : "info";
+  const response = await counted("hyperliquid", kind, () => fetch("https://api.hyperliquid.xyz/info", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body), signal: AbortSignal.timeout(10000),
-  });
+  }));
   if (!response.ok) throw new Error(`Hyperliquid market data unavailable (${response.status})`);
   return response.json() as Promise<T>;
 }

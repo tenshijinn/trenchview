@@ -1,3 +1,4 @@
+import { counted } from "./api-usage.server";
 import type { Series } from "./market";
 
 /** Public Binance market-data mirror (not geo-blocked like api.binance.com). */
@@ -42,9 +43,10 @@ export async function fetchBinanceHistory(
 ): Promise<Series | null> {
   const s = symbol.trim().toUpperCase();
   if (!/^[A-Z0-9]{2,15}$/.test(s) || s === "USDT") return null;
-  const res = await fetch(
+  // 400 is Binance's normal answer for a pair it does not list.
+  const res = await counted("binance", "klines", () => fetch(
     `${BINANCE}/klines?symbol=${s}USDT&interval=${binanceInterval(days)}&limit=1000`,
-  );
+  ), [400]);
   if (!res.ok) return null; // pair not listed on Binance
   const series = parseKlines(await res.json());
   const last = series.prices?.at(-1)?.[1];

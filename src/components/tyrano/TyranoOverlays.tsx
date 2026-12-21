@@ -3,6 +3,17 @@ import type { IChartApi, UTCTimestamp } from "lightweight-charts";
 import { ExternalLink, Newspaper, Wallet } from "lucide-react";
 import type { Candle } from "@/lib/indicators";
 import { compactAmount, compactUsd, heldByText, newsByCandle, type Holding, type NewsItem } from "@/lib/tracking";
+import { track } from "@/lib/track";
+import type { AnalyticsEvent } from "@/lib/analytics-events";
+
+/** Counts a panel as opened once it has stayed open briefly, so a mouse passing over it is not counted. */
+function useOpenCount(open: boolean, event: AnalyticsEvent) {
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => track(event), 700);
+    return () => window.clearTimeout(timer);
+  }, [open, event]);
+}
 
 type Side = { id: string; symbol: string };
 
@@ -32,6 +43,7 @@ function useHoverTap() {
 
 function HeldByPill({ side, holders, align, onManage }: { side: Side; holders: Holding[]; align: "left" | "right"; onManage: () => void }) {
   const { open, ref, wrapper, trigger, close } = useHoverTap();
+  useOpenCount(open, "holders_opened");
   const text = heldByText(side.symbol, holders);
   if (!text) return null;
   return <div ref={ref} {...wrapper} className={`pointer-events-auto absolute bottom-7 max-w-[47%] ${open ? "z-50" : "z-20"} ${align === "left" ? "left-2" : "right-2"}`}>
@@ -67,6 +79,7 @@ function relativeTime(iso: string) {
 
 function NewsMarker({ x, plotWidth, paneHeight, items, symbols, popDelay }: { x: number; plotWidth: number; paneHeight: number; items: NewsItem[]; symbols: Map<string, string>; popDelay: number | null }) {
   const { open, ref, wrapper, trigger } = useHoverTap();
+  useOpenCount(open, "news_opened");
   const cardWidth = Math.min(260, Math.max(160, plotWidth - 16));
   // The card stays inside the plot even when its marker sits near an edge.
   const cardLeft = Math.min(Math.max(8 - x, -cardWidth / 2), plotWidth - 8 - cardWidth - x);

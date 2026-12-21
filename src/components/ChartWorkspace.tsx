@@ -58,6 +58,7 @@ import { captureChart } from "@/lib/chart-snapshot";
 import { candleTimeForPost, callsForChart, type ChartCall } from "@/lib/community";
 import { listWatchlist, addWatch, removeWatch, type WatchItem } from "@/lib/watchlist.functions";
 import { useAuth } from "@/hooks/useAuth";
+import { useChartTelemetry } from "@/hooks/useChartTelemetry";
 import { toast } from "sonner";
 import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
 import { cachedMarket, storeMarket, TIMEFRAMES, type Token } from "@/lib/market";
@@ -822,6 +823,8 @@ export function ChartWorkspace({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, candles, active, palette, dark, anchorEnabled, anchorPoints]);
+
+  useChartTelemetry({ loadedChart, a: tokenA, b: tokenB, lpMode, tyranno: tyranoMode, tyrannoClicks: laserBurst, timeframe: tf, backtestOpen, dockOpen, dockTab, alertOpen, shareOpen });
 
   /* ---------- backtest ---------- */
   const signalKeys = useMemo(() => active.filter(isSignalKey), [active]);

@@ -71,6 +71,8 @@ export function buildRows(input: { snapshot: Snapshot; stripe: StripeFacts | nul
   const last = days.length - 1;
   const totals = snapshot.totals;
   const num = (key: string) => (typeof totals[key] === "number" ? (totals[key] as number) : null);
+  /** Activity totals only exist once counting has started; before that they are unknown, not zero. */
+  const counted = (key: string) => (totals["tracking_since"] ? num(key) : null);
   const pay = (day: string): StripeDay | null => (stripe ? stripe.days[day] ?? { payments: 0, failed: 0, gross: 0, refunds: 0, fees: 0, net: 0, discounts: 0, new_subscriptions: 0, cancelled_subscriptions: 0 } : null);
   const walletRevenue = (d: DayCore) => d.wallet_passes * WALLET_PASS_PRICE;
   const gross = (d: DayCore) => { const p = pay(d.day); return p ? round(p.gross + walletRevenue(d)) : null; };
@@ -165,8 +167,8 @@ export function buildRows(input: { snapshot: Snapshot; stripe: StripeFacts | nul
   const field = (pick: (d: DayCore) => number | null) => (index: number) => { const d = days[index]; return d ? pick(d) : null; };
   const untracked = "Counted from the day activity counting was switched on.";
   const metrics: Metric[] = [
-    { name: "Visits", kind: "Total over the period", unit: "Count", at: field((d) => d.visits), allTime: num("visits"), note: untracked },
-    { name: "Page views", kind: "Total over the period", unit: "Count", at: field((d) => d.page_views), allTime: num("page_views"), note: untracked },
+    { name: "Visits", kind: "Total over the period", unit: "Count", at: field((d) => d.visits), allTime: counted("visits"), note: untracked },
+    { name: "Page views", kind: "Total over the period", unit: "Count", at: field((d) => d.page_views), allTime: counted("page_views"), note: untracked },
     { name: "New registrations", kind: "Total over the period", unit: "Count", at: field((d) => d.new_registrations), allTime: num("members") },
     { name: "Total members", kind: "Level", unit: "Count", at: field((d) => d.total_members) },
     { name: "Paid members", kind: "Level", unit: "Count", at: field((d) => d.paid_members) },
@@ -177,8 +179,8 @@ export function buildRows(input: { snapshot: Snapshot; stripe: StripeFacts | nul
     { name: "Net revenue", kind: "Total over the period", unit: "USD", at: field(net), allTime: stripe?.all_time ? round(stripe.all_time.net + days.reduce((s, d) => s + walletRevenue(d), 0)) : null },
     { name: "New subscriptions", kind: "Total over the period", unit: "Count", at: field((d) => { const p = pay(d.day); return p ? p.new_subscriptions + d.wallet_passes : d.new_subscriptions; }) },
     { name: "Cancelled subscriptions", kind: "Total over the period", unit: "Count", at: field((d) => pay(d.day)?.cancelled_subscriptions ?? d.cancelled_subscriptions) },
-    { name: "Charts opened", kind: "Total over the period", unit: "Count", at: field((d) => d.charts_opened), allTime: num("charts_opened"), note: untracked },
-    { name: "Backtests", kind: "Total over the period", unit: "Count", at: field((d) => d.backtests), allTime: num("backtests"), note: untracked },
+    { name: "Charts opened", kind: "Total over the period", unit: "Count", at: field((d) => d.charts_opened), allTime: counted("charts_opened"), note: untracked },
+    { name: "Backtests", kind: "Total over the period", unit: "Count", at: field((d) => d.backtests), allTime: counted("backtests"), note: untracked },
     { name: "Alerts triggered", kind: "Total over the period", unit: "Count", at: field((d) => d.alerts_triggered), allTime: num("alerts_triggered") },
     { name: "MCP requests", kind: "Total over the period", unit: "Count", at: field((d) => d.mcp_requests), allTime: num("mcp_requests"), note: "Counted from the day request counting was switched on." },
     { name: "API requests", kind: "Total over the period", unit: "Count", at: field((d) => d.api_requests), allTime: num("api_requests"), note: "Counted from the day request counting was switched on." },

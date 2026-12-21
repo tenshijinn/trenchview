@@ -6,6 +6,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -14,6 +15,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { track } from "@/lib/track";
 
 function NotFoundComponent() {
   return (
@@ -128,12 +130,20 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
       <AuthRefresh />
+      <PageViews />
       {/* Required: nested routes render here; global feedback stays mounted once. */}
       <Outlet />
       <Toaster />
       </AuthProvider>
     </QueryClientProvider>
   );
+}
+
+/** Counts one page view per visited path for the business reports. */
+function PageViews() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  useEffect(() => { track("page_view"); }, [path]);
+  return null;
 }
 
 function AuthRefresh() {

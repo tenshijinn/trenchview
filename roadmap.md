@@ -64,3 +64,10 @@
 - [x] Refresh every membership-dependent screen after sign-in/sign-out without resetting the selected pair.
 - [x] Update sign-in documentation and keep reviewer credentials unchanged.
 - [x] Run regression tests and check sign-in, member features and sign-out in the browser: 195 tests passed; browser checked favorites save/remove, token search, alert form, Community import access, Connect AI, LP access, Pricing, Alerts and real sign-out. Session transitions used real stored owner-session broadcasts, with no chart reload; no credentials or subscriptions changed.
+
+# Notion business intelligence
+- [x] Count page views, traffic sources, campaigns and feature use on the site; count provider requests and AI tool calls on the server.
+- [x] Create the Notion workspace (parent page and nine tables) and a repeatable sync with history backfill.
+- [x] Schedule the sync at 00:00, 06:00, 12:00 and 18:00 UTC.
+- [ ] Notion views and charts (weekly/monthly/quarterly groupings, graphs) are added by hand in Notion; the Notion connection cannot create them. Week, Month and Quarter columns are ready for grouping.
+- [ ] Measured infrastructure cost and completed-swap counts are not available to the site and stay blank.

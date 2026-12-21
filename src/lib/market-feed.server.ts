@@ -3,6 +3,7 @@ import { fetchHyperliquidHistory } from "./hyperliquid.server";
 import { coinGeckoId, historyKeys, sourceFromKey, type MarketSource } from "./market-sources";
 import { selectMarketHistory } from "./select-market-history.server";
 import { fetchBinanceHistory } from "./binance-history.server";
+import { counted, endpointOf } from "./api-usage.server";
 
 const CG_FREE = "https://api.coingecko.com/api/v3";
 const CG_PRO = "https://pro-api.coingecko.com/api/v3";
@@ -67,7 +68,7 @@ export async function cgFetch<T>(path: string, ttlMs: number, opts: { deep?: boo
       if (cooldown > 0) await sleep(cooldown);
       let res: Response;
       try {
-        res = await fetch(cg.base + path, { headers });
+        res = await counted("coingecko", endpointOf(path), () => fetch(cg.base + path, { headers }), [404]);
       } catch {
         lastErr = "network";
         break;
@@ -106,7 +107,7 @@ async function cgFetchDeep<T>(path: string, ttlMs: number): Promise<T> {
   const cg = cgConfig(true);
   const headers: Record<string, string> = { accept: "application/json", "user-agent": "Mozilla/5.0 (compatible; TrenchView/1.0)" };
   if (cg.key) headers[cg.header] = cg.key;
-  const res = await queue(() => fetch(cg.base + path, { headers }));
+  const res = await queue(() => counted("coingecko-analyst", endpointOf(path), () => fetch(cg.base + path, { headers }), [404]));
   if (!res.ok) throw new Error("CoinGecko error " + res.status);
   const data = (await res.json()) as T;
   cache.set(cacheKey, { ts: Date.now(), data });

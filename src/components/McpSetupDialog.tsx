@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Check, Copy, ExternalLink, PlugZap } from "lucide-react";
 import bannerAsset from "@/assets/trenchingview-ai-banner.png.asset.json";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/track";
 import {
   Dialog,
   DialogContent,
@@ -85,6 +86,7 @@ function StepList({ children }: { children: ReactNode[] }) {
 export function McpConnectButton({ member, className = "h-10 w-[132px] rounded-xl border-2" }: { member: boolean; className?: string }) {
   const [open, setOpen] = useState(false);
   const [platformIndex, setPlatformIndex] = useState(0);
+  useEffect(() => { if (open) track("connect_ai_opened"); }, [open]);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");

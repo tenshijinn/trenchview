@@ -6,6 +6,7 @@ import type { Token } from "@/lib/market";
 import { useServerFn } from "@tanstack/react-start";
 import { getSwapBlink, getSwapQuote } from "@/lib/swap-blink.functions";
 import { blinkUrl } from "@/lib/swap-blink";
+import { track } from "@/lib/track";
 import { canShowSwap, type PreparedSwap } from "@/lib/swap-visibility";
 import { SWAP_ROUTES, routeAmounts, routesFor, selectRoute, sortRoutes, type SwapFamily, type SwapRouteId, type SwapRoute } from "@/lib/swap-routes";
 import { evmChain } from "@/lib/swap-evm";
@@ -40,6 +41,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   priceScaleWidth: () => number;
 }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => { if (open) track("swap_opened"); }, [open]);
   const [mode, setMode] = useState<"drag" | "standard">("drag");
   const [amount, setAmount] = useState("");
   const [axisWidth, setAxisWidth] = useState(80);
@@ -208,6 +210,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
   const requestSwap = () => {
     const { inputMint, outputMint } = currentBlink ?? {};
     if (!valid || locked || !inputMint || !outputMint) return;
+    track("swap_started", { route: route.kind });
     setPhase("pending");
     if (route.kind === "dex") { setSheet(true); return; }
     if (!currentBlink?.actionUrl) { setPhase("idle"); return; }
@@ -311,7 +314,7 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
             {trade.stats?.openInterestUsd != null ? <div><dt>Open interest</dt><dd>{compactUsd(trade.stats.openInterestUsd)}</dd></div> : null}
             {tradeVolume != null ? <div><dt>24h volume</dt><dd>{compactUsd(tradeVolume)}</dd></div> : null}
           </dl>
-          <a className="hl-open" href={trade.url} target="_blank" rel="noopener noreferrer" onClick={() => setTradeOpen(false)}>
+          <a className="hl-open" href={trade.url} target="_blank" rel="noopener noreferrer" onClick={() => { track("trade_link_opened"); setTradeOpen(false); }}>
             Open Hyperliquid <span aria-hidden="true">↗</span>
           </a>
         </section>

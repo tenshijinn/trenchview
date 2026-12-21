@@ -255,26 +255,111 @@
     transition: border-color .15s, background .15s;
   }
   .chart-swap .toggle-btn:hover { border-color: var(--accent); }
-  .chart-swap .toggle-btn.swap-ready { position: relative; }
-  .chart-swap .toggle-btn.swap-ready::after {
-    content: "";
-    position: absolute; inset: -1px; padding: 1px; border-radius: inherit;
-    pointer-events: none; opacity: 0;
-    background: linear-gradient(90deg, transparent 35%, var(--solana-start) 45%, var(--solana-end) 55%, transparent 65%);
-    background-size: 300% 100%; background-position: 100% 0;
-    -webkit-mask: linear-gradient(var(--swap-on-accent) 0 0) content-box, linear-gradient(var(--swap-on-accent) 0 0);
-    mask: linear-gradient(var(--swap-on-accent) 0 0) content-box, linear-gradient(var(--swap-on-accent) 0 0);
-    -webkit-mask-composite: xor; mask-composite: exclude;
-    animation: swap-ready-shine 1.25s ease-in-out both;
-  }
-  @keyframes swap-ready-shine {
-    0% { opacity: 0; background-position: 100% 0; }
-    15%, 85% { opacity: 1; }
-    100% { opacity: 0; background-position: 0% 0; }
-  }
   .chart-swap .toggle-btn .arrow { display: none; font-size: 11px; line-height: 1; color: var(--swap-on-accent); }
   .chart-swap .toggle-btn[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: var(--swap-on-accent); }
   .chart-swap .toggle-btn[aria-expanded="true"] .arrow { display: inline-block; }
+
+/* ---------- Swap button (owner's design, kept verbatim; lit only with .swap-ready on Solana pairs) ---------- */
+@property --tv-angle { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --tv-hue { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+
+.tv-swap {
+  --tv-spots:
+    radial-gradient(48% 27px at 12% 0%, #14F195, #14F19580 38%, #14F19526 70%, #14F19500),
+    radial-gradient(48% 27px at 62% 0%, #9945FF, #9945FF80 38%, #9945FF26 70%, #9945FF00),
+    radial-gradient(27px 105.6% at 100% 35%, #9945FF, #9945FF80 38%, #9945FF26 70%, #9945FF00),
+    radial-gradient(48% 27px at 70% 100%, #14F195, #14F19580 38%, #14F19526 70%, #14F19500),
+    radial-gradient(48% 27px at 28% 100%, #19C8FF, #19C8FF80 38%, #19C8FF26 70%, #19C8FF00),
+    radial-gradient(27px 105.6% at 0% 60%, #9945FF, #9945FF80 38%, #9945FF26 70%, #9945FF00);
+  --tv-beam: conic-gradient(from calc(var(--tv-angle) - 175deg), #0000, #000 133deg, #000 217deg, #0000 350deg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  position: relative;
+  isolation: isolate;
+  height: 39px;
+  min-width: 65px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: #f1f1f3;
+  font: 500 13px "IBM Plex Mono", monospace;
+  cursor: pointer;
+}
+.tv-swap > * { pointer-events: none; }
+.tv-swap__label { position: relative; text-shadow: 0 0 5px #000a; }
+
+/* Solana mark, shown only when the pair is on Solana */
+.tv-swap__mark { display: none; position: relative; width: 13px; height: 13px; filter: invert(1); }
+.swap-ready .tv-swap__mark { display: block; }
+
+/* glass */
+.tv-swap::before {
+  content: ""; position: absolute; inset: 0; z-index: -2;
+  border-radius: inherit;
+  border: 1px solid #ffffff24;
+  background: rgb(24 25 30 / 0.82);
+  backdrop-filter: blur(10px);
+  transition: background .25s;
+}
+.tv-swap:hover::before, .tv-swap[data-hover]::before { background: rgb(38 39 47 / 0.82); }
+
+/* light behind the glass, on the edge, and spilling outside */
+.tv-swap__light, .tv-swap__edge, .tv-swap__spill {
+  position: absolute; inset: 0; border-radius: inherit;
+  opacity: 0;
+  transition: opacity .5s;
+}
+.tv-swap__light {
+  z-index: -1;
+  background: var(--tv-spots);
+  filter: hue-rotate(var(--tv-hue));
+  mask: var(--tv-beam), url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27180%27%20height%3D%27180%27%3E%3Cfilter%20id%3D%27n%27%20x%3D%270%27%20y%3D%270%27%20width%3D%27100%25%27%20height%3D%27100%25%27%20color-interpolation-filters%3D%27sRGB%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%272.1%27%20numOctaves%3D%273%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20values%3D%270%200%200%200%201%200%200%200%200%201%200%200%200%200%201%202.2%200%200%200%20-0.25%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27180%27%20height%3D%27180%27%20filter%3D%27url(%23n)%27%2F%3E%3C%2Fsvg%3E");
+  mask-composite: intersect;
+}
+.tv-swap__edge {
+  padding: 1px;
+  filter: hue-rotate(var(--tv-hue));
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.tv-swap__edge::before {
+  content: ""; position: absolute; inset: 0;
+  background: var(--tv-spots), rgb(255 255 255 / 0.45);
+  mask: var(--tv-beam);
+}
+.tv-swap__spill { inset: -30px; z-index: -3; mask: var(--tv-beam); }
+.tv-swap__spill::before {
+  content: ""; position: absolute; inset: 30px;
+  border-radius: 9px;
+  background: var(--tv-spots);
+  filter: blur(9px) hue-rotate(var(--tv-hue));
+}
+
+/* on: the charted pair is on Solana */
+.tv-swap.swap-ready {
+  animation: tv-lap 4.6s linear infinite, tv-hue 9s ease-in-out infinite alternate;
+}
+.swap-ready .tv-swap__light { opacity: 0.45; }
+.swap-ready .tv-swap__edge { opacity: 0.7; }
+.swap-ready .tv-swap__spill { opacity: 1; }
+.swap-ready:hover .tv-swap__light, .swap-ready[data-hover] .tv-swap__light { opacity: 0.56; }
+
+/* settled: the swap drawer is open */
+.tv-swap.swap-ready[aria-expanded="true"] { animation-play-state: paused; }
+.swap-ready[aria-expanded="true"] .tv-swap__light { opacity: 0.16; }
+.swap-ready[aria-expanded="true"] .tv-swap__edge { opacity: 0.24; }
+.swap-ready[aria-expanded="true"] .tv-swap__spill { opacity: 0; }
+
+@keyframes tv-lap { to { --tv-angle: 360deg; } }
+@keyframes tv-hue { from { --tv-hue: -0deg; } to { --tv-hue: 0deg; } }
+
+/* still light for people who turn motion off */
+@media (prefers-reduced-motion: reduce) {
+  .tv-swap.swap-ready { --tv-beam: linear-gradient(#000 0 0); animation: none; }
+}
 
 
 /* ---------- Card ---------- */
@@ -580,7 +665,7 @@
   .chart-swap .wallet-actions .btn-approve { background: var(--accent); color: var(--swap-on-accent); border: 1px solid var(--accent); }
   .chart-swap .wallet-actions button:hover { filter: brightness(1.1); }
 
-.chart-swap button { height: auto; box-shadow: none; gap: 0; }
+.chart-swap button:where(:not(.tv-swap)) { height: auto; box-shadow: none; gap: 0; }
 .chart-swap .toggle-btn { gap: 8px; }
 .chart-swap .card { overflow: visible; flex-shrink: 0; }
 .chart-swap .card-head { justify-content: space-between; align-items: center; }

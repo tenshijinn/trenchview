@@ -19,6 +19,7 @@ import raydiumLogo from "@/assets/swap-raydium.png.asset.json";
 import uniswapLogo from "@/assets/swap-uniswap.png.asset.json";
 import oneinchLogo from "@/assets/swap-1inch.png.asset.json";
 import hyperliquidLogo from "@/assets/swap-hyperliquid.jpg.asset.json";
+import solanaMark from "@/assets/solana-mark.svg";
 
 const LOGOS: Record<SwapRouteId, string | null> = { blink: null, jupiter: jupiterLogo.url, raydium: raydiumLogo.url, uniswap: uniswapLogo.url, oneinch: oneinchLogo.url };
 const WalletGlyph = () => (
@@ -272,9 +273,13 @@ export function ChartSwapCard({ tokenA, tokenB, priceScaleWidth }: {
           </Button>
         ) : null}
         {showSwap ? (
-          <Button key={pairKey} variant="ghost" className={`toggle-btn${family === "solana" ? " swap-ready" : ""}`} aria-expanded={open} aria-controls={id} onClick={() => { setOpen((value) => !value); setTradeOpen(false); }}>
-            Swap <span className="arrow" aria-hidden="true">▲</span>
-          </Button>
+          <button type="button" className={`tv-swap${family === "solana" ? " swap-ready" : ""}`} aria-expanded={open} aria-controls={id} onClick={() => { setOpen((value) => !value); setTradeOpen(false); }}>
+            <span className="tv-swap__spill" aria-hidden="true" />
+            <span className="tv-swap__light" aria-hidden="true" />
+            <span className="tv-swap__edge" aria-hidden="true" />
+            <img className="tv-swap__mark" src={solanaMark} alt="" width={13} height={13} />
+            <span className="tv-swap__label">Swap</span>
+          </button>
         ) : null}
       </div>
       {tradeOpen && trade ? (

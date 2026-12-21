@@ -45,7 +45,7 @@ async function resolveOrCreateCustomer(
 const REFERRAL_TRIAL_DAYS = 30;
 const REFERRAL_PERCENT_OFF = 10;
 
-const DEFAULT_REFERRAL_CODES = ["CryptoCoinCollectors2026", "BlackFriday2026"];
+export const DEFAULT_REFERRAL_CODES = ["CryptoCoinCollectors2026", "BlackFriday2026"];
 
 function referralCodes(): string[] {
   const extra = process.env["REFERRAL_CODE"];

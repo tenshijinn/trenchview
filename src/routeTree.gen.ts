@@ -21,11 +21,13 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAlertsRouteImport } from './routes/_authenticated/alerts'
 import { Route as AuthenticatedSocialScreenshotsRouteImport } from './routes/_authenticated/social-screenshots'
+import { Route as ApiTrackRouteImport } from './routes/api/track'
 import { Route as DocsIndexRouteImport } from './routes/docs.index'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as ApiPublicCronPrepareSocialRouteImport } from './routes/api/public/cron/prepare-social'
 import { Route as ApiPublicCronRunAlertsRouteImport } from './routes/api/public/cron/run-alerts'
+import { Route as ApiPublicCronSyncNotionBiRouteImport } from './routes/api/public/cron/sync-notion-bi'
 import { Route as ApiPublicOwnerMcpRouteImport } from './routes/api/public/owner/mcp'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as ApiPublicSocialCardRouteImport } from './routes/api/public/social/card'
@@ -94,6 +96,11 @@ const AuthenticatedSocialScreenshotsRoute =
     path: '/social-screenshots',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiTrackRoute = ApiTrackRouteImport.update({
+  id: '/api/track',
+  path: '/api/track',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DocsIndexRoute = DocsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -120,6 +127,12 @@ const ApiPublicCronRunAlertsRoute = ApiPublicCronRunAlertsRouteImport.update({
   path: '/api/public/cron/run-alerts',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCronSyncNotionBiRoute =
+  ApiPublicCronSyncNotionBiRouteImport.update({
+    id: '/api/public/cron/sync-notion-bi',
+    path: '/api/public/cron/sync-notion-bi',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicOwnerMcpRoute = ApiPublicOwnerMcpRouteImport.update({
   id: '/api/public/owner/mcp',
   path: '/api/public/owner/mcp',
@@ -166,11 +179,13 @@ export interface FileRoutesByFullPath {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/alerts': typeof AuthenticatedAlertsRoute
   '/social-screenshots': typeof AuthenticatedSocialScreenshotsRoute
+  '/api/track': typeof ApiTrackRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/docs/': typeof DocsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/cron/prepare-social': typeof ApiPublicCronPrepareSocialRoute
   '/api/public/cron/run-alerts': typeof ApiPublicCronRunAlertsRoute
+  '/api/public/cron/sync-notion-bi': typeof ApiPublicCronSyncNotionBiRoute
   '/api/public/owner/mcp': typeof ApiPublicOwnerMcpRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/social/card': typeof ApiPublicSocialCardRoute
@@ -189,11 +204,13 @@ export interface FileRoutesByTo {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/alerts': typeof AuthenticatedAlertsRoute
   '/social-screenshots': typeof AuthenticatedSocialScreenshotsRoute
+  '/api/track': typeof ApiTrackRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/docs': typeof DocsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/cron/prepare-social': typeof ApiPublicCronPrepareSocialRoute
   '/api/public/cron/run-alerts': typeof ApiPublicCronRunAlertsRoute
+  '/api/public/cron/sync-notion-bi': typeof ApiPublicCronSyncNotionBiRoute
   '/api/public/owner/mcp': typeof ApiPublicOwnerMcpRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/social/card': typeof ApiPublicSocialCardRoute
@@ -215,11 +232,13 @@ export interface FileRoutesById {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/alerts': typeof AuthenticatedAlertsRoute
   '/_authenticated/social-screenshots': typeof AuthenticatedSocialScreenshotsRoute
+  '/api/track': typeof ApiTrackRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/docs/': typeof DocsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/cron/prepare-social': typeof ApiPublicCronPrepareSocialRoute
   '/api/public/cron/run-alerts': typeof ApiPublicCronRunAlertsRoute
+  '/api/public/cron/sync-notion-bi': typeof ApiPublicCronSyncNotionBiRoute
   '/api/public/owner/mcp': typeof ApiPublicOwnerMcpRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/social/card': typeof ApiPublicSocialCardRoute
@@ -241,11 +260,13 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/alerts'
     | '/social-screenshots'
+    | '/api/track'
     | '/docs/$slug'
     | '/docs/'
     | '/.lovable/oauth/consent'
     | '/api/public/cron/prepare-social'
     | '/api/public/cron/run-alerts'
+    | '/api/public/cron/sync-notion-bi'
     | '/api/public/owner/mcp'
     | '/api/public/payments/webhook'
     | '/api/public/social/card'
@@ -264,11 +285,13 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/alerts'
     | '/social-screenshots'
+    | '/api/track'
     | '/docs/$slug'
     | '/docs'
     | '/.lovable/oauth/consent'
     | '/api/public/cron/prepare-social'
     | '/api/public/cron/run-alerts'
+    | '/api/public/cron/sync-notion-bi'
     | '/api/public/owner/mcp'
     | '/api/public/payments/webhook'
     | '/api/public/social/card'
@@ -289,11 +312,13 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/alerts'
     | '/_authenticated/social-screenshots'
+    | '/api/track'
     | '/docs/$slug'
     | '/docs/'
     | '/.lovable/oauth/consent'
     | '/api/public/cron/prepare-social'
     | '/api/public/cron/run-alerts'
+    | '/api/public/cron/sync-notion-bi'
     | '/api/public/owner/mcp'
     | '/api/public/payments/webhook'
     | '/api/public/social/card'
@@ -313,9 +338,11 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  ApiTrackRoute: typeof ApiTrackRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPublicCronPrepareSocialRoute: typeof ApiPublicCronPrepareSocialRoute
   ApiPublicCronRunAlertsRoute: typeof ApiPublicCronRunAlertsRoute
+  ApiPublicCronSyncNotionBiRoute: typeof ApiPublicCronSyncNotionBiRoute
   ApiPublicOwnerMcpRoute: typeof ApiPublicOwnerMcpRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
   ApiPublicSocialCardRoute: typeof ApiPublicSocialCardRoute
@@ -410,6 +437,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSocialScreenshotsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/track': {
+      id: '/api/track'
+      path: '/api/track'
+      fullPath: '/api/track'
+      preLoaderRoute: typeof ApiTrackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/docs/': {
       id: '/docs/'
       path: '/'
@@ -443,6 +477,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/cron/run-alerts'
       fullPath: '/api/public/cron/run-alerts'
       preLoaderRoute: typeof ApiPublicCronRunAlertsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/cron/sync-notion-bi': {
+      id: '/api/public/cron/sync-notion-bi'
+      path: '/api/public/cron/sync-notion-bi'
+      fullPath: '/api/public/cron/sync-notion-bi'
+      preLoaderRoute: typeof ApiPublicCronSyncNotionBiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/owner/mcp': {
@@ -527,9 +568,11 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  ApiTrackRoute: ApiTrackRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiPublicCronPrepareSocialRoute: ApiPublicCronPrepareSocialRoute,
   ApiPublicCronRunAlertsRoute: ApiPublicCronRunAlertsRoute,
+  ApiPublicCronSyncNotionBiRoute: ApiPublicCronSyncNotionBiRoute,
   ApiPublicOwnerMcpRoute: ApiPublicOwnerMcpRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
   ApiPublicSocialCardRoute: ApiPublicSocialCardRoute,

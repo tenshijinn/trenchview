@@ -120,6 +120,13 @@
       "when": 1797463659233,
       "tag": "0016_comp_invites",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797869175999,
+      "tag": "0017_business_intelligence_tracking",
+      "breakpoints": true
     }
   ]
 }

@@ -212,6 +212,83 @@ export type Database = {
         }
         Relationships: []
       }
+      analytics_events: {
+        Row: {
+          created_at: string
+          event: string
+          host: string
+          id: number
+          internal: boolean
+          path: string
+          props: NonNullable<Json>
+          referrer_host: string
+          session_id: string
+          user_id: string | null
+          utm_campaign: string
+          utm_medium: string
+          utm_source: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event: string
+          host?: string
+          id?: never
+          internal?: boolean
+          path?: string
+          props?: NonNullable<Json>
+          referrer_host?: string
+          session_id: string
+          user_id?: string | null
+          utm_campaign?: string
+          utm_medium?: string
+          utm_source?: string
+        }
+        Update: {
+          created_at?: string
+          event?: string
+          host?: string
+          id?: never
+          internal?: boolean
+          path?: string
+          props?: NonNullable<Json>
+          referrer_host?: string
+          session_id?: string
+          user_id?: string | null
+          utm_campaign?: string
+          utm_medium?: string
+          utm_source?: string
+        }
+        Relationships: []
+      }
+      api_usage_daily: {
+        Row: {
+          day: string
+          errors: number
+          item: string
+          provider: string
+          rate_limited: number
+          requests: number
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          errors?: number
+          item: string
+          provider: string
+          rate_limited?: number
+          requests?: number
+        }
+        Update: {
+          day?: string
+          errors?: number
+          item?: string
+          provider?: string
+          rate_limited?: number
+          requests?: number
+        }
+        Relationships: []
+      }
       app_user_connections: {
         Row: {
           connection_key_ciphertext: string
@@ -237,6 +314,81 @@ export type Database = {
           id?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      bi_notion_rows: {
+        Row: {
+          db: string
+          hash: string
+          page_id: string
+          row_key: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          db: string
+          hash: string
+          page_id: string
+          row_key: string
+          updated_at?: string
+        }
+        Update: {
+          db?: string
+          hash?: string
+          page_id?: string
+          row_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      bi_sync_runs: {
+        Row: {
+          detail: string | null
+          finished_at: string | null
+          id: number
+          ok: boolean
+          pending: number
+          started_at: string
+          written: number
+        }
+        ComputedFields: never
+        Insert: {
+          detail?: string | null
+          finished_at?: string | null
+          id?: never
+          ok?: boolean
+          pending?: number
+          started_at?: string
+          written?: number
+        }
+        Update: {
+          detail?: string | null
+          finished_at?: string | null
+          id?: never
+          ok?: boolean
+          pending?: number
+          started_at?: string
+          written?: number
+        }
+        Relationships: []
+      }
+      bi_sync_state: {
+        Row: {
+          key: string
+          updated_at: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -732,6 +884,20 @@ export type Database = {
           sub_status: string
           uid: string
         }[]
+      }
+      bi_snapshot: {
+        Args: { _from: string; _internal_emails: string[]; _to: string }
+        Returns: Json
+      }
+      bump_api_usage: {
+        Args: {
+          _errors: number
+          _item: string
+          _provider: string
+          _rate_limited: number
+          _requests: number
+        }
+        Returns: undefined
       }
       claim_comp_invite: {
         Args: { _email: string; _user_id: string }

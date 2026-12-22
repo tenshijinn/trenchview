@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { HomeRotator } from "@/components/HomeRotator";
 import videoAsset from "@/assets/tokens-bg-video-web.webm.asset.json";
@@ -72,6 +72,7 @@ function Landing() {
           </a>
           <nav className="tv-nav" aria-label="Main">
             <a href="/docs">DOCS</a>
+            <Link className="tv-story-nav" to="/story">STORY</Link>
             <a className="tv-cta" href={appHref}>
               LAUNCH CHARTS
             </a>
@@ -146,6 +147,7 @@ function Landing() {
                 height={124}
               />
             </a>
+            <Link className="tv-story-badge" to="/story">Read the build story →</Link>
           </div>
           <span>
             <b>TrenchView</b> Built by Arubaito Labs Ltd, UK. Copyright 2026-2027.

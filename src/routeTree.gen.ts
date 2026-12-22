@@ -18,6 +18,7 @@ import { Route as McpRouteImport } from './routes/mcp'
 import { Route as McpInfoRouteImport } from './routes/mcp-info'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as StoryRouteImport } from './routes/story'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAlertsRouteImport } from './routes/_authenticated/alerts'
 import { Route as AuthenticatedSocialScreenshotsRouteImport } from './routes/_authenticated/social-screenshots'
@@ -77,6 +78,11 @@ const PricingRoute = PricingRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StoryRoute = StoryRouteImport.update({
+  id: '/story',
+  path: '/story',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Char91DotwellKnownChar93OauthProtectedResourceRoute =
@@ -176,6 +182,7 @@ export interface FileRoutesByFullPath {
   '/mcp-info': typeof McpInfoRoute
   '/pricing': typeof PricingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/story': typeof StoryRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/alerts': typeof AuthenticatedAlertsRoute
   '/social-screenshots': typeof AuthenticatedSocialScreenshotsRoute
@@ -201,6 +208,7 @@ export interface FileRoutesByTo {
   '/mcp-info': typeof McpInfoRoute
   '/pricing': typeof PricingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/story': typeof StoryRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/alerts': typeof AuthenticatedAlertsRoute
   '/social-screenshots': typeof AuthenticatedSocialScreenshotsRoute
@@ -229,6 +237,7 @@ export interface FileRoutesById {
   '/mcp-info': typeof McpInfoRoute
   '/pricing': typeof PricingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/story': typeof StoryRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/alerts': typeof AuthenticatedAlertsRoute
   '/_authenticated/social-screenshots': typeof AuthenticatedSocialScreenshotsRoute
@@ -257,6 +266,7 @@ export interface FileRouteTypes {
     | '/mcp-info'
     | '/pricing'
     | '/sitemap.xml'
+    | '/story'
     | '/.well-known/oauth-protected-resource'
     | '/alerts'
     | '/social-screenshots'
@@ -282,6 +292,7 @@ export interface FileRouteTypes {
     | '/mcp-info'
     | '/pricing'
     | '/sitemap.xml'
+    | '/story'
     | '/.well-known/oauth-protected-resource'
     | '/alerts'
     | '/social-screenshots'
@@ -309,6 +320,7 @@ export interface FileRouteTypes {
     | '/mcp-info'
     | '/pricing'
     | '/sitemap.xml'
+    | '/story'
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/alerts'
     | '/_authenticated/social-screenshots'
@@ -337,6 +349,7 @@ export interface RootRouteChildren {
   McpInfoRoute: typeof McpInfoRoute
   PricingRoute: typeof PricingRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  StoryRoute: typeof StoryRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ApiTrackRoute: typeof ApiTrackRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
@@ -414,6 +427,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/story': {
+      id: '/story'
+      path: '/story'
+      fullPath: '/story'
+      preLoaderRoute: typeof StoryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/oauth-protected-resource': {
@@ -566,6 +586,7 @@ const rootRouteChildren: RootRouteChildren = {
   McpInfoRoute: McpInfoRoute,
   PricingRoute: PricingRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  StoryRoute: StoryRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ApiTrackRoute: ApiTrackRoute,

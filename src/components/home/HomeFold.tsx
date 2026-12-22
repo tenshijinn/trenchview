@@ -487,6 +487,9 @@ export function HomeFold({ appHref }: { appHref: string }) {
             <Link className="btn" to="/docs">
               Read the docs ↗
             </Link>
+            <Link className="btn" to="/story">
+              Read the build story ↗
+            </Link>
           </div>
           <div className="disclaimer">
             Charts and tools, not financial advice. Signals come from your indicators. We never hold

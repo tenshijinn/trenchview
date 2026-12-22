@@ -43,6 +43,9 @@ function DocsLayout() {
         </div>
       ))}
       {sections.length === 0 && <p className="text-muted-foreground">No pages match.</p>}
+      <Link to="/story" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-1.5 text-primary hover:bg-muted">
+        Read the build story ↗
+      </Link>
     </nav>
   );
 

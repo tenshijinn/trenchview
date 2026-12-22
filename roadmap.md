@@ -71,3 +71,7 @@
 - [x] Schedule the sync at 00:00, 06:00, 12:00 and 18:00 UTC.
 - [ ] Notion views and charts (weekly/monthly/quarterly groupings, graphs) are added by hand in Notion; the Notion connection cannot create them. Week, Month and Quarter columns are ready for grouping.
 - [ ] Measured infrastructure cost and completed-swap counts are not available to the site and stay blank.
+
+# Build story
+- [x] Add /story with the owner's supplied editorial design, screenshots and Google Drive demo.
+- [x] Add homepage and docs links; desktop/mobile layout, deferred video loading, playback, sitemap and clean runtime verified.

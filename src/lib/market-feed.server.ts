@@ -187,6 +187,8 @@ export async function fetchLiveSeries(
   });
 }
 
+export const STALE_REFRESH_BUDGET_MS = 1500;
+
 const seriesRefresh = new Map<string, Promise<void>>();
 
 async function refreshSeries(id: string, days: string): Promise<void> {
@@ -244,7 +246,7 @@ export async function loadSeries(
   } else if (Date.now() - Date.parse(row.updated_at) > seriesTtl(days)) {
     // Workers cancel un-awaited work after responding, so refresh inline
     // (bounded) and fall back to the stored copy if the provider is slow.
-    await Promise.race([refreshSeries(id, days), new Promise((r) => setTimeout(r, 8000))]);
+    await Promise.race([refreshSeries(id, days), new Promise((r) => setTimeout(r, STALE_REFRESH_BUDGET_MS))]);
     row = (await read()) ?? row;
   }
   return { prices: row.points ?? [], volumes: row.volumes ?? [], source: sourceFromKey(row.days) };

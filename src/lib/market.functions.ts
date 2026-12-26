@@ -5,7 +5,7 @@ import { rangeFetchDays, resolveRange, sliceToRange } from "./history-range";
 import type { Candle } from "./indicators";
 import { hyperliquidMarkets, hyperliquidDelisted } from "./hyperliquid.server";
 import type { MarketSource } from "./market-sources";
-import { cgFetch, loadRangeSeries, loadSeries, readDb, writeDb } from "./market-feed.server";
+import { cgFetch, loadRangeSeries, loadSeries, readDb, STALE_REFRESH_BUDGET_MS, writeDb } from "./market-feed.server";
 
 
 type MarketRow = {
@@ -158,7 +158,7 @@ export const getMarketTokens = createServerFn({ method: "GET" }).handler(
         await refreshTokens();
         rows = await read();
       } else {
-        await Promise.race([refreshTokens(), new Promise((r) => setTimeout(r, 8000))]);
+        await Promise.race([refreshTokens(), new Promise((r) => setTimeout(r, STALE_REFRESH_BUDGET_MS))]);
         rows = await read();
       }
     }

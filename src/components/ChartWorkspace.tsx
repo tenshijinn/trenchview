@@ -64,9 +64,11 @@ import { CHART_THEME, PALETTES, paletteFor } from "@/lib/chart-palettes";
 import { cachedMarket, storeMarket, TIMEFRAMES, type Token } from "@/lib/market";
 import { DEFAULT_HISTORY_RANGE, HISTORY_RANGES, rangeAllowed, readHistoryRange, resolveRange, saveHistoryRange } from "@/lib/history-range";
 import { getMarketTokens, getRatioCandles } from "@/lib/market.functions";
+import { chartCacheKey, readChartCache, writeChartCache } from "@/lib/chart-cache";
 import { applyFeedRelink, checkFeedRelink } from "@/lib/feed-relink.functions";
 import type { FeedRelink } from "@/lib/feed-relink";
 import { BrandLogo } from "./BrandLogo";
+import { ChartLoadingOrb } from "./ChartLoadingOrb";
 
 import { isSignalKey, runBacktest } from "@/lib/backtest";
 import { tradeLevels } from "@/lib/trade-levels";
@@ -496,10 +498,28 @@ export function ChartWorkspace({
     if (!tokenA || !tokenB || tokenA.id === tokenB.id) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    setStatus("loading");
-    setCandles([]);
-    setPriceSources({ a: null, b: null });
-    setDelistedIds([]);
+    const cacheKey = chartCacheKey({
+      a: tokenA.id,
+      b: tokenB.id,
+      tf,
+      range: activeRange?.k ?? "auto",
+      deep: tyranoMode,
+      access: `${member ? "member" : "free"}:${identity || "anonymous"}`,
+    });
+    // A recent chart stays on screen while its fresh copy loads; only cold loads show the orb.
+    const cached = lpMode ? null : readChartCache(cacheKey);
+    if (cached) {
+      setCandles(cached.candles);
+      setPriceSources({ a: cached.sourceA, b: cached.sourceB });
+      setDelistedIds(cached.delistedIds);
+      setLoadedChart(JSON.stringify([tokenA.id, tokenB.id, tf]));
+      setStatus("idle");
+    } else {
+      setStatus("loading");
+      setCandles([]);
+      setPriceSources({ a: null, b: null });
+      setDelistedIds([]);
+    }
     setLpStats({ a: null, b: null });
 
     const request = lpMode && lpA && lpB
@@ -522,8 +542,13 @@ export function ChartWorkspace({
           setPriceSources({ a: result.sourceA, b: result.sourceB });
           setDelistedIds(result.delistedIds);
           if (c.length) {
+            if (!lpMode) writeChartCache(cacheKey, { candles: c, sourceA: result.sourceA, sourceB: result.sourceB, delistedIds: result.delistedIds });
             setCandles(c);
             setLoadedChart(JSON.stringify([tokenA.id, tokenB.id, tf]));
+            setStatus("idle");
+          } else if (cached) {
+            // A background refresh returning nothing must not blank a chart that was already usable.
+            setCandles(cached.candles);
             setStatus("idle");
           } else if (attempt < 1 && !result.delistedIds.length) {
             timer = setTimeout(() => load(attempt + 1), 4000);
@@ -533,7 +558,7 @@ export function ChartWorkspace({
           }
         })
         .catch(() => {
-          if (cancelled) return;
+          if (cancelled || cached) return;
           // Price data can be briefly rate limited — retry quietly a few times.
           if (attempt < 5) {
             timer = setTimeout(() => load(attempt + 1), 5000 * (attempt + 1));
@@ -549,7 +574,7 @@ export function ChartWorkspace({
       if (timer) clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tokenA, tokenB, tf, lpMode, activeRange?.k, rangeRestored, authLoading, identity, authRevision, member]);
+  }, [tokenA, tokenB, tf, lpMode, activeRange?.k, rangeRestored, authLoading, identity, authRevision, member, tyranoMode]);
 
   /* ---------- removed listings: offer the price-verified successor ---------- */
   const lastCandleTime = candles[candles.length - 1]?.time;
@@ -1774,7 +1799,7 @@ export function ChartWorkspace({
             {status !== "idle" || !candles.length ? (
               <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-card/70 px-6 text-center text-sm text-muted-foreground">
                 {status === "loading"
-                  ? `Loading ${tokenA?.symbol ?? ""} / ${tokenB?.symbol ?? ""} …`
+                  ? <ChartLoadingOrb color={paletteFor(palette).up} dark={dark} label={`Loading ${tokenA?.symbol ?? ""} / ${tokenB?.symbol ?? ""} …`} />
                   : status === "empty"
                   ? delistedSymbols ? `${delistedSymbols} is delisted on Hyperliquid. No historical data is available for this timeframe.` : relinks.length ? `${relinks.map(r => r.symbol).join(" / ")} is no longer listed on CoinGecko, so this pair has no price feed.` : "Not enough price history for this timeframe — try a shorter one."
                   : status === "error"

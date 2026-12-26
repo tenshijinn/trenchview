@@ -79,3 +79,8 @@
 # Temporary CoinGecko key fallback
 - [x] Retry standard-key 401 responses with the extended-history key across normal market and Community reads; preserve automatic return to standard credentials.
 - [x] All 218 regression tests passed; signed-in META/VR 4H candles visibly restored in the browser, build clean.
+
+# Chart loading speed
+- [x] Remember recent chart responses in the browser and cap stale market refreshes at 1.5 seconds.
+- [x] Replace the plain loading message with a solving orb tinted to the active up-candle colour, with pointer gravity.
+- [x] Run regression tests and verify cold loading, instant repeat views, palette colours and reduced-motion behaviour in the browser; 221 tests passed.

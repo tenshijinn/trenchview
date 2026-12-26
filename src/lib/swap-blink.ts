@@ -39,7 +39,7 @@ export function swapActionUrl(origin: string, inputMint: string, outputMint: str
 }
 
 export function blinkUrl(actionUrl: string): string {
-  const url = new URL("https://dial.to/");
+  const url = new URL("https://spool-action.vercel.app/");
   url.searchParams.set("action", `solana-action:${actionUrl}`);
   return url.toString();
 }

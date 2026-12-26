@@ -8,6 +8,7 @@ describe("swap Blink links", () => {
   it("preserves the exact ordered pair and dynamically supplied amount", () => {
     const action = swapActionUrl(site, sol, usdc, "0.25");
     expect(action).toBe(`${site}/api/public/actions/swap/${sol}/${usdc}?amount=0.25`);
+    expect(new URL(blinkUrl(action)).origin).toBe("https://spool-action.vercel.app");
     expect(new URL(blinkUrl(action)).searchParams.get("action")).toBe(`solana-action:${action}`);
     expect(swapActionUrl(site, usdc, sol)).toContain(`${usdc}/${sol}`);
   });

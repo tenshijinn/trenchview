@@ -2,6 +2,7 @@ import { priorPrice, callPriceWindow, type ChartCall } from "./community";
 import { fetchPublicPost } from "./public-x";
 import { fetchCallToken } from "./call-token.server";
 import { hyperliquidMarkets, hyperliquidRange } from "./hyperliquid.server";
+import { coinGeckoRequest } from "./coingecko-request.server";
 
 export async function resolveCallPair(a: string, b: string) {
   if (a === b) throw new Error("Choose two different assets.");
@@ -34,11 +35,7 @@ async function historicalPrice(id: string, atMs: number): Promise<[number, numbe
     const series = await hyperliquidRange(asset.coin, atMs - 600000, atMs);
     return priorPrice(series.prices, atMs);
   }
-  const key = process.env['COINGECKO_PRO_API_KEY'] || process.env['COINGECKO_API_KEY'];
-  const pro = Boolean(process.env['COINGECKO_PRO_API_KEY']);
-  const headers: Record<string, string> = { accept: "application/json" };
-  if (key) headers[pro ? "x-cg-pro-api-key" : "x-cg-demo-api-key"] = key;
-  const response = await fetch(`https://${pro ? "pro-api" : "api"}.coingecko.com/api/v3/coins/${encodeURIComponent(id)}/market_chart/range?vs_currency=usd&from=${window.from}&to=${window.to}`, { headers });
+  const response = await coinGeckoRequest(`/coins/${encodeURIComponent(id)}/market_chart/range?vs_currency=usd&from=${window.from}&to=${window.to}`);
   if (!response.ok) { console.warn(`Call history unavailable [${response.status}] for ${id}`); return null; }
   const raw = await response.json() as { prices?: [number, number][] };
   const points = raw.prices ?? [];

@@ -75,3 +75,7 @@
 # Build story
 - [x] Add /story with the owner's supplied editorial design, screenshots and Google Drive demo.
 - [x] Add homepage and docs links; desktop/mobile layout, deferred video loading, playback, sitemap and clean runtime verified.
+
+# Temporary CoinGecko key fallback
+- [x] Retry standard-key 401 responses with the extended-history key across normal market and Community reads; preserve automatic return to standard credentials.
+- [x] All 218 regression tests passed; signed-in META/VR 4H candles visibly restored in the browser, build clean.

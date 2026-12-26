@@ -4,6 +4,7 @@ import { coinGeckoId, historyKeys, sourceFromKey, type MarketSource } from "./ma
 import { selectMarketHistory } from "./select-market-history.server";
 import { fetchBinanceHistory } from "./binance-history.server";
 import { counted, endpointOf } from "./api-usage.server";
+import { coinGeckoRequest } from "./coingecko-request.server";
 
 const CG_FREE = "https://api.coingecko.com/api/v3";
 const CG_PRO = "https://pro-api.coingecko.com/api/v3";
@@ -50,14 +51,6 @@ export async function cgFetch<T>(path: string, ttlMs: number, opts: { deep?: boo
   const pending = inflight.get(path);
   if (pending) return pending as Promise<T>;
 
-  const cg = cgConfig();
-  const headers: Record<string, string> = {
-    accept: "application/json",
-    // CoinGecko rejects requests without a User-Agent with a 403.
-    "user-agent": "Mozilla/5.0 (compatible; TrenchView/1.0)",
-  };
-  if (cg.key) headers[cg.header] = cg.key;
-
   const task = queue(async () => {
     let lastErr = "";
     for (let i = 0; i < 3; i++) {
@@ -68,7 +61,7 @@ export async function cgFetch<T>(path: string, ttlMs: number, opts: { deep?: boo
       if (cooldown > 0) await sleep(cooldown);
       let res: Response;
       try {
-        res = await counted("coingecko", endpointOf(path), () => fetch(cg.base + path, { headers }), [404]);
+        res = await coinGeckoRequest(path);
       } catch {
         lastErr = "network";
         break;

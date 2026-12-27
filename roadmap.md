@@ -89,3 +89,8 @@
 - [x] Add direct runner-to-runner signals, persistent agent-confirmed holding tracking and duplicate protection; leave existing alert types unchanged.
 - [x] Add Trending runner controls, creation/status/confirmation agent tools, in-app docs and Hermes instructions.
 - [x] Verify rotation rules, retries and missing-data safeguards; signed-in monthly creation/removal, simulated real acknowledgement, anonymous/invalid-key denial and mobile layout. No wallet trade was attempted; publishing and configuring Hermes remain user steps.
+
+# Runner notification clarity
+- [x] Retry only unsuccessful channels for pending runner signals, keeping acknowledgement separate.
+- [x] Show the current tracked holding in runner card titles and clarify cadence in agent docs.
+- [x] Verify delivery regressions and the signed-in Alerts display; 238 tests and desktop/mobile checks passed. No wallet trade or outbound test notification attempted; republish for live changes.

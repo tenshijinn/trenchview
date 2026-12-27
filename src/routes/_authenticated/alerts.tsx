@@ -594,9 +594,15 @@ function AlertsPage() {
                 className="flex items-center justify-between rounded-xl border-2 border-border bg-card px-4 py-3 text-sm"
               >
                 <span>
-                  <strong className="text-primary">${a.symbol_a.toUpperCase()}</strong> vs{" "}
-                  <strong className="text-primary">${a.symbol_b.toUpperCase()}</strong> —{" "}
-                  {alertLabel(a.kind, a.config)} ·{" "}
+                  {a.kind === "trending_runner" ? <>
+                    <strong className="text-primary">Trending runner</strong> · holding{" "}
+                    <strong className="text-primary">${(a.runner_current_symbol ?? a.symbol_b).toUpperCase()}</strong> —{" "}
+                    {alertLabel(a.kind, a.config).replace(/^Trending runner ·\s*/, "")}
+                  </> : <>
+                    <strong className="text-primary">${a.symbol_a.toUpperCase()}</strong> vs{" "}
+                    <strong className="text-primary">${a.symbol_b.toUpperCase()}</strong> —{" "}
+                    {alertLabel(a.kind, a.config)}
+                  </>} ·{" "}
                   {TF_WORDS[a.timeframe] ?? a.timeframe}
                   <span className="ml-2 text-muted-foreground">
                     {[a.notify_email && (a.notify_email_address ?? "email"), a.notify_telegram && "telegram", a.notify_webhook && "webhook"]

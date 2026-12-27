@@ -110,7 +110,22 @@ export async function runRunnerAlerts(db: any, alerts: RunnerAlert[]): Promise<n
         fired++;
       }
       // Receipt alone never updates current_id. The agent confirms execution through MCP.
-      await deliver(db, { userId: alert.user_id, alertId: alert.id, message: `${String(pending["message"])}\n\nOpen the chart: ${String(pending["chart_url"])}`, email: alert.notify_email, telegram: alert.notify_telegram, emailTo: alert.notify_email_address, webhook: alert.notify_webhook, payload: pending as { id: string; timestamp: string }, subject: "TrenchView — Trending runner rotation" });
+      // Match the persisted outbox's exact message, including legacy delivery receipts.
+      // Only receipts since this signal's creation count, not an older identical route.
+      const message = `${String(pending["message"])}\n\nOpen the chart: ${String(pending["chart_url"])}`;
+      const channels = { email: alert.notify_email, telegram: alert.notify_telegram, webhook: alert.notify_webhook };
+      await Promise.all((Object.keys(channels) as Array<keyof typeof channels>).map(async channel => {
+        if (!channels[channel]) return;
+        const { data: receipts, error: receiptError } = await db.from("alert_deliveries")
+          .select("id").eq("user_id", alert.user_id).eq("alert_id", alert.id)
+          .eq("message", message).eq("channel", channel).eq("ok", true)
+          .gte("created_at", String(pending!["timestamp"])).limit(1);
+        if (receiptError) throw new Error("Runner delivery receipts unavailable");
+        if (receipts?.length) channels[channel] = false;
+      }));
+      if (channels.email || channels.telegram || channels.webhook) {
+        await deliver(db, { userId: alert.user_id, alertId: alert.id, message, ...channels, emailTo: alert.notify_email_address, payload: pending as { id: string; timestamp: string }, subject: "TrenchView — Trending runner rotation" });
+      }
     } catch (error) { console.error("runner alert check failed", alert.id, error); }
     finally {
       await db.from("runner_positions").update({ lease_token: null, lease_until: null }).eq("alert_id", alert.id).eq("lease_token", lease);

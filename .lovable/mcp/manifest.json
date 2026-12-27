@@ -264,7 +264,7 @@
       {
         "name": "create_alert",
         "title": "Create a signal alert",
-        "description": "Create a signal alert on a token pair for the signed-in account, on any chart timeframe. Combine up to 5 indicators (the alert fires when all agree), optionally with a trailing stop, or watch for the ratio moving by a set percentage. Deliver by email, Telegram and/or the account's webhook (see `set_alert_webhook`); every fired signal is also kept for `get_recent_signals`. Members only.",
+        "description": "Create an alert on any chart timeframe. Use kind trending_runner and token_b as the actual starting holding for automatic runner-to-runner ROTATE signals; omit token_a. A leading replacement must rise against the holding and all selected indicators must agree. Never automatically exits into USDC. Confirm each completed swap with acknowledge_runner_signal before the next rotation. Or use a fixed token pair with indicators/trailing stop or ratio_move. Deliver by email, Telegram and/or webhook. Members only.",
         "annotations": {
           "readOnlyHint": false,
           "destructiveHint": false,
@@ -275,14 +275,14 @@
           "type": "object",
           "properties": {
             "token_a": {
+              "description": "First token for fixed-pair alerts; omit for trending_runner, which selects the leading runner automatically.",
               "type": "string",
-              "minLength": 1,
-              "description": "Ticker, name or id of the first token. Smaller tokens and tokenized stocks outside the main list are found by exact ticker or CoinGecko id."
+              "minLength": 1
             },
             "token_b": {
               "type": "string",
               "minLength": 1,
-              "description": "Ticker, name or id of the second token."
+              "description": "Second token for fixed pairs; for trending_runner, the actual token currently held, used to seed tracking."
             },
             "timeframe": {
               "default": "1d",
@@ -300,7 +300,7 @@
               ]
             },
             "kind": {
-              "description": "Legacy single signal, or ratio_move. Prefer `signals`.",
+              "description": "Legacy single signal, ratio_move, or trending_runner for direct runner-to-runner rotation. Supply signals for trending_runner.",
               "type": "string",
               "enum": [
                 "ema_cross",
@@ -309,7 +309,8 @@
                 "rsi",
                 "macd",
                 "bollinger",
-                "ratio_move"
+                "ratio_move",
+                "trending_runner"
               ]
             },
             "signals": {
@@ -372,7 +373,6 @@
             }
           },
           "required": [
-            "token_a",
             "token_b"
           ]
         },
@@ -407,7 +407,7 @@
       {
         "name": "get_recent_signals",
         "title": "Get recent alert signals",
-        "description": "Return the signals that the signed-in account's alerts have fired, newest first. Each carries the pair, timeframe, signal (buy, exit, stop_hit, move_up, move_down, move_settled), ratio and USD prices at the time, trailing-stop level and price, each indicator's state and the strategy's backtest figures. Pass `since` with the time of the last signal you handled to get only newer ones. Members only.",
+        "description": "Return fired signals newest first, including Trending runner rotate signals. Rotate carries action ROTATE, trade.sell (held runner), trade.buy (replacement), expiry and requires_acknowledgement. Check get_runner_status before trading; history includes already executed or rejected signals. Confirm completed swaps with acknowledge_runner_signal. Fixed-pair buy/exit/stop_hit and ratio-move signals retain their existing meanings. Pass since for newer signals. Members only.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -502,6 +502,75 @@
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "type": "object",
           "properties": {}
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_runner_status",
+        "title": "Get runner holding and pending rotation",
+        "description": "Check the account's agent-reported holding, pending rotation and last acknowledgement before executing a Trending runner signal. A pending webhook is not proof a swap completed. Members only.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "alert_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": [
+            "alert_id"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "acknowledge_runner_signal",
+        "title": "Confirm or reject a runner rotation",
+        "description": "Report the outcome of the account's pending Trending runner signal. Use executed ONLY after the swap's final successful settlement, with its transaction reference; this advances the tracked holding. Use rejected when you definitely did not trade. If execution is uncertain, do not acknowledge: reconcile it first. Repeated confirmation of the same id is idempotent. Members only.",
+        "annotations": {
+          "readOnlyHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "alert_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "signal_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "outcome": {
+              "type": "string",
+              "enum": [
+                "executed",
+                "rejected"
+              ]
+            },
+            "transaction": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "alert_id",
+            "signal_id",
+            "outcome"
+          ]
         },
         "outputSchema": null
       },

@@ -60,7 +60,7 @@ async function run(): Promise<{ checked: number; fired: number }> {
   const { loadSeries } = await import("@/lib/market-feed.server");
   const seriesCache = new Map<string, Series>();
   const deadline = Date.now() + REFRESH_BUDGET_MS;
-  await mapLimit(uniqueSeriesKeys(active), REFRESH_CONCURRENCY, async ({ tokenId, days }) => {
+  await mapLimit(uniqueSeriesKeys(active.filter(a => a.kind !== "trending_runner")), REFRESH_CONCURRENCY, async ({ tokenId, days }) => {
     try {
       // Past the time budget, use the stored copy; the next run refreshes it.
       const loaded = await loadSeries(db, tokenId, days, { refresh: Date.now() < deadline });
@@ -72,6 +72,7 @@ async function run(): Promise<{ checked: number; fired: number }> {
   const EMPTY: Series = { prices: [], volumes: [] };
 
   for (const alert of active) {
+    if (alert.kind === "trending_runner") continue;
     const tf = TIMEFRAMES.find((t) => t.k === alert.timeframe) ?? TIMEFRAMES[5]!;
     const days = alertDays(alert.timeframe);
     const a = seriesCache.get(`${alert.token_a}:${days}`) ?? EMPTY;
@@ -184,6 +185,8 @@ async function run(): Promise<{ checked: number; fired: number }> {
     fired += 1;
   }
 
+  const { runRunnerAlerts } = await import("@/lib/runner-alerts.server");
+  fired += await runRunnerAlerts(db, active.filter(a => a.kind === "trending_runner"));
   await db.from("job_runs").insert({ job: "run-alerts", checked: rows.length, fired });
 
   return { checked: rows.length, fired };

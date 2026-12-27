@@ -127,6 +127,34 @@
       "when": 1797869175999,
       "tag": "0017_business_intelligence_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798334103790,
+      "tag": "0018_trending_runner_signals",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798334135713,
+      "tag": "0019_runner_tracking_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798334292732,
+      "tag": "0020_runner_exit_latching",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798334715578,
+      "tag": "0021_runner_table_privileges",
+      "breakpoints": true
     }
   ]
 }

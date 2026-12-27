@@ -42,6 +42,8 @@ export type NewAlert = {
 };
 
 export interface MemberAccess {
+  runnerStatus(id: string): Promise<unknown>;
+  acknowledgeRunner(id: string, signal: string, outcome: string, transaction: string | null): Promise<unknown>;
   listAlerts(): Promise<AlertRecord[]>;
   createAlert(alert: NewAlert): Promise<string | null>;
   deleteAlert(id: string): Promise<void>;
@@ -116,6 +118,14 @@ export async function memberStatus(ctx: Ctx): Promise<MemberStatus> {
 function keyAccess(key: string): MemberAccess {
   const supabase = supabaseAnon();
   return {
+    async runnerStatus(id) {
+      const { data, error } = await supabase.rpc("agent_key_runner_status_v1", { _key: key, _alert: id });
+      fail(error); return data;
+    },
+    async acknowledgeRunner(id, signal, outcome, transaction) {
+      const { data, error } = await supabase.rpc("agent_key_runner_ack_v1", { _key: key, _alert: id, _signal: signal, _outcome: outcome, _transaction: transaction });
+      fail(error); return data;
+    },
     async listAlerts() {
       const { data, error } = await supabase.rpc("agent_key_list_alerts", { _key: key });
       fail(error);
@@ -172,6 +182,14 @@ function keyAccess(key: string): MemberAccess {
 function oauthAccess(ctx: Ctx): MemberAccess {
   const supabase = supabaseForUser(ctx);
   return {
+    async runnerStatus(id) {
+      const { data, error } = await supabase.rpc("runner_status_v1", { _alert: id });
+      fail(error); return data;
+    },
+    async acknowledgeRunner(id, signal, outcome, transaction) {
+      const { data, error } = await supabase.rpc("runner_ack_v1", { _alert: id, _signal: signal, _outcome: outcome, _transaction: transaction });
+      fail(error); return data;
+    },
     async listAlerts() {
       const { data, error } = await supabase.from("alerts").select(ALERT_COLUMNS).order("created_at", { ascending: false });
       fail(error);

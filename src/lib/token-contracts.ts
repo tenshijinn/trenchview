@@ -82,13 +82,14 @@ export function tokenChains(listing: ListingFacts | null, id: string): TokenChai
   return out;
 }
 
-export type TradeAction = "BUY" | "SELL";
+export type TradeAction = "BUY" | "SELL" | "ROTATE";
 
 /**
  * A long signal on A/B means holding token A, paid for with token B, exactly as
  * the chart's backtest trades it; leaving the trade swaps A back to B.
  */
 export function tradeAction(signal: string): TradeAction | null {
+  if (signal === "rotate") return "ROTATE";
   if (signal === "buy" || signal === "test") return "BUY";
   if (signal === "exit" || signal === "stop_hit") return "SELL";
   return null;
@@ -100,8 +101,8 @@ const leg = (role: "token_a" | "token_b", asset: TokenAsset) => ({ role, id: ass
 export function tradeLeg(signal: string, a: TokenAsset, b: TokenAsset, resolved: boolean) {
   const action = tradeAction(signal);
   if (!action) return null;
-  const sell = action === "BUY" ? leg("token_b", b) : leg("token_a", a);
-  const buy = action === "BUY" ? leg("token_a", a) : leg("token_b", b);
+  const sell = action !== "SELL" ? leg("token_b", b) : leg("token_a", a);
+  const buy = action !== "SELL" ? leg("token_a", a) : leg("token_b", b);
   let shared: { chain: string; family: ChainFamily; chain_id: number | null; sell_contract: string | null; buy_contract: string | null; sell_decimals: number | null; buy_decimals: number | null } | null = null;
   for (const s of sell.chains) {
     const m = buy.chains.find((c) => c.chain === s.chain);

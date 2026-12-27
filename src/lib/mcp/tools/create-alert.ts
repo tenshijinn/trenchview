@@ -13,15 +13,15 @@ export default defineAppTool({
   name: "create_alert",
   title: "Create a signal alert",
   description:
-    "Create a signal alert on a token pair for the signed-in account, on any chart timeframe. Combine up to 5 indicators (the alert fires when all agree), optionally with a trailing stop, or watch for the ratio moving by a set percentage. Deliver by email, Telegram and/or the account's webhook (see `set_alert_webhook`); every fired signal is also kept for `get_recent_signals`. Members only.",
+    "Create an alert on any chart timeframe. Use kind trending_runner and token_b as the actual starting holding for automatic runner-to-runner ROTATE signals; omit token_a. A leading replacement must rise against the holding and all selected indicators must agree. Never automatically exits into USDC. Confirm each completed swap with acknowledge_runner_signal before the next rotation. Or use a fixed token pair with indicators/trailing stop or ratio_move. Deliver by email, Telegram and/or webhook. Members only.",
   inputSchema: {
-    token_a: z.string().min(1).describe("Ticker, name or id of the first token. Smaller tokens and tokenized stocks outside the main list are found by exact ticker or CoinGecko id."),
-    token_b: z.string().min(1).describe("Ticker, name or id of the second token."),
+    token_a: z.string().min(1).optional().describe("First token for fixed-pair alerts; omit for trending_runner, which selects the leading runner automatically."),
+    token_b: z.string().min(1).describe("Second token for fixed pairs; for trending_runner, the actual token currently held, used to seed tracking."),
     timeframe: timeframeInput("1d").describe("Candle timeframe the signal is read on. Alerts are checked every five minutes on every timeframe."),
     kind: z
-      .enum(["ema_cross", "sma200", "supertrend", "rsi", "macd", "bollinger", "ratio_move"])
+      .enum(["ema_cross", "sma200", "supertrend", "rsi", "macd", "bollinger", "ratio_move", "trending_runner"])
       .optional()
-      .describe("Legacy single signal, or ratio_move. Prefer `signals`."),
+      .describe("Legacy single signal, ratio_move, or trending_runner for direct runner-to-runner rotation. Supply signals for trending_runner."),
     signals: signalsInput(MAX_ALERT_SIGNALS)
       .optional()
       .describe(`1 to 5 indicators to combine; the alert fires a buy only when all of them agree. Each is long when: ${SIGNAL_GUIDE}.`),
@@ -44,15 +44,17 @@ export default defineAppTool({
   handler: async (input, ctx) => {
     const access = await requireMember(ctx);
     const anon = supabaseAnon();
+    const trending = input.kind === "trending_runner";
+    if (!trending && !input.token_a) throw new ToolError("Provide token_a for a fixed-pair alert.");
     const [a, b] = await Promise.all([
-      findToken(anon, input.token_a),
+      trending ? Promise.resolve({ id: "trending:leader", symbol: "RUNNER", name: "Trending runner" }) : findToken(anon, input.token_a!),
       findToken(anon, input.token_b),
     ]);
 
     const isMove = !input.signals && input.kind === "ratio_move";
     const signals = cleanSignals(input.signals ?? alertSignalKeys(input.kind ?? "ema_cross", {}));
     if (!isMove && !signals.length) throw new ToolError("Pick between 1 and 5 indicators.");
-    const kind = isMove ? "ratio_move" : "signals";
+    const kind = trending ? "trending_runner" : isMove ? "ratio_move" : "signals";
     const config = isMove ? { pct: input.pct ?? 10 } : { signals, trailingStop: stopConfig(input.trailing_stop) };
     const notifyWebhook = input.notify_webhook ?? false;
     if (notifyWebhook && !(await access.getWebhook())) {

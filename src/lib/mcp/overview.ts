@@ -32,6 +32,8 @@ export const MCP_OVERVIEW = {
       "An active TrenchView membership ($15/month) is required for every tool except get_membership.",
   },
   tools: [
+    { name: "get_runner_status", summary: "Check the agent-reported holding, pending rotation and last acknowledgement before trading." },
+    { name: "acknowledge_runner_signal", summary: "Confirm a settled runner swap with its transaction reference, or reject an unexecuted signal; only confirmation advances the holding." },
     {
       name: "list_top_gainers",
       summary: "The 24h top-gainers leaderboard used to pick chart pairs.",
@@ -62,7 +64,7 @@ export const MCP_OVERVIEW = {
     {
       name: "create_alert",
       summary:
-        "Create a signal alert on a token pair and any timeframe combining up to 5 indicators (e.g. EMA, RSI, Supertrend), optionally with a tight, basic or risky trailing stop (1x, 2x or 4x ATR), or a set percentage move, delivered by email, Telegram or webhook.",
+        "Create fixed-pair indicator/percentage alerts, or trending_runner alerts with token_b as the starting holding for runner-to-runner ROTATE signals; choose up to five indicators, trailing stop, timeframe and delivery channels.",
     },
     {
       name: "delete_alert",

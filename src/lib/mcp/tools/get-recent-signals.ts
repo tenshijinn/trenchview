@@ -6,7 +6,7 @@ export default defineAppTool({
   name: "get_recent_signals",
   title: "Get recent alert signals",
   description:
-    "Return the signals that the signed-in account's alerts have fired, newest first. Each carries the pair, timeframe, signal (buy, exit, stop_hit, move_up, move_down, move_settled), ratio and USD prices at the time, trailing-stop level and price, each indicator's state and the strategy's backtest figures. Pass `since` with the time of the last signal you handled to get only newer ones. Members only.",
+    "Return fired signals newest first, including Trending runner rotate signals. Rotate carries action ROTATE, trade.sell (held runner), trade.buy (replacement), expiry and requires_acknowledgement. Check get_runner_status before trading; history includes already executed or rejected signals. Confirm completed swaps with acknowledge_runner_signal. Fixed-pair buy/exit/stop_hit and ratio-move signals retain their existing meanings. Pass since for newer signals. Members only.",
   inputSchema: {
     since: z.string().datetime({ offset: true }).optional().describe("ISO time; only signals fired after it are returned."),
     limit: z.number().int().min(1).max(100).default(20).describe("How many signals to return at most."),

@@ -23,6 +23,7 @@ export type AlertRow = {
   enabled: boolean;
   last_state: string | null;
   last_fired_at: string | null;
+  runner_current_symbol?: string | null;
 };
 
 export type DeliveryRow = {
@@ -41,7 +42,12 @@ export const listAlerts = createServerFn({ method: "GET" })
       .from("alerts")
       .select("*")
       .order("created_at", { ascending: false });
-    return (data ?? []) as AlertRow[];
+    const rows = (data ?? []) as AlertRow[];
+    const ids = rows.filter(a => a.kind === "trending_runner").map(a => a.id);
+    if (!ids.length) return rows;
+    const { data: positions } = await context.supabase.from("runner_positions").select("alert_id,current_symbol").in("alert_id", ids);
+    const symbols = new Map((positions ?? []).map(p => [p.alert_id, p.current_symbol]));
+    return rows.map(row => row.kind === "trending_runner" ? { ...row, runner_current_symbol: symbols.get(row.id) ?? row.symbol_b } : row);
   });
 
 /** Recent send attempts, successful or not, for the signed-in user. */
@@ -79,7 +85,7 @@ const createSchema = z.object({
   symbolA: z.string().min(1),
   symbolB: z.string().min(1),
   timeframe: z.string().min(1),
-  kind: z.enum(["signals", "ratio_move"]),
+  kind: z.enum(["signals", "ratio_move", "trending_runner"]),
   signals: z.array(z.string()).max(MAX_ALERT_SIGNALS).default([]),
   trailingStop: z.union([z.boolean(), z.literal(0), z.literal(1), z.literal(2), z.literal(4)]).default(false),
   pct: z.number().min(0.1).max(1000).default(10),
@@ -92,7 +98,7 @@ const createSchema = z.object({
 export const createAlert = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => createSchema.parse(d))
-  .handler(async ({ data, context }): Promise<{ ok: boolean; error?: string }> => {
+  .handler(async ({ data, context }): Promise<{ ok: boolean; error?: string; id?: string }> => {
     const { isMember } = await import("./auth.server");
     if (!(await isMember(context.userId))) {
       return { ok: false, error: "Alerts are a member feature." };
@@ -106,17 +112,17 @@ export const createAlert = createServerFn({ method: "POST" })
       if (!hook) return { ok: false, error: "Save your webhook address on the Alerts page first." };
     }
     const signals = cleanSignals(data.signals);
-    if (data.kind === "signals" && !signals.length) {
+    if (data.kind !== "ratio_move" && !signals.length) {
       return { ok: false, error: `Pick between 1 and ${MAX_ALERT_SIGNALS} indicators.` };
     }
     // Stored in one fixed shape so the same combination can't be saved twice.
     const config =
-      data.kind === "signals" ? { signals, trailingStop: stopConfig(data.trailingStop) } : { pct: data.pct };
-    const { error } = await (context.supabase as any).from("alerts").insert({
+      data.kind !== "ratio_move" ? { signals, trailingStop: stopConfig(data.trailingStop) } : { pct: data.pct };
+    const { data: inserted, error } = await (context.supabase as any).from("alerts").insert({
       user_id: context.userId,
-      token_a: data.tokenA,
+      token_a: data.kind === "trending_runner" ? "trending:leader" : data.tokenA,
       token_b: data.tokenB,
-      symbol_a: data.symbolA,
+      symbol_a: data.kind === "trending_runner" ? "RUNNER" : data.symbolA,
       symbol_b: data.symbolB,
       timeframe: data.timeframe,
       kind: data.kind,
@@ -125,14 +131,14 @@ export const createAlert = createServerFn({ method: "POST" })
       notify_telegram: data.notifyTelegram,
       notify_email_address: data.notifyEmail ? data.notifyEmailAddress : null,
       notify_webhook: data.notifyWebhook,
-    });
+    }).select("id").single();
     if (error) {
       if ((error as any).code === "23505") {
         return { ok: false, error: "You already have that exact alert." };
       }
       return { ok: false, error: error.message };
     }
-    return { ok: true };
+    return { ok: true, id: String(inserted.id) };
   });
 
 export const deleteAlert = createServerFn({ method: "POST" })

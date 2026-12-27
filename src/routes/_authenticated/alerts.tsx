@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   createAlert,
@@ -50,6 +52,7 @@ export const Route = createFileRoute("/_authenticated/alerts")({
 
 const KINDS: Array<[string, string]> = [
   ["signals", "Indicator signals"],
+  ["trending_runner", "Trending runner"],
   ["ratio_move", "Ratio moves by a set %"],
 ];
 
@@ -66,6 +69,8 @@ function when(iso: string | null): string {
 type TgState = { code: string; linked: boolean; muted: boolean; bot: string | null };
 
 function AlertsPage() {
+  const create = useServerFn(createAlert);
+  const createMutation = useMutation({ mutationFn: create });
   const { user, loading, revision } = useAuth();
   const [member, setMember] = useState<boolean | null>(null);
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
@@ -184,32 +189,32 @@ function AlertsPage() {
     setError(null);
     const a = tokens.find((t) => t.id === tokenA);
     const b = tokens.find((t) => t.id === tokenB);
-    if (!a || !b || a.id === b.id) {
+    if (!b || (kind !== "trending_runner" && (!a || a.id === b.id))) {
       setError("Pick two different tokens.");
       return;
     }
-    if (kind === "signals" && signals.length === 0) {
+    if (kind !== "ratio_move" && signals.length === 0) {
       setError("Pick at least one indicator.");
       return;
     }
     setSaving(true);
-    const res = await createAlert({
+    const res = await createMutation.mutateAsync({
       data: {
-        tokenA: a.id,
+        tokenA: kind === "trending_runner" ? "trending:leader" : a!.id,
         tokenB: b.id,
-        symbolA: a.symbol,
+        symbolA: kind === "trending_runner" ? "RUNNER" : a!.symbol,
         symbolB: b.symbol,
         timeframe,
         kind,
-        signals: kind === "signals" ? signals : [],
-        trailingStop: kind === "signals" ? trailingStop : 0,
+        signals: kind !== "ratio_move" ? signals : [],
+        trailingStop: kind !== "ratio_move" ? trailingStop : 0,
         pct,
         notifyEmail: byEmail,
         notifyTelegram: byTelegram,
         notifyEmailAddress: byEmail && emailTo.trim() ? emailTo.trim() : null,
         notifyWebhook: byWebhook,
       },
-    });
+    }).catch(() => ({ ok: false, error: "Could not save that alert. Please try again." }));
     setSaving(false);
     if (!res.ok) {
       setError(res.error ?? "Could not save that alert.");
@@ -284,7 +289,7 @@ function AlertsPage() {
       <section className="mt-8 rounded-2xl border-2 border-border bg-card p-5">
         <h2 className="text-base font-semibold">New alert</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="text-sm">
+          {kind !== "trending_runner" && <label className="text-sm">
             Token A
             <select
               value={tokenA}
@@ -297,15 +302,15 @@ function AlertsPage() {
                 </option>
               ))}
             </select>
-          </label>
+          </label>}
           <label className="text-sm">
-            Token B
+            {kind === "trending_runner" ? "Starting holding" : "Token B"}
             <select
               value={tokenB}
               onChange={(e) => setTokenB(e.target.value)}
               className="mt-1 w-full rounded-lg border-2 border-border bg-panel px-3 py-2"
             >
-              {tokens.map((t) => (
+              {tokens.filter(t => kind !== "trending_runner" || (!t.id.startsWith("hl:") && !t.id.startsWith("lp:"))).map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.symbol.toUpperCase()}
                 </option>
@@ -354,7 +359,8 @@ function AlertsPage() {
           )}
         </div>
 
-        {kind === "signals" && (
+        {kind === "trending_runner" && <p className="mt-4 text-sm text-muted-foreground">Rotate from your current holding into the next leading runner only when it is rising against your holding and all selected indicators agree. Stops and indicator exits look for a replacement runner, never automatically USDC. If none qualifies, keep the current holding. Hermes must confirm each completed swap before another rotation.</p>}
+        {kind !== "ratio_move" && (
           <div className="mt-4 text-sm">
             <div className="flex items-baseline justify-between gap-3">
               <span>Indicators</span>
@@ -584,6 +590,7 @@ function AlertsPage() {
             {alerts.map((a) => (
               <li
                 key={a.id}
+                data-testid={`alert-${a.id}`}
                 className="flex items-center justify-between rounded-xl border-2 border-border bg-card px-4 py-3 text-sm"
               >
                 <span>
@@ -597,7 +604,10 @@ function AlertsPage() {
                       .join(" + ")}
                   </span>
                   <span className="mt-1 block text-xs text-muted-foreground">
-                    {a.last_state === null
+                    {a.kind === "trending_runner" && `Tracked holding: $${(a.runner_current_symbol ?? a.symbol_b).toUpperCase()} · `}
+                    {a.kind === "trending_runner"
+                      ? a.last_state === "rotation_pending" ? "Rotation sent — waiting for the agent to confirm" : "Holding — watching for a qualifying runner"
+                      : a.last_state === null
                       ? "Waiting for the first check"
                       : a.last_state === "flat"
                         ? "Waiting for a signal"

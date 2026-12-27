@@ -27,6 +27,16 @@ Most charts only compare tokens against USD, SOL, or ETH. TrenchView lets you ch
 - **Live Application:** [https://trenchview.app](https://trenchview.app)
 - **Live App Interface:** [https://trenchview.app/app](https://trenchview.app/app)
 
+## Trending runner alerts and Hermes
+
+On **Alerts**, add **Trending runner** alongside the unchanged indicator and percentage alerts. Select the token actually held, timeframe, indicators, trailing stop and webhook delivery. The current Top 24h Gainers leader is a candidate, not an automatic trade: the replacement must rise against the holding on a fresh closed ratio candle and every selected indicator must agree. When the held runner remains the leader, only a trailing-stop hit or indicator exit opens consideration of the highest-ranked other positive runner. No qualifying replacement means keep holding, not an automatic USDC exit. A trailing stop therefore cannot guarantee liquidation at the stop price.
+
+Rotations carry `kind: trending_runner`, `signal: rotate`, `action: ROTATE`, `trade.sell` (held runner), `trade.buy` (replacement), and `rotation` metadata/expiry. Rank is the chart's USD 24h-gainer ranking within its fetched catalog, not a prediction. Missing/stale data and unresolved addresses suppress rotation. At least 55 closed overlapping candles are needed, or 200 for SMA 200. A same-chain/cross-chain designation does not guarantee an executable route at a trading provider.
+
+The pending rotation is stored and retries reuse its ID. **Webhook acceptance is not execution.** Hermes must check `get_runner_status`, deduplicate IDs durably, validate wallet holdings and a fresh supported quote, then use its own configured trading tools. After final settlement call `acknowledge_runner_signal` with `alert_id`, `signal_id`, `outcome: executed` and the final transaction reference. This advances agent-reported holdings; TrenchView does not independently verify the transaction. Use `outcome: rejected` only if definitely no trade occurred; reconcile uncertain executions before retrying. Never automatically insert a USDC fallback.
+
+For agent-created alerts use `create_alert` with `kind: trending_runner`, `token_b` as the actual starting holding, `signals`, `timeframe`, `trailing_stop`, and `notify_webhook: true`; omit `token_a`. See [the full Hermes instructions](https://trenchview.app/docs/alerts#hermes). Publish the app before configuring the live agent for these new tools and events.
+
 ---
 
 ## 🦖 Tyranno Trenches Mode (Dec 1, 2026+ Showcase)

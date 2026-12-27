@@ -38,7 +38,7 @@ export function cleanSignals(keys: unknown): string[] {
 
 /** The indicators an alert watches; empty for alerts that are not indicator alerts. */
 export function alertSignalKeys(kind: string, config: Config): string[] {
-  if (kind === "signals") return cleanSignals(config?.["signals"]);
+  if (kind === "signals" || kind === "trending_runner") return cleanSignals(config?.["signals"]);
   const legacy = LEGACY_KIND_SIGNALS[kind];
   return legacy ? [legacy] : [];
 }
@@ -53,7 +53,8 @@ export function alertLabel(kind: string, config: Config): string {
   if (!keys.length) return kind;
   const names = keys.map((k) => SIGNAL_LABELS[k] ?? k).join(" + ");
   const stop = stopLabel(config?.["trailingStop"]);
-  return stop ? `${names} · ${stop} trailing stop` : names;
+  const label = stop ? `${names} · ${stop} trailing stop` : names;
+  return kind === "trending_runner" ? `Trending runner · ${label}` : label;
 }
 
 export type AlertState = "long" | "flat" | "stopped";

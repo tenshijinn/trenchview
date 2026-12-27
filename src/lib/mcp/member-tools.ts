@@ -12,6 +12,8 @@ import getRecentSignals from "./tools/get-recent-signals";
 import getAlertWebhook from "./tools/get-alert-webhook";
 import setAlertWebhook from "./tools/set-alert-webhook";
 import removeAlertWebhook from "./tools/remove-alert-webhook";
+import getRunnerStatus from "./tools/get-runner-status";
+import acknowledgeRunnerSignal from "./tools/acknowledge-runner-signal";
 import { countApi } from "../api-usage.server";
 
 /** Counts each tool call (and failed ones) for the business reports without changing what the tool returns. */
@@ -46,4 +48,6 @@ export const memberTools = [
   withUsage(getAlertWebhook),
   withUsage(setAlertWebhook),
   withUsage(removeAlertWebhook),
+  withUsage(getRunnerStatus),
+  withUsage(acknowledgeRunnerSignal),
 ] as const;

@@ -35,7 +35,7 @@ export function checkWebhookUrl(raw: string): UrlCheck {
   return { ok: true, url };
 }
 
-export type SignalKind = "buy" | "exit" | "stop_hit" | "move_up" | "move_down" | "move_settled" | "test";
+export type SignalKind = "buy" | "exit" | "stop_hit" | "move_up" | "move_down" | "move_settled" | "test" | "rotate";
 
 type AlertFacts = {
   id: string | null;
@@ -49,7 +49,7 @@ type AlertFacts = {
 const iso = (sec: number) => new Date(sec * 1000).toISOString();
 const num = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? null : Number(v.toPrecision(8)));
 const DIRECTION: Record<SignalKind, string> = {
-  buy: "long", exit: "flat", stop_hit: "flat", move_up: "up", move_down: "down", move_settled: "flat", test: "long",
+  buy: "long", exit: "flat", stop_hit: "flat", move_up: "up", move_down: "down", move_settled: "flat", test: "long", rotate: "long",
 };
 
 /**

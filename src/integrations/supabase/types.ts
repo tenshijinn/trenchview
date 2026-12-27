@@ -600,6 +600,78 @@ export type Database = {
         }
         Relationships: []
       }
+      runner_positions: {
+        Row: {
+          alert_id: string
+          blocked_key: string | null
+          current_id: string
+          current_symbol: string
+          entry_time: number | null
+          exit_reason: string | null
+          last_checked_time: number | null
+          last_outcome: string | null
+          last_signal_id: string | null
+          last_transaction: string | null
+          lease_token: string | null
+          lease_until: string | null
+          pending: Json | null
+          reference_id: string | null
+          reference_symbol: string | null
+          stop_ratio: number | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          alert_id: string
+          blocked_key?: string | null
+          current_id: string
+          current_symbol: string
+          entry_time?: number | null
+          exit_reason?: string | null
+          last_checked_time?: number | null
+          last_outcome?: string | null
+          last_signal_id?: string | null
+          last_transaction?: string | null
+          lease_token?: string | null
+          lease_until?: string | null
+          pending?: Json | null
+          reference_id?: string | null
+          reference_symbol?: string | null
+          stop_ratio?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          alert_id?: string
+          blocked_key?: string | null
+          current_id?: string
+          current_symbol?: string
+          entry_time?: number | null
+          exit_reason?: string | null
+          last_checked_time?: number | null
+          last_outcome?: string | null
+          last_signal_id?: string | null
+          last_transaction?: string | null
+          lease_token?: string | null
+          lease_until?: string | null
+          pending?: Json | null
+          reference_id?: string | null
+          reference_symbol?: string | null
+          stop_ratio?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "runner_positions_alert_id_fkey"
+            columns: ["alert_id"]
+            isOneToOne: true
+            referencedRelation: "alerts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       social_post_preparations: {
         Row: {
           envelope: string
@@ -866,6 +938,20 @@ export type Database = {
         }
       }
       agent_key_owner: { Args: { _key: string }; Returns: string }
+      agent_key_runner_ack_v1: {
+        Args: {
+          _alert: string
+          _key: string
+          _outcome: string
+          _signal: string
+          _transaction?: string
+        }
+        Returns: Json
+      }
+      agent_key_runner_status_v1: {
+        Args: { _alert: string; _key: string }
+        Returns: Json
+      }
       agent_key_set_webhook: {
         Args: {
           _keep_secret: boolean
@@ -903,7 +989,45 @@ export type Database = {
         Args: { _email: string; _user_id: string }
         Returns: boolean
       }
+      claim_runner_v1: {
+        Args: { _alert: string; _lease: string }
+        Returns: Json
+      }
       has_active_subscription: { Args: { _user_id: string }; Returns: boolean }
+      runner_ack_for_v1: {
+        Args: {
+          _alert: string
+          _outcome: string
+          _signal: string
+          _transaction: string
+          _uid: string
+        }
+        Returns: Json
+      }
+      runner_ack_v1: {
+        Args: {
+          _alert: string
+          _outcome: string
+          _signal: string
+          _transaction?: string
+        }
+        Returns: Json
+      }
+      runner_status_for_v1: {
+        Args: { _alert: string; _uid: string }
+        Returns: Json
+      }
+      runner_status_v1: { Args: { _alert: string }; Returns: Json }
+      stage_runner_v1: {
+        Args: {
+          _alert: string
+          _blocked: string
+          _lease: string
+          _payload: Json
+          _stop: number
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

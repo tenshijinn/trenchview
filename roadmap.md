@@ -84,3 +84,8 @@
 - [x] Remember recent chart responses in the browser and cap stale market refreshes at 1.5 seconds.
 - [x] Replace the plain loading message with a solving orb tinted to the active up-candle colour, with pointer gravity.
 - [x] Run regression tests and verify cold loading, instant repeat views, palette colours and reduced-motion behaviour in the browser; 221 tests passed.
+
+# Trending runner alerts
+- [x] Add direct runner-to-runner signals, persistent agent-confirmed holding tracking and duplicate protection; leave existing alert types unchanged.
+- [x] Add Trending runner controls, creation/status/confirmation agent tools, in-app docs and Hermes instructions.
+- [x] Verify rotation rules, retries and missing-data safeguards; signed-in monthly creation/removal, simulated real acknowledgement, anonymous/invalid-key denial and mobile layout. No wallet trade was attempted; publishing and configuring Hermes remain user steps.

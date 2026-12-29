@@ -25,11 +25,14 @@ import { TIMEFRAMES, TF_WORDS, type Token } from "@/lib/market";
 import { alertLabel, SIGNAL_LABELS } from "@/lib/alert-signal";
 import { STOP_HELP, STOP_LEVELS, type StopAtr } from "@/lib/stop-levels";
 import { AlertAssetCard, AlertIndicatorPicker, alertChoiceClass } from "@/components/AlertFormControls";
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, ChevronDown } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { z } from "zod";
 import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/_authenticated/alerts")({
   staticData: { sitemap: false },
+  validateSearch: z.object({ connection: z.string().optional() }),
   head: () => ({
     meta: [
       { title: "Signal alerts — TrenchView" },
@@ -69,6 +72,10 @@ function when(iso: string | null): string {
 type TgState = { code: string; linked: boolean; muted: boolean; bot: string | null };
 
 function AlertsPage() {
+  const { connection } = Route.useSearch();
+  const connectionTab = ["telegram", "webhook", "email"].includes(connection ?? "") ? connection! : "telegram";
+  const [alertsExpanded, setAlertsExpanded] = useState(false);
+  const [notificationsExpanded, setNotificationsExpanded] = useState(false);
   const create = useServerFn(createAlert);
   const createMutation = useMutation({ mutationFn: create });
   const { user, loading, revision } = useAuth();
@@ -342,9 +349,7 @@ function AlertsPage() {
             <button type="button" aria-pressed={byWebhook} disabled={!hook} onClick={() => setByWebhook(!byWebhook)} className={alertChoiceClass}>Webhook</button>
           </div>
           {!hook && <p className="mt-2 text-sm text-muted-foreground">Add a webhook address below to enable Webhook.</p>}
-          {byEmail && <label className="mt-3 block text-sm text-muted-foreground">Email address (optional)
-            <input type="email" value={emailTo} onChange={e => setEmailTo(e.target.value)} placeholder="Blank = your sign-in email" className="mt-1 h-11 w-full rounded-[10px] border border-border bg-background px-3.5 text-base text-foreground" />
-          </label>}
+          {byEmail && <p className="mt-2 text-sm text-muted-foreground">Email goes to {emailTo.trim() || "your sign-in email"}. Choose an optional different address in Connections below.</p>}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
           <div className="min-w-0 flex-[1_1_320px]">
@@ -359,8 +364,15 @@ function AlertsPage() {
         </div>
       </section>
 
-      <section className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6">
-        <h2 className="text-base font-semibold">Telegram</h2>
+      <section aria-labelledby="connections-heading" className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <h2 id="connections-heading" className="text-base font-semibold">Connections</h2>
+        <Tabs activationMode="manual" value={connectionTab} className="mt-4">
+          <TabsList aria-label="Connection channels" className="grid h-11 w-full grid-cols-3">
+            <TabsTrigger value="telegram" asChild><Link to="/alerts" search={{ connection: "telegram" }} replace resetScroll={false}>Telegram</Link></TabsTrigger>
+            <TabsTrigger value="webhook" asChild><Link to="/alerts" search={{ connection: "webhook" }} replace resetScroll={false}>Webhook</Link></TabsTrigger>
+            <TabsTrigger value="email" asChild><Link to="/alerts" search={{ connection: "email" }} replace resetScroll={false}>Email</Link></TabsTrigger>
+          </TabsList>
+          <TabsContent value="telegram" className="pt-3">
         {tg === null ? (
           <p className="mt-2 text-sm text-muted-foreground">Checking…</p>
         ) : tg.linked ? (
@@ -413,11 +425,9 @@ function AlertsPage() {
             </div>
           </div>
         )}
-      </section>
-
-      <section className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6">
+          </TabsContent>
+          <TabsContent value="webhook" className="pt-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-base font-semibold">Webhook</h2>
           {hook && (
             <span className="rounded-full bg-up/15 px-3 py-1 text-sm text-up">
               {hook.hasSecret ? "Saved · signed" : "Saved · unsigned"}
@@ -483,21 +493,37 @@ function AlertsPage() {
           )}
         </div>
         {hookNote && <p className="mt-3 text-xs text-muted-foreground">{hookNote}</p>}
+          </TabsContent>
+          <TabsContent value="email" className="pt-3">
+            <p className="text-sm leading-6 text-muted-foreground">No connection needed. Enable Email in New alert to receive notifications at your sign-in email, or use a different address for the alert you are creating.</p>
+            <label className="mt-4 block text-sm">Email address (optional)
+              <input type="email" value={emailTo} onChange={e => setEmailTo(e.target.value)} placeholder="Blank = your sign-in email" className="mt-1 h-11 w-full rounded-[10px] border border-border bg-background px-3.5 text-base text-foreground" />
+            </label>
+            <p className="mt-2 text-xs text-muted-foreground">This applies to the new alert and its test notification, not alerts you have already saved. Use Send test notification in New alert to check your selected delivery channels.</p>
+          </TabsContent>
+        </Tabs>
       </section>
 
-      <section className="mt-8">
-        <h2 className="text-base font-semibold">Your alerts</h2>
+      <section aria-labelledby="your-alerts-heading" className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <h2 id="your-alerts-heading">
+          <button type="button" aria-expanded={alertsExpanded} aria-controls="your-alerts-list" onClick={() => setAlertsExpanded(!alertsExpanded)} className="flex w-full items-center justify-between gap-3 text-left font-semibold">
+            <span>Your alerts <span className="ml-2 text-sm font-normal text-muted-foreground">{alerts.length}</span></span>
+            <ChevronDown aria-hidden="true" className={`size-5 shrink-0 ${alertsExpanded ? "rotate-180" : ""}`} />
+          </button>
+        </h2>
+        {!alertsExpanded && alerts.length > 1 && <p className="mt-2 text-xs text-muted-foreground">Latest alert shown · expand to see all {alerts.length}.</p>}
+        <div id="your-alerts-list">
         {alerts.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">No alerts yet.</p>
         ) : (
           <ul className="mt-3 space-y-2">
-            {alerts.map((a) => (
+            {(alertsExpanded ? alerts : alerts.slice(0, 1)).map((a) => (
               <li
                 key={a.id}
                 data-testid={`alert-${a.id}`}
                 className="flex items-start justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm"
               >
-                <span>
+                <span className="min-w-0 break-words">
                   {a.kind === "trending_runner" ? <>
                     <strong className="text-primary">Trending runner</strong> · holding{" "}
                     <strong className="text-primary">${(a.runner_current_symbol ?? a.symbol_b).toUpperCase()}</strong> —{" "}
@@ -532,7 +558,7 @@ function AlertsPage() {
                     await deleteAlert({ data: { id: a.id } });
                     await reload();
                   }}
-                  className="text-muted-foreground hover:text-down"
+                  className="shrink-0 text-muted-foreground hover:text-down"
                 >
                   Remove
                 </button>
@@ -540,17 +566,25 @@ function AlertsPage() {
             ))}
           </ul>
         )}
+        </div>
       </section>
 
-      <section className="mt-8">
-        <h2 className="text-base font-semibold">Recent notifications</h2>
+      <section aria-labelledby="recent-notifications-heading" className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <h2 id="recent-notifications-heading">
+          <button type="button" aria-expanded={notificationsExpanded} aria-controls="recent-notifications-list" onClick={() => setNotificationsExpanded(!notificationsExpanded)} className="flex w-full items-center justify-between gap-3 text-left font-semibold">
+            <span>Recent notifications <span className="ml-2 text-sm font-normal text-muted-foreground">{deliveries.length}</span></span>
+            <ChevronDown aria-hidden="true" className={`size-5 shrink-0 ${notificationsExpanded ? "rotate-180" : ""}`} />
+          </button>
+        </h2>
+        {!notificationsExpanded && deliveries.length > 1 && <p className="mt-2 text-xs text-muted-foreground">Latest notification shown · expand to see all {deliveries.length} recent attempts.</p>}
+        <div id="recent-notifications-list">
         {deliveries.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">
             Nothing sent yet. Use “Send test notification” to check email, Telegram and your webhook work.
           </p>
         ) : (
           <ul className="mt-3 space-y-2">
-            {deliveries.map((d) => (
+            {(notificationsExpanded ? deliveries : deliveries.slice(0, 1)).map((d) => (
               <li
                 key={d.id}
                 className="rounded-xl border border-border bg-card px-4 py-3 text-sm"
@@ -562,12 +596,13 @@ function AlertsPage() {
                     {when(d.created_at)}
                   </span>
                 </div>
-                <p className="mt-1 whitespace-pre-line text-muted-foreground">{d.message}</p>
+                <p className="mt-1 whitespace-pre-line break-words text-muted-foreground">{d.message}</p>
                 {!d.ok && d.detail && <p className="mt-1 text-xs text-down">{d.detail}</p>}
               </li>
             ))}
           </ul>
         )}
+        </div>
       </section>
     </main>
   );

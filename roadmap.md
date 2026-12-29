@@ -99,3 +99,8 @@
 - [x] Adapt the supplied New alert design to the existing alert controls, without changing server behavior.
 - [x] Update /docs alert instructions and add a fresh, privacy-safe screenshot.
 - [x] Verify all alert modes, keyboard controls, desktop/mobile layout and existing regressions: 238 tests passed; signed-in form and docs checked at 1280px and 393px. No outbound notification or trade attempted.
+
+# Alerts compact panels
+- [x] Group connections into Telegram, Webhook and Email tabs, preserving existing controls.
+- [x] Make Your alerts and Recent notifications expanding cards with the latest item visible when collapsed.
+- [x] Verify desktop/mobile, keyboard tabs and expansion without sending notifications: signed-in checks passed at 1280px, 1076px, 393px and 320px; two alerts and fifteen deliveries expand correctly, latest previews persist, email state survives tabs, and docs match.

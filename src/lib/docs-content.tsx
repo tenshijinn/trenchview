@@ -22,6 +22,7 @@ import mobilePair from "@/assets/docs/mobile-pair.jpg.asset.json";
 import swapCard from "@/assets/docs/swap-card.jpg.asset.json";
 import lpChart from "@/assets/docs/lp-chart.jpg.asset.json";
 import lpPicker from "@/assets/docs/lp-picker.jpg.asset.json";
+import alertsForm from "@/assets/docs/alerts-new-form.png.asset.json";
 
 export type DocPage = {
   slug: string;
@@ -356,9 +357,22 @@ export const DOCS: DocPage[] = [
     headings: [{ id: "create", text: "Creating an alert" }, { id: "runners", text: "Trending runner" }, { id: "hermes", text: "Hermes rotation instructions" }, { id: "delivery", text: "Delivery" }, { id: "webhook", text: "Webhook for agents and bots" }, { id: "telegram", text: "Telegram bot" }],
     body: <>
       <H id="create">Creating an alert</H>
-      <P>Members can open <B>Alerts</B> from the account menu, pick a pair, a timeframe and up to five indicators (e.g. EMA, RSI, Supertrend), and choose email or Telegram. With several indicators, the alert fires only when all of them agree. Pick a <B>Trailing stop</B> level (Tight, Basic or Risky) to also be told when the stop is hit. Use <B>Send test</B> to make sure delivery works.</P>
+      <P>Members can open <B>Alerts</B> from the account menu. The <B>New alert</B> card guides you through the alert type, assets, conditions, timeframe and delivery, with a summary of your choices before you save.</P>
+      <figure className="mt-6">
+        <img src={alertsForm.url} alt="New alert form with searchable BTC and ETH asset cards, EMA indicator chip, Basic trailing stop, 4H timeframe and delivery buttons" width={760} height={1280} loading="lazy" className="w-full rounded-xl border border-border shadow-panel" />
+        <figcaption className="mt-2 text-xs text-muted-foreground">The redesigned Alerts form. Example choices only — no notification or trade is sent by viewing this guide.</figcaption>
+      </figure>
+      <Steps items={[
+        <><B>Alert type:</B> choose Indicator signals for a fixed pair, Trending runner for direct runner-to-runner rotations, or Ratio moves by a set % for a price-move notification.</>,
+        <><B>Assets:</B> search by ticker, name or exact asset ID in the Asset A and Asset B cards, then select a token button. The centre arrow swaps the pair. Trending runner shows only Starting holding — the token you actually own initially, not a permanent destination.</>,
+        <><B>Trigger:</B> open Search indicators and browse Trend, Volatility &amp; volume, or Momentum. Select up to five; remove a selected chip with its × button. A buy or rotation requires all chosen indicators to agree. Ratio moves instead shows Move of at least (%).</>,
+        <><B>Trailing stop message:</B> choose Off, Tight (1× ATR), Basic (2× ATR) or Risky (4× ATR). This is available for Indicator signals and Trending runner.</>,
+        <><B>Check on:</B> choose a chart timeframe from 5m to 1M. This sets the candle used for your conditions, not how often the checker runs.</>,
+        <><B>Delivery:</B> toggle Telegram, Email or Webhook. Email can use your sign-in address or an optional different address. Save a webhook in the section below before enabling that channel. Read the summary, use Send test notification to check delivery, then Create alert.</>,
+      ]} />
+      <P>Below the form, manage your Telegram link and webhook, review <B>Your alerts</B>, and check the delivery result for each channel under <B>Recent notifications</B>. Trending runner titles show the current tracked holding after your agent confirms a completed rotation.</P>
       <H id="runners">Trending runner</H>
-      <P>Choose <B>Trending runner</B> as the alert type. Set <B>Starting holding</B> to the token you actually own, choose a timeframe, up to five indicators and your trailing-stop level, then tick <B>Webhook</B> for your agent. Existing Indicator signals and Ratio moves alerts are unchanged.</P>
+      <P>Choose <B>Trending runner</B> as the alert type. Set <B>Starting holding</B> to the token you actually own, choose a timeframe, up to five indicators and your trailing-stop level, then enable <B>Webhook</B> for your agent. Existing Indicator signals and Ratio moves alerts are unchanged.</P>
       <P>TrenchView checks the same Top 24h Gainers board as the chart, using positive USD gains, at least $500,000 daily volume and $5 million market cap within the fetched CoinGecko catalog. A new leader is only a candidate: it must also be rising against your current holding on the latest closed A/B candle, and every chosen indicator must agree. Rank alone does not trigger a swap or guarantee future gains.</P>
       <P>When the leader changes, the alert sends a direct runner-to-runner rotation. If your current runner is still the leader, keep holding it unless its indicator ends or its trailing stop hits; then the highest-ranked other positive gainer is considered. Stops are tracked against the previous holding, from the confirmed entry candle, and ratchet upwards. The replacement still has to pass the A/B checks. If no replacement qualifies, you keep the current holding — there is no automatic USDC exit, and the stop does not guarantee a sale at its price.</P>
       <P>The leaderboard ranks rolling 24-hour gains, not five-minute gains. The checker runs every five minutes and refreshes rankings when their saved copy is more than five minutes old. Your chosen timeframe controls the closed ratio candle used to confirm a rotation; it does not change the leaderboard's 24-hour ranking.</P>

@@ -94,3 +94,8 @@
 - [x] Retry only unsuccessful channels for pending runner signals, keeping acknowledgement separate.
 - [x] Show the current tracked holding in runner card titles and clarify cadence in agent docs.
 - [x] Verify delivery regressions and the signed-in Alerts display; 238 tests and desktop/mobile checks passed. No wallet trade or outbound test notification attempted; republish for live changes.
+
+# Alerts page design
+- [x] Adapt the supplied New alert design to the existing alert controls, without changing server behavior.
+- [x] Update /docs alert instructions and add a fresh, privacy-safe screenshot.
+- [x] Verify all alert modes, keyboard controls, desktop/mobile layout and existing regressions: 238 tests passed; signed-in form and docs checked at 1280px and 393px. No outbound notification or trade attempted.

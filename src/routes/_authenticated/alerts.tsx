@@ -22,10 +22,10 @@ import {
 import { getEntitlement } from "@/lib/account.functions";
 import { getMarketTokens } from "@/lib/market.functions";
 import { TIMEFRAMES, TF_WORDS, type Token } from "@/lib/market";
-import { SIGNAL_KEYS, SIGNAL_RULES } from "@/lib/backtest";
-import { alertLabel, MAX_ALERT_SIGNALS, SIGNAL_LABELS } from "@/lib/alert-signal";
-import { STOP_HELP, type StopAtr } from "@/lib/stop-levels";
-import { StopLevelSwitch } from "@/components/StopLevelSwitch";
+import { alertLabel, SIGNAL_LABELS } from "@/lib/alert-signal";
+import { STOP_HELP, STOP_LEVELS, type StopAtr } from "@/lib/stop-levels";
+import { AlertAssetCard, AlertIndicatorPicker, alertChoiceClass } from "@/components/AlertFormControls";
+import { ArrowLeftRight } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/_authenticated/alerts")({
@@ -270,14 +270,22 @@ function AlertsPage() {
     await reload();
   }
 
+  const assetA = tokens.find(t => t.id === tokenA)?.symbol.toUpperCase() ?? "token A";
+  const assetB = tokens.find(t => t.id === tokenB)?.symbol.toUpperCase() ?? "your holding";
+  const destinations = [byTelegram && "Telegram", byEmail && "Email", byWebhook && "Webhook"].filter(Boolean).join(" and ");
+  const summary = kind === "trending_runner"
+    ? `Message me${destinations ? ` on ${destinations}` : ""} when a leading runner qualifies against my tracked holding, starting with $${assetB}, on the ${TIMEFRAMES.find(t => t.k === timeframe)?.label} chart.`
+    : kind === "ratio_move"
+      ? `Message me${destinations ? ` on ${destinations}` : ""} when $${assetA} / $${assetB} moves by at least ${pct}% on the ${TIMEFRAMES.find(t => t.k === timeframe)?.label} chart.`
+      : `Message me${destinations ? ` on ${destinations}` : ""} when $${assetA} signals against $${assetB} on the ${TIMEFRAMES.find(t => t.k === timeframe)?.label} chart${signals.length ? ` and ${signals.map(k => SIGNAL_LABELS[k] ?? k).join(" + ")}${signals.length > 1 ? " all agree" : " fires"}` : ""}.`;
   const tgDeepLink = tg?.bot ? `https://t.me/${tg.bot}?start=${tg.code}` : null;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 py-10">
+    <main className="mx-auto w-full max-w-[800px] px-4 py-10 sm:px-5">
       <Link to="/app" className="text-sm text-muted-foreground hover:text-foreground">
         ← Back to charts
       </Link>
-      <h1 className="mt-5 text-3xl font-bold">Signal alerts</h1>
+      <h1 className="mt-5 text-3xl font-semibold">Signal alerts</h1>
       <p className="mt-1 text-muted-foreground">
         We check your pairs every few minutes and message you when a signal fires.
       </p>
@@ -286,176 +294,72 @@ function AlertsPage() {
         {runStatus?.at ? ` · ${runStatus.checked} alert${runStatus.checked === 1 ? "" : "s"} looked at` : ""}
       </p>
 
-      <section className="mt-8 rounded-2xl border-2 border-border bg-card p-5">
-        <h2 className="text-base font-semibold">New alert</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {kind !== "trending_runner" && <label className="text-sm">
-            Token A
-            <select
-              value={tokenA}
-              onChange={(e) => setTokenA(e.target.value)}
-              className="mt-1 w-full rounded-lg border-2 border-border bg-panel px-3 py-2"
-            >
-              {tokens.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.symbol.toUpperCase()}
-                </option>
-              ))}
-            </select>
-          </label>}
-          <label className="text-sm">
-            {kind === "trending_runner" ? "Starting holding" : "Token B"}
-            <select
-              value={tokenB}
-              onChange={(e) => setTokenB(e.target.value)}
-              className="mt-1 w-full rounded-lg border-2 border-border bg-panel px-3 py-2"
-            >
-              {tokens.filter(t => kind !== "trending_runner" || (!t.id.startsWith("hl:") && !t.id.startsWith("lp:"))).map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.symbol.toUpperCase()}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm">
-            Alert type
-            <select
-              value={kind}
-              onChange={(e) => setKind(e.target.value)}
-              className="mt-1 w-full rounded-lg border-2 border-border bg-panel px-3 py-2"
-            >
-              {KINDS.map(([v, label]) => (
-                <option key={v} value={v}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm">
-            Timeframe
-            <select
-              value={timeframe}
-              onChange={(e) => setTimeframe(e.target.value)}
-              className="mt-1 w-full rounded-lg border-2 border-border bg-panel px-3 py-2"
-            >
-              {TIMEFRAMES.map((t) => (
-                <option key={t.k} value={t.k}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {kind === "ratio_move" && (
-            <label className="text-sm">
-              Move of at least (%)
-              <input
-                type="number"
-                min={1}
-                value={pct}
-                onChange={(e) => setPct(Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border-2 border-border bg-panel px-3 py-2"
-              />
-            </label>
-          )}
-        </div>
-
-        {kind === "trending_runner" && <p className="mt-4 text-sm text-muted-foreground">Rotate from your current holding into the next leading runner only when it is rising against your holding and all selected indicators agree. Stops and indicator exits look for a replacement runner, never automatically USDC. If none qualifies, keep the current holding. Hermes must confirm each completed swap before another rotation.</p>}
-        {kind !== "ratio_move" && (
-          <div className="mt-4 text-sm">
-            <div className="flex items-baseline justify-between gap-3">
-              <span>Indicators</span>
-              <span className="text-xs text-muted-foreground">
-                {signals.length} / {MAX_ALERT_SIGNALS} selected
-              </span>
-            </div>
-            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Indicators">
-              {SIGNAL_KEYS.map((k) => {
-                const on = signals.includes(k);
-                const full = !on && signals.length >= MAX_ALERT_SIGNALS;
-                return (
-                  <button
-                    key={k}
-                    type="button"
-                    aria-pressed={on}
-                    disabled={full}
-                    title={SIGNAL_RULES[k]}
-                    onClick={() =>
-                      setSignals((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]))
-                    }
-                    className={`rounded-full border-2 px-3 py-1.5 font-medium transition-colors disabled:opacity-40 ${
-                      on
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-panel text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {SIGNAL_LABELS[k] ?? k}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              {signals.length > 1
-                ? "You get a buy message only when all selected indicators agree, and an ended message when any of them turns."
-                : "Pick up to 5. With several, you get a buy message only when all of them agree."}
-            </p>
-            <div className="mt-3">
-              <StopLevelSwitch label="Trailing stop" value={trailingStop} onChange={setTrailingStop} />
-              <p className="mt-1.5 text-xs text-muted-foreground">{STOP_HELP}</p>
-            </div>
+      <section aria-labelledby="new-alert-heading" className="mt-6 rounded-2xl border border-border bg-background p-4 sm:p-6">
+        <h2 id="new-alert-heading" className="mb-6 text-xl font-semibold">New alert</h2>
+        <div className="mb-7">
+          <h3 className="mb-3 text-[17px] font-medium">Alert type</h3>
+          <div role="group" aria-label="Alert type" className="flex flex-wrap gap-2">
+            {KINDS.map(([v, label]) => <button type="button" key={v} aria-pressed={kind === v} onClick={() => setKind(v)} className={alertChoiceClass}>{label}</button>)}
           </div>
-        )}
-
-        <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={byEmail} onChange={(e) => setByEmail(e.target.checked)} />
-            Email me
-          </label>
-          {byEmail && (
-            <input
-              type="email"
-              value={emailTo}
-              onChange={(e) => setEmailTo(e.target.value)}
-              placeholder="Email address (blank = your sign-in email)"
-              className="w-64 rounded-lg border-2 border-border bg-panel px-3 py-2"
-            />
-          )}
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={byTelegram}
-              onChange={(e) => setByTelegram(e.target.checked)}
-            />
-            Telegram
-          </label>
-          <label className={`flex items-center gap-2 ${hook ? "" : "text-muted-foreground"}`}>
-            <input
-              type="checkbox"
-              checked={byWebhook}
-              disabled={!hook}
-              onChange={(e) => setByWebhook(e.target.checked)}
-            />
-            Webhook{hook ? "" : " (add an address below)"}
-          </label>
-          <button
-            onClick={() => void runTest()}
-            disabled={testing}
-            className="rounded-xl border-2 border-border px-3 py-2 font-medium disabled:opacity-60"
-          >
-            {testing ? "Sending…" : "Send test notification"}
-          </button>
-          <button
-            onClick={() => void submit()}
-            disabled={saving}
-            className="ml-auto rounded-xl border-2 border-primary bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-60"
-          >
-            {saving ? "Saving…" : "Create alert"}
-          </button>
         </div>
-        {error && <p className="mt-3 text-sm text-down">{error}</p>}
-        {testNote && <p className="mt-3 text-xs text-muted-foreground">{testNote}</p>}
+        <div className="mb-7">
+          <h3 className="mb-3 text-[17px] font-medium">{kind === "trending_runner" ? "What do you currently hold?" : "Which pair do you want to watch?"}</h3>
+          <div className={kind === "trending_runner" ? "" : "grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_44px_minmax(0,1fr)]"}>
+            {kind !== "trending_runner" && <>
+              <AlertAssetCard label="Asset A" tokens={tokens} value={tokenA} onChange={setTokenA} />
+              <button type="button" aria-label="Swap asset A and asset B" className={`${alertChoiceClass} mx-auto grid size-11 place-items-center p-0`} onClick={() => { setTokenA(tokenB); setTokenB(tokenA); }}><ArrowLeftRight className="size-5" aria-hidden="true" /></button>
+            </>}
+            <AlertAssetCard label={kind === "trending_runner" ? "Starting holding" : "Asset B"} tokens={tokens.filter(t => kind !== "trending_runner" || (!t.id.startsWith("hl:") && !t.id.startsWith("lp:")))} value={tokenB} onChange={setTokenB} />
+          </div>
+          {kind === "trending_runner" && <p className="mt-3 text-sm leading-6 text-muted-foreground">Rotate from your current holding into the next leading runner only when it is rising against your holding and all selected indicators agree. Stops and indicator exits look for a replacement runner, never automatically USDC. If none qualifies, keep the current holding. Hermes must confirm each completed swap before another rotation.</p>}
+        </div>
+        {kind === "ratio_move" ? <div className="mb-7">
+          <label htmlFor="alert-move" className="mb-3 block text-[17px] font-medium">Move of at least (%)</label>
+          <input id="alert-move" type="number" min={1} value={pct} onChange={e => setPct(Number(e.target.value))} className="h-11 w-full rounded-[10px] border border-border bg-background px-3.5 text-base" />
+        </div> : <>
+          <div className="mb-7"><AlertIndicatorPicker value={signals} onChange={setSignals} /></div>
+          <div className="mb-7">
+            <h3 className="mb-3 text-[17px] font-medium">Trailing stop message</h3>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Trailing stop">
+              <button type="button" aria-pressed={trailingStop === 0} onClick={() => setTrailingStop(0)} className={alertChoiceClass}>Off</button>
+              {STOP_LEVELS.map(level => <button type="button" key={level.atr} aria-pressed={trailingStop === level.atr} onClick={() => setTrailingStop(level.atr)} className={alertChoiceClass} title={`${level.atr}× ATR below the close`}>{level.label}</button>)}
+            </div>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">{trailingStop === 0 ? "No trailing stop message. " : ""}{STOP_HELP}</p>
+          </div>
+        </>}
+        <div className="mb-7">
+          <h3 className="mb-3 text-[17px] font-medium">Check on</h3>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Timeframe">
+            {TIMEFRAMES.map(t => <button type="button" key={t.k} aria-pressed={timeframe === t.k} onClick={() => setTimeframe(t.k)} className={alertChoiceClass}>{t.label}</button>)}
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">{kind === "trending_runner" ? "This is the closed candle used for confirmation. The leaderboard ranks rolling 24-hour gains; checks run every five minutes." : "Choose the chart timeframe. We check for new signals every five minutes."}</p>
+        </div>
+        <div className="mb-7">
+          <h3 className="mb-3 text-[17px] font-medium">Where should we message you?</h3>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Delivery channels">
+            <button type="button" aria-pressed={byTelegram} onClick={() => setByTelegram(!byTelegram)} className={alertChoiceClass}>Telegram</button>
+            <button type="button" aria-pressed={byEmail} onClick={() => setByEmail(!byEmail)} className={alertChoiceClass}>Email</button>
+            <button type="button" aria-pressed={byWebhook} disabled={!hook} onClick={() => setByWebhook(!byWebhook)} className={alertChoiceClass}>Webhook</button>
+          </div>
+          {!hook && <p className="mt-2 text-sm text-muted-foreground">Add a webhook address below to enable Webhook.</p>}
+          {byEmail && <label className="mt-3 block text-sm text-muted-foreground">Email address (optional)
+            <input type="email" value={emailTo} onChange={e => setEmailTo(e.target.value)} placeholder="Blank = your sign-in email" className="mt-1 h-11 w-full rounded-[10px] border border-border bg-background px-3.5 text-base text-foreground" />
+          </label>}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
+          <div className="min-w-0 flex-[1_1_320px]">
+            <p className="text-sm leading-6 text-muted-foreground" aria-live="polite">{summary}</p>
+            {error && <p role="alert" className="mt-2 text-sm text-down">{error}</p>}
+            {testNote && <p role="status" className="mt-2 text-sm text-muted-foreground">{testNote}</p>}
+          </div>
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            <button type="button" onClick={() => void runTest()} disabled={testing} className={`${alertChoiceClass} max-sm:flex-1`}>{testing ? "Sending…" : "Send test notification"}</button>
+            <button type="button" onClick={() => void submit()} disabled={saving} className="min-h-11 rounded-[10px] border border-primary bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60 max-sm:w-full">{saving ? "Saving…" : "Create alert"}</button>
+          </div>
+        </div>
       </section>
 
-      <section className="mt-8 rounded-2xl border-2 border-border bg-card p-5">
+      <section className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6">
         <h2 className="text-base font-semibold">Telegram</h2>
         {tg === null ? (
           <p className="mt-2 text-sm text-muted-foreground">Checking…</p>
@@ -511,7 +415,7 @@ function AlertsPage() {
         )}
       </section>
 
-      <section className="mt-8 rounded-2xl border-2 border-border bg-card p-5">
+      <section className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-base font-semibold">Webhook</h2>
           {hook && (
@@ -591,7 +495,7 @@ function AlertsPage() {
               <li
                 key={a.id}
                 data-testid={`alert-${a.id}`}
-                className="flex items-center justify-between rounded-xl border-2 border-border bg-card px-4 py-3 text-sm"
+                className="flex items-start justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm"
               >
                 <span>
                   {a.kind === "trending_runner" ? <>
@@ -649,7 +553,7 @@ function AlertsPage() {
             {deliveries.map((d) => (
               <li
                 key={d.id}
-                className="rounded-xl border-2 border-border bg-card px-4 py-3 text-sm"
+                className="rounded-xl border border-border bg-card px-4 py-3 text-sm"
               >
                 <div className="flex items-center gap-2">
                   <span className={d.ok ? "text-up" : "text-down"}>{d.ok ? "Sent" : "Failed"}</span>

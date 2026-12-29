@@ -104,3 +104,7 @@
 - [x] Group connections into Telegram, Webhook and Email tabs, preserving existing controls.
 - [x] Make Your alerts and Recent notifications expanding cards with the latest item visible when collapsed.
 - [x] Verify desktop/mobile, keyboard tabs and expansion without sending notifications: signed-in checks passed at 1280px, 1076px, 393px and 320px; two alerts and fifteen deliveries expand correctly, latest previews persist, email state survives tabs, and docs match.
+
+# Alerts documentation refresh
+- [x] Explain the Connections tabs and expanding alert/notification cards, with a current privacy-safe screenshot.
+- [x] Verify the updated /docs/alerts text and screenshot on desktop and phone: build clean, image loaded, no overflow at 1280px, 393px or 320px.

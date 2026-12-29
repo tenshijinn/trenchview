@@ -23,6 +23,7 @@ import swapCard from "@/assets/docs/swap-card.jpg.asset.json";
 import lpChart from "@/assets/docs/lp-chart.jpg.asset.json";
 import lpPicker from "@/assets/docs/lp-picker.jpg.asset.json";
 import alertsForm from "@/assets/docs/alerts-new-form.png.asset.json";
+import alertsConnectionsPanels from "@/assets/docs/alerts-connections-panels.png.asset.json";
 
 export type DocPage = {
   slug: string;
@@ -354,7 +355,7 @@ export const DOCS: DocPage[] = [
   {
     slug: "alerts", section: "Alerts", title: "Signal alerts",
     description: "Get email, Telegram or webhook alerts when a signal fires on a pair.",
-    headings: [{ id: "create", text: "Creating an alert" }, { id: "runners", text: "Trending runner" }, { id: "hermes", text: "Hermes rotation instructions" }, { id: "delivery", text: "Delivery" }, { id: "webhook", text: "Webhook for agents and bots" }, { id: "telegram", text: "Telegram bot" }],
+    headings: [{ id: "create", text: "Creating an alert" }, { id: "connections", text: "Connections & alert history" }, { id: "runners", text: "Trending runner" }, { id: "hermes", text: "Hermes rotation instructions" }, { id: "delivery", text: "Delivery" }, { id: "webhook", text: "Webhook for agents and bots" }, { id: "telegram", text: "Telegram bot" }],
     body: <>
       <H id="create">Creating an alert</H>
       <P>Members can open <B>Alerts</B> from the account menu. The <B>New alert</B> card guides you through the alert type, assets, conditions, timeframe and delivery, with a summary of your choices before you save.</P>
@@ -370,7 +371,16 @@ export const DOCS: DocPage[] = [
         <><B>Check on:</B> choose a chart timeframe from 5m to 1M. This sets the candle used for your conditions, not how often the checker runs.</>,
         <><B>Delivery:</B> toggle Telegram, Email or Webhook. Email can use your sign-in address or an optional different address. Save a webhook in the Connections card below before enabling that channel. Read the summary, use Send test notification to check delivery, then Create alert.</>,
       ]} />
-      <P>Below the form, use the <B>Connections</B> card’s Telegram, Webhook and Email tabs to manage your Telegram link, webhook and optional email destination. <B>Your alerts</B> and <B>Recent notifications</B> start collapsed, with the latest item still visible; expand either card to see its full list. Trending runner titles show the current tracked holding after your agent confirms a completed rotation.</P>
+      <H id="connections">Connections & alert history</H>
+      <P>The <B>Connections</B> card keeps delivery setup in one place. Choose a tab to manage that channel:</P>
+      <UL items={[
+        <><B>Telegram:</B> link or unlink the bot, get a new linking code, and check whether Telegram is muted.</>,
+        <><B>Webhook:</B> save or remove your agent’s address and optional signing secret, and send a webhook test.</>,
+        <><B>Email:</B> optionally enter a different address for the new alert and its test notification. Leave it blank to use your sign-in email. This does not change alerts you have already saved.</>,
+      ]} />
+      <P><B>Your alerts</B> and <B>Recent notifications</B> start collapsed so the page stays compact. The latest alert and latest delivery attempt remain visible. Select either card’s heading or arrow to expand its full list, then select it again to collapse it. The numbers beside the headings show how many items are available.</P>
+      <P>Trending runner titles show the current tracked holding after your agent confirms a completed rotation.</P>
+      <Shot src={alertsConnectionsPanels.url} alt="Connections card on its Email tab above collapsed Your alerts and Recent notifications cards, each showing its latest item" caption="Connections keeps all three delivery channels together. Your alerts and Recent notifications keep their latest item visible while collapsed." />
       <H id="runners">Trending runner</H>
       <P>Choose <B>Trending runner</B> as the alert type. Set <B>Starting holding</B> to the token you actually own, choose a timeframe, up to five indicators and your trailing-stop level, then enable <B>Webhook</B> for your agent. Existing Indicator signals and Ratio moves alerts are unchanged.</P>
       <P>TrenchView checks the same Top 24h Gainers board as the chart, using positive USD gains, at least $500,000 daily volume and $5 million market cap within the fetched CoinGecko catalog. A new leader is only a candidate: it must also be rising against your current holding on the latest closed A/B candle, and every chosen indicator must agree. Rank alone does not trigger a swap or guarantee future gains.</P>
@@ -393,13 +403,13 @@ export const DOCS: DocPage[] = [
       <H id="delivery">Delivery</H>
       <UL items={["Signals are checked every five minutes on every timeframe, from 5 minutes to 1 month.", "You get one message when a signal starts and one when it ends — no repeats.", "With a trailing stop level chosen, you get an exit message when the stop is hit, and the next buy message only after the signal resets.", "Email goes to your account email, or a different address if you enter one.", "Alerts pause automatically if your membership ends."]} />
       <H id="webhook">Webhook for agents and bots</H>
-      <P>A webhook lets TrenchView wake your AI agent or trading bot the moment an alert fires, instead of the agent checking over and over. On the <B>Alerts</B> page, paste the address your agent gave you under <B>Webhook</B>, add its signing secret if it has one, press <B>Send test</B>, then tick <B>Webhook</B> on the alerts you want delivered there.</P>
+      <P>A webhook lets TrenchView wake your AI agent or trading bot the moment an alert fires, instead of the agent checking over and over. On the <B>Alerts</B> page, open <B>Connections → Webhook</B>, paste the address your agent gave you, add its signing secret if it has one, press <B>Send test</B>, then enable <B>Webhook</B> on the alerts you want delivered there.</P>
       <P>Each delivery is a JSON document sent by POST. The main fields are <C>event_type</C> (always <C>alert</C>), <C>pair</C>, <C>timeframe</C>, <C>signal</C> (<C>buy</C>, <C>exit</C>, <C>stop_hit</C>, <C>move_up</C>, <C>move_down</C> or <C>move_settled</C>), <C>direction</C>, <C>indicator</C>, <C>ratio</C>, <C>usd_a</C> and <C>usd_b</C>, <C>trailing_stop</C> with its price in <C>trailing_stop_ratio</C>, each indicator's state in <C>indicators</C>, the strategy's figures in <C>backtest</C>, and a <C>chart_url</C>. Test deliveries carry <C>test: true</C>.</P>
       <P>For bots that trade, every delivery also says what to swap. <C>action</C> is <C>BUY</C> (swap token B into token A), <C>SELL</C> (swap token A back into token B) or empty for ratio-move alerts. <C>trade.sell</C> and <C>trade.buy</C> name the two tokens with every chain they live on, each with its <C>contract</C> address, <C>decimals</C> and <C>chain_id</C>. <C>trade.route</C> is <C>SWAP</C> when both tokens share a chain (given in <C>trade.shared_chain</C>) or <C>BRIDGE_AND_SWAP</C> when they do not. If <C>trade.executable</C> is <C>false</C>, a token has no known on-chain address and the bot should not trade on that delivery. TrenchView only sends the signal; your bot places the trade.</P>
       <P>Trending runner deliveries additionally carry <C>kind: trending_runner</C>, <C>signal: rotate</C>, <C>action: ROTATE</C>, and <C>rotation</C> with <C>reason</C> (<C>leader_changed</C>, <C>indicator_exit</C> or <C>stop_hit</C>), the candidate rank, 24h gain, expiry and <C>requires_acknowledgement: true</C>. For example, <B>BONK → WIF</B> sends token A = WIF, token B = BONK, trade.sell = BONK and trade.buy = WIF. The next confirmed rotation can be <B>WIF → another runner</B>, not back into a fixed base token.</P>
       <P>With a signing secret, the body is signed with HMAC-SHA256. The signature is sent as <C>sha256=…</C> in <C>X-Hub-Signature-256</C>, <C>X-Signature-256</C> and <C>X-TrenchView-Signature</C>, and as plain hex in <C>X-Webhook-Signature</C>. The address must be a public <C>https://</C> address and answer within six seconds.</P>
       <H id="telegram">Telegram bot</H>
-      <P>Link Telegram from the Alerts page, then use these commands with the bot:</P>
+      <P>Open <B>Connections → Telegram</B> on the Alerts page to link your account, then use these commands with the bot:</P>
       <Table head={["Command", "What it does"]} rows={[
         [<C>/start</C>, "Link your TrenchView account"], [<C>/status</C>, "Check your link and membership"],
         [<C>/alerts</C>, "List your alerts"], [<C>/mute</C>, "Pause Telegram alerts"], [<C>/unmute</C>, "Resume them"],

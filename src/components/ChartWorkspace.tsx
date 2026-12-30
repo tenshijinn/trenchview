@@ -69,7 +69,7 @@ import { getMarketTokens, getRatioCandles } from "@/lib/market.functions";
 import { chartCacheKey, readChartCache, writeChartCache } from "@/lib/chart-cache";
 import { applyFeedRelink, checkFeedRelink } from "@/lib/feed-relink.functions";
 import type { FeedRelink } from "@/lib/feed-relink";
-import { BrandLogo } from "./BrandLogo";
+import { BrandLogo, brandLogoMark } from "./BrandLogo";
 import { ChartLoadingOrb } from "./ChartLoadingOrb";
 import { ChartReplayBar, type ReplaySaving } from "./ChartReplayBar";
 import { BacktestPnlBadge } from "./BacktestPnlBadge";
@@ -1014,7 +1014,11 @@ export function ChartWorkspace({
     const title = `${tokenA ? tag(tokenA.symbol) : ""} / ${tokenB ? tag(tokenB.symbol) : ""}`;
     const nextPaint = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     try {
-      const { canSaveMp4, saveMp4, saveGif, paintFrame, downloadClip } = await import("@/lib/replay-export");
+      const { canSaveMp4, saveMp4, saveGif, paintFrame, downloadClip, loadClipImage, makeWatermark } = await import("@/lib/replay-export");
+      // The TrenchView mark sits behind the candles in the saved clip, in both modes.
+      const mark = brandLogoMark();
+      const brandImage = await loadClipImage(mark.src);
+      const watermark = brandImage ? makeWatermark(brandImage, mark.width, mark.height) : null;
       let format = kind;
       if (kind === "mp4" && !(await canSaveMp4({ width, height, plan: clipPlan(all.length - start, "mp4") }))) {
         format = "gif";
@@ -1041,6 +1045,7 @@ export function ChartWorkspace({
           width, height, headerHeight, background, text, title,
           detail: `${tfLabel} · ${info.date}`,
           brand: "trenchview.app",
+          watermark: watermark ? { image: watermark, width: watermark.width, height: watermark.height } : null,
           layers,
           pnl: info.pnlShown && info.pnl != null
             ? { text: pnlText(info.pnl), color: info.pnl >= 0 ? colors.up : colors.down, right: offsets.right, bottom: subHeight + (chart.timeScale().height() || 28) + 8 }

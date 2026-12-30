@@ -33,6 +33,26 @@ function makeCanvas(width: number, height: number) {
   return { canvas, ctx };
 }
 
+/** Loads an image for clip painting. Same-origin assets keep the canvas exportable. */
+export function loadClipImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = src;
+  });
+}
+
+/** Prepares the brand watermark greyscale, like the chart's own background watermark. */
+export function makeWatermark(image: HTMLImageElement, intrinsicWidth: number, intrinsicHeight: number, width = 1240): HTMLCanvasElement {
+  const height = Math.max(1, Math.round(width * (intrinsicHeight / intrinsicWidth)));
+  const { canvas, ctx } = makeCanvas(width, height);
+  ctx.filter = "grayscale(1)";
+  ctx.drawImage(image, 0, 0, width, height);
+  ctx.filter = "none";
+  return canvas;
+}
+
 async function videoConfig(width: number, height: number, fps: number): Promise<VideoEncoderConfig | null> {
   if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined") return null;
   for (const codec of AVC_CODECS) {
@@ -142,6 +162,8 @@ export type FrameLayers = {
   title: string;
   detail: string;
   brand: string;
+  /** Brand watermark painted behind the candles, in CSS pixels below the header. */
+  watermark: { image: CanvasImageSource; width: number; height: number } | null;
   /** Canvases to stack, positioned in CSS pixels below the header. */
   layers: { image: CanvasImageSource; x: number; y: number; width: number; height: number }[];
   pnl: { text: string; color: string; right: number; bottom: number } | null;
@@ -156,6 +178,16 @@ export function paintFrame(ctx: CanvasRenderingContext2D, outWidth: number, outH
   ctx.fillStyle = f.background;
   ctx.fillRect(0, 0, outWidth, outHeight);
   ctx.imageSmoothingQuality = "high";
+  if (f.watermark) {
+    // Same placement and treatment as the chart's own background watermark: centred behind the bars.
+    const w = Math.min(f.width * 0.62, 620, f.width - 48);
+    const h = w * (f.watermark.height / f.watermark.width);
+    const x = (f.width - w) / 2;
+    const y = f.headerHeight + (f.height - f.headerHeight - h) / 2;
+    ctx.globalAlpha = 0.33;
+    ctx.drawImage(f.watermark.image, x * sx, y * sy, w * sx, h * sy);
+    ctx.globalAlpha = 1;
+  }
   for (const l of f.layers) {
     if (l.width <= 0 || l.height <= 0) continue;
     ctx.drawImage(l.image, l.x * sx, (f.headerHeight + l.y) * sy, l.width * sx, l.height * sy);

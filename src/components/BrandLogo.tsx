@@ -13,3 +13,10 @@ export function BrandLogo({ className = "", imageClassName = "h-7 w-auto object-
     </picture>
   );
 }
+
+/** The logo the chart's background watermark shows at this viewport, with its intrinsic size, for canvas painting. */
+export function brandLogoMark() {
+  return typeof window !== "undefined" && window.innerWidth < 640
+    ? { src: mobileLogo.url, width: 1533, height: 462 }
+    : { src: desktopLogo.url, width: 3096, height: 471 };
+}

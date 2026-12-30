@@ -1,21 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { ArrowLeftRight } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { createAlert, getWebhook } from "@/lib/alerts.functions";
-import { cleanSignals, MAX_ALERT_SIGNALS, SIGNAL_LABELS } from "@/lib/alert-signal";
-import { SIGNAL_KEYS, SIGNAL_RULES } from "@/lib/backtest";
+import { cleanSignals, SIGNAL_LABELS } from "@/lib/alert-signal";
 import { TIMEFRAMES, type Token } from "@/lib/market";
-import { STOP_HELP, type StopAtr } from "@/lib/stop-levels";
-import { StopLevelSwitch } from "@/components/StopLevelSwitch";
+import { STOP_HELP, STOP_LEVELS, type StopAtr } from "@/lib/stop-levels";
+import {
+  AlertAssetCard,
+  AlertIndicatorPicker,
+  alertChoiceClass,
+  alertCompactChoiceClass,
+} from "@/components/AlertFormControls";
 
 const CHANNELS_KEY = "tv-alert-channels:v1";
 const KINDS: Array<[string, string]> = [
   ["signals", "Indicator signals"],
   ["ratio_move", "Ratio moves by a set %"],
 ];
-const field = "mt-1 w-full rounded-lg border-2 border-border bg-panel px-3 py-2";
 
 /** Creates an alert without leaving the chart, starting from the chart's current setup. */
 export function AddAlertDialog({
@@ -145,13 +149,21 @@ export function AddAlertDialog({
     onClose();
   }
 
+  const assetA = options.find((t) => t.id === a)?.symbol.toUpperCase() ?? "token A";
+  const assetB = options.find((t) => t.id === b)?.symbol.toUpperCase() ?? "token B";
+  const destinations = [byTelegram && "Telegram", byEmail && "Email", byWebhook && "Webhook"].filter(Boolean).join(" and ");
+  const timeframeLabel = TIMEFRAMES.find((t) => t.k === timeframe)?.label ?? timeframe;
+  const summary = kind === "ratio_move"
+    ? `Message me${destinations ? ` on ${destinations}` : ""} when $${assetA} / $${assetB} moves by at least ${pct}% on the ${timeframeLabel} chart.`
+    : `Message me${destinations ? ` on ${destinations}` : ""} when $${assetA} signals against $${assetB} on the ${timeframeLabel} chart${signals.length ? ` and ${signals.map((k) => SIGNAL_LABELS[k] ?? k).join(" + ")}${signals.length > 1 ? " all agree" : " fires"}` : ""}.`;
+
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="max-h-[90svh] w-[calc(100%-24px)] max-w-xl gap-0 overflow-y-auto rounded-2xl border-border bg-background p-5">
-        <DialogTitle className="text-lg font-bold">Add alert</DialogTitle>
+      <DialogContent className="flex max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-2xl border-border bg-background p-3 sm:p-5">
+        <DialogTitle className="pr-8 text-lg font-semibold sm:text-xl">Add alert</DialogTitle>
         <DialogDescription className="mt-1 text-sm text-muted-foreground">
           {member
-            ? "Filled in from your chart. Change anything before you save."
+            ? <><span className="max-sm:hidden">Filled in from your chart. Change anything before you save.</span><span className="sm:hidden">Starts with your current chart settings.</span></>
             : "Membership is $15 a month and includes email and Telegram signal alerts."}
         </DialogDescription>
 
@@ -163,131 +175,131 @@ export function AddAlertDialog({
             See membership
           </Link>
         ) : (
-          <>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="text-sm">
-                Token A
-                <select value={a} onChange={(e) => setA(e.target.value)} className={field}>
-                  {options.map((t) => (
-                    <option key={t.id} value={t.id}>{t.symbol.toUpperCase()}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-sm">
-                Token B
-                <select value={b} onChange={(e) => setB(e.target.value)} className={field}>
-                  {options.map((t) => (
-                    <option key={t.id} value={t.id}>{t.symbol.toUpperCase()}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-sm">
-                Alert type
-                <select value={kind} onChange={(e) => setKind(e.target.value)} className={field}>
-                  {KINDS.map(([v, label]) => (
-                    <option key={v} value={v}>{label}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-sm">
-                Timeframe
-                <select value={timeframe} onChange={(e) => setTimeframe(e.target.value)} className={field}>
-                  {TIMEFRAMES.map((t) => (
-                    <option key={t.k} value={t.k}>{t.label}</option>
-                  ))}
-                </select>
-              </label>
-              {kind === "ratio_move" && (
-                <label className="text-sm">
-                  Move of at least (%)
-                  <input type="number" min={1} value={pct} onChange={(e) => setPct(Number(e.target.value))} className={field} />
-                </label>
-              )}
-            </div>
-
-            {kind === "signals" && (
-              <div className="mt-4 text-sm">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span>Indicators</span>
-                  <span className="text-xs text-muted-foreground">
-                    {signals.length} / {MAX_ALERT_SIGNALS} selected
-                  </span>
-                </div>
-                <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Alert indicators">
-                  {SIGNAL_KEYS.map((k) => {
-                    const on = signals.includes(k);
-                    return (
-                      <button
-                        key={k}
-                        type="button"
-                        aria-pressed={on}
-                        disabled={!on && signals.length >= MAX_ALERT_SIGNALS}
-                        title={SIGNAL_RULES[k]}
-                        onClick={() => setSignals((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]))}
-                        className={`rounded-full border-2 px-3 py-1.5 font-medium transition-colors disabled:opacity-40 ${
-                          on
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : "border-border bg-panel text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        {SIGNAL_LABELS[k] ?? k}
+          <div className="mt-3 min-h-0">
+            <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
+              <div className="min-w-0">
+                <div>
+                  <h3 className="mb-2 text-[15px] font-medium">Alert type</h3>
+                  <div role="group" aria-label="Alert type" className="flex flex-wrap gap-1.5">
+                    {KINDS.map(([value, label]) => (
+                      <button key={value} type="button" aria-pressed={kind === value} onClick={() => setKind(value)} className={alertCompactChoiceClass}>
+                        {label}
                       </button>
-                    );
-                  })}
+                    ))}
+                  </div>
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {signals.length > 1
-                    ? "You get a buy message only when all selected indicators agree, and an ended message when any of them turns."
-                    : "Pick up to 5. With several, you get a buy message only when all of them agree."}
-                </p>
-                <div className="mt-3">
-                  <StopLevelSwitch label="Trailing stop" value={trailingStop} onChange={setTrailingStop} />
-                  <p className="mt-1.5 text-xs text-muted-foreground">{STOP_HELP}</p>
+                <div className="mt-4">
+                  <h3 className="mb-2 text-[15px] font-medium">Which pair do you want to watch?</h3>
+                  <div className="grid grid-cols-[minmax(0,1fr)_32px_minmax(0,1fr)] items-center gap-2">
+                    <AlertAssetCard compact label="Asset A" tokens={options} value={a} onChange={setA} />
+                    <button
+                      type="button"
+                      aria-label="Swap asset A and asset B"
+                      className={`${alertCompactChoiceClass} mx-auto grid size-8 place-items-center p-0`}
+                      onClick={() => { setA(b); setB(a); }}
+                    >
+                      <ArrowLeftRight className="size-4" aria-hidden="true" />
+                    </button>
+                    <AlertAssetCard compact label="Asset B" tokens={options} value={b} onChange={setB} />
+                  </div>
                 </div>
               </div>
+
+              <div className="min-w-0">
+                {kind === "ratio_move" ? (
+                  <div>
+                    <label htmlFor="add-alert-move" className="mb-2 block text-[15px] font-medium">Move of at least (%)</label>
+                    <input
+                      id="add-alert-move"
+                      type="number"
+                      min={1}
+                      value={pct}
+                      onChange={(e) => setPct(Number(e.target.value))}
+                      className="h-10 w-full rounded-[10px] border border-border bg-background px-3.5 text-base"
+                    />
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3 lg:block">
+                    <AlertIndicatorPicker compact value={signals} onChange={setSignals} />
+                    <div className="lg:mt-3">
+                      <h3 className="mb-2 text-[15px] font-medium">Trailing stop message</h3>
+                      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Trailing stop">
+                        <button type="button" aria-pressed={trailingStop === 0} onClick={() => setTrailingStop(0)} className={alertCompactChoiceClass}>Off</button>
+                        {STOP_LEVELS.map((level) => (
+                          <button
+                            type="button"
+                            key={level.atr}
+                            aria-pressed={trailingStop === level.atr}
+                            onClick={() => setTrailingStop(level.atr)}
+                            className={alertCompactChoiceClass}
+                            title={`${level.atr}× ATR below the close`}
+                          >
+                            {level.label}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                        <span className="lg:hidden">Off = none. Tight 1×, Basic 2×, Risky 4× ATR.</span>
+                        <span className="max-lg:hidden">{trailingStop === 0 ? "No trailing stop message. " : ""}{STOP_HELP}</span>
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-3">
+              <div>
+                <h3 className="mb-2 text-[15px] font-medium">Check on</h3>
+                <div className="grid grid-cols-4 gap-1.5 lg:flex lg:flex-wrap" role="group" aria-label="Timeframe">
+                  {TIMEFRAMES.map((t) => (
+                    <button key={t.k} type="button" aria-pressed={timeframe === t.k} onClick={() => setTimeframe(t.k)} className={alertCompactChoiceClass}>
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-xs text-muted-foreground"><span className="lg:hidden">Checks every five minutes.</span><span className="max-lg:hidden">We check for new signals every five minutes.</span></p>
+              </div>
+              <div>
+                <h3 className="mb-2 text-[15px] font-medium"><span className="lg:hidden">Notify me</span><span className="max-lg:hidden">Where should we message you?</span></h3>
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Delivery channels">
+                  <button type="button" aria-pressed={byTelegram} onClick={() => setByTelegram(!byTelegram)} className={alertCompactChoiceClass}>Telegram</button>
+                  <button type="button" aria-pressed={byEmail} onClick={() => setByEmail(!byEmail)} className={alertCompactChoiceClass}>Email</button>
+                  <button type="button" aria-pressed={byWebhook} disabled={!hasWebhook} onClick={() => setByWebhook(!byWebhook)} className={alertCompactChoiceClass}>Webhook</button>
+                </div>
+                {!hasWebhook && <p className="mt-1.5 text-xs text-muted-foreground"><span className="lg:hidden">Set up Webhook on Alerts.</span><span className="max-lg:hidden">Save a webhook on the Alerts page to enable Webhook.</span></p>}
+              </div>
+            </div>
+
+            {byEmail && (
+              <input
+                type="email"
+                value={emailTo}
+                onChange={(e) => setEmailTo(e.target.value)}
+                placeholder="Email address (blank = your sign-in email)"
+                aria-label="Email address"
+                className="mt-2 h-8 w-full rounded-[10px] border border-border bg-background px-3 text-sm"
+              />
             )}
 
-            <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={byEmail} onChange={(e) => setByEmail(e.target.checked)} />
-                Email me
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={byTelegram} onChange={(e) => setByTelegram(e.target.checked)} />
-                Telegram
-              </label>
-              {hasWebhook && (
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={byWebhook} onChange={(e) => setByWebhook(e.target.checked)} />
-                  Webhook
-                </label>
-              )}
-              {byEmail && (
-                <input
-                  type="email"
-                  value={emailTo}
-                  onChange={(e) => setEmailTo(e.target.value)}
-                  placeholder="Email address (blank = your sign-in email)"
-                  aria-label="Email address"
-                  className="min-w-0 flex-1 basis-56 rounded-lg border-2 border-border bg-panel px-3 py-2"
-                />
-              )}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+              <div className="min-w-0 flex-1 basis-56">
+                <p className="text-xs leading-5 text-muted-foreground" aria-live="polite">{summary}</p>
+                {error && <p role="alert" className="mt-1.5 text-xs text-down">{error}</p>}
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link to="/alerts" className="text-xs text-muted-foreground hover:text-foreground">Manage alerts</Link>
+                <button
+                  type="button"
+                  onClick={() => void submit()}
+                  disabled={saving}
+                  className={`${alertChoiceClass} min-h-9 border-primary bg-primary font-semibold text-primary-foreground disabled:opacity-60`}
+                >
+                  {saving ? "Saving…" : "Create alert"}
+                </button>
+              </div>
             </div>
-            {error && <p className="mt-3 text-sm text-down">{error}</p>}
-
-            <div className="mt-5 flex flex-wrap items-center gap-3 text-sm">
-              <Link to="/alerts" className="text-muted-foreground hover:text-foreground">
-                Manage alerts, Telegram & webhook
-              </Link>
-              <button
-                onClick={() => void submit()}
-                disabled={saving}
-                className="ml-auto rounded-xl border-2 border-primary bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-60"
-              >
-                {saving ? "Saving…" : "Create alert"}
-              </button>
-            </div>
-          </>
+          </div>
         )}
       </DialogContent>
     </Dialog>

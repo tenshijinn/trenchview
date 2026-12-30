@@ -315,7 +315,7 @@ export const DOCS: DocPage[] = [
   {
     slug: "backtesting", section: "Strategies", title: "Backtesting",
     description: "Test indicator combos on any ratio chart.",
-    headings: [{ id: "run", text: "Running a backtest" }, { id: "rules", text: "Strategy rules" }, { id: "results", text: "Reading results" }, { id: "rank", text: "Rank Combos" }],
+    headings: [{ id: "run", text: "Running a backtest" }, { id: "rules", text: "Strategy rules" }, { id: "results", text: "Reading results" }, { id: "rank", text: "Rank Combos" }, { id: "replay", text: "Candle replay & clips" }],
     body: <>
       <H id="run">Running a backtest</H>
       <P>Tick at least one signal indicator, then press <B>Backtest</B>. Results slide up from the bottom of the screen, and buy/sell markers appear on the chart. Use the down arrow at the top of the results to tuck them away, and the up arrow to bring them back.</P>
@@ -338,6 +338,10 @@ export const DOCS: DocPage[] = [
       <UL items={["Strategy return vs Buy & hold — did the strategy beat simply holding?", "USD return — the dollar result of holding Token A during each trade (dollars between trades), from candle-close USD prices. It can be negative while the ratio return is positive.", "50/50 USD hold — what the USD Anchor basket did over the same candles.", "Win rate, number of trades, average trade.", "Max drawdown — the worst drop from a peak.", "Time in market — how often you were in a trade.", "The Trades tab lists every trade with entry, exit, ratio result, USD result and reason."]} />
       <H id="rank">Rank Combos</H>
       <P>Rank Combos tests every combination of your ticked indicators and sorts them by result, so you can find the strongest mix quickly.</P>
+      <H id="replay">Candle replay & clips</H>
+      <P>While Backtest is on, the strategy return also shows as <B>PnL</B> in the bottom-right corner of the chart. Press <B>Replay</B> (under <B>More</B> on a phone) to watch it build candle by candle: click the candle to start from, or drag the slider, and everything after that candle is hidden. Indicators, buy/sell markers and the PnL then use only the candles on screen.</P>
+      <UL items={["Play / pause, or step one candle back or forward.", "Speed: 1×, 2×, 5× or 10×.", "The pointer button lets you pick a new starting candle on the chart.", "The X ends the replay and brings the full chart back."]} />
+      <P><B>Save clip</B> records the replay from the candle on screen to the latest one, as a <B>Video (MP4)</B> or a <B>GIF</B>, with the pair, timeframe, date and PnL in the picture. Clips are made to fit X's upload limits: videos stay well under 2 minutes 20 seconds and 512 MB, and GIFs under 15 MB. X's phone apps accept GIFs only up to 5 MB, so choose the video when posting from a phone.</P>
       <Hint tone="warn">Past results don't guarantee future returns. Backtests are for research, not financial advice.</Hint>
     </>,
   },

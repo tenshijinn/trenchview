@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
 import {
   Check,
@@ -26,6 +27,7 @@ import {
   Pencil,
   Copy,
   Trash2,
+  History,
 } from "lucide-react";
 import { Popover } from "./Popover";
 import { TokenPicker } from "./TokenPicker";
@@ -69,6 +71,10 @@ import { applyFeedRelink, checkFeedRelink } from "@/lib/feed-relink.functions";
 import type { FeedRelink } from "@/lib/feed-relink";
 import { BrandLogo } from "./BrandLogo";
 import { ChartLoadingOrb } from "./ChartLoadingOrb";
+import { ChartReplayBar, type ReplaySaving } from "./ChartReplayBar";
+import { BacktestPnlBadge } from "./BacktestPnlBadge";
+import { clipPlan, cutCandles, pnlText, REPLAY_BASE_MS, REPLAY_MIN_INDEX, replayIndex, type ClipKind } from "@/lib/chart-replay";
+import type { FramePainter } from "@/lib/replay-export";
 
 import { isSignalKey, runBacktest } from "@/lib/backtest";
 import { tradeLevels } from "@/lib/trade-levels";
@@ -318,7 +324,17 @@ export function ChartWorkspace({
       })}
     </div>
   );
-  const [candles, setCandles] = useState<Candle[]>([]);
+  const [allCandles, setCandles] = useState<Candle[]>([]);
+  /* Candle replay hides everything after the chosen candle, so every reader of `candles`
+     (indicators, backtest, PnL, headline) sees only what was known at that candle. */
+  const [replayOn, setReplayOn] = useState(false);
+  const [replayTime, setReplayTime] = useState<number | null>(null);
+  const [replayPicking, setReplayPicking] = useState(false);
+  const [replayPlaying, setReplayPlaying] = useState(false);
+  const [replaySpeed, setReplaySpeed] = useState(1);
+  const [clipSaving, setClipSaving] = useState<ReplaySaving | null>(null);
+  // While the start is being picked the whole chart is back on screen, so any candle can be clicked.
+  const candles = useMemo(() => (replayOn && !replayPicking ? cutCandles(allCandles, replayTime) : allCandles), [allCandles, replayOn, replayPicking, replayTime]);
   const [priceSources, setPriceSources] = useState<{ a: MarketSource | null; b: MarketSource | null }>({ a: null, b: null });
   const [delistedIds, setDelistedIds] = useState<string[]>([]);
   const delistedSymbols = [tokenA, tokenB].filter(t => t && (t.delisted || delistedIds.includes(t.id))).map(t => t?.symbol).join(" / ");
@@ -577,7 +593,7 @@ export function ChartWorkspace({
   }, [tokenA, tokenB, tf, lpMode, activeRange?.k, rangeRestored, authLoading, identity, authRevision, member, tyranoMode]);
 
   /* ---------- removed listings: offer the price-verified successor ---------- */
-  const lastCandleTime = candles[candles.length - 1]?.time;
+  const lastCandleTime = allCandles[allCandles.length - 1]?.time;
   const feedStopped = status === "empty" || (status === "idle" && lastCandleTime !== undefined && Date.now() / 1000 - lastCandleTime > 3 * 86400);
   useEffect(() => {
     setRelinks([]);
@@ -646,13 +662,17 @@ export function ChartWorkspace({
   }, [ready, dark, palette]);
 
   /* ---------- series data ---------- */
+  const fittedRef = useRef<Candle[] | null>(null);
   useEffect(() => {
     if (!ready || !seriesRef.current) return;
     seriesRef.current.setData(candles);
+    // Refit only for newly loaded history; a replay step must leave the view where it is.
+    const refit = fittedRef.current !== allCandles;
+    fittedRef.current = allCandles;
     // Fit on the next frame too: the panes can still be resizing on first paint.
-    chartRef.current.timeScale().fitContent();
+    if (refit) chartRef.current.timeScale().fitContent();
     requestAnimationFrame(() => {
-      chartRef.current?.timeScale().fitContent();
+      if (refit) chartRef.current?.timeScale().fitContent();
       redraw();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -897,6 +917,150 @@ export function ChartWorkspace({
   }, [ready, backtest, palette, candles, active]);
 
   const showSub = active.some((k) => INDICATORS.find((i) => i.k === k)?.pane === "sub");
+
+  /* ---------- candle replay ---------- */
+  const replayAt = replayOn && !replayPicking ? replayIndex(allCandles, replayTime) : allCandles.length - 1;
+  const allCandlesRef = useRef(allCandles);
+  allCandlesRef.current = allCandles;
+  const replayTimeRef = useRef(replayTime);
+  replayTimeRef.current = replayTime;
+  const clipAbortRef = useRef<AbortController | null>(null);
+  const candleDate = (time: number | undefined) =>
+    time === undefined ? "" : tfBucket >= 86400 ? new Date(time * 1000).toISOString().slice(0, 10) : `${new Date(time * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+  const seekReplay = useCallback((index: number) => {
+    const all = allCandlesRef.current;
+    const next = all[Math.min(all.length - 1, Math.max(REPLAY_MIN_INDEX, index))];
+    if (!next) return;
+    setReplayPicking(false);
+    setReplayTime(next.time);
+  }, []);
+  const stepReplay = useCallback((by: number) => {
+    const all = allCandlesRef.current;
+    const index = replayIndex(all, replayTimeRef.current) + by;
+    if (index >= all.length - 1) setReplayPlaying(false);
+    seekReplay(index);
+  }, [seekReplay]);
+  const exitReplay = useCallback(() => {
+    clipAbortRef.current?.abort();
+    setReplayOn(false);
+    setReplayPicking(false);
+    setReplayPlaying(false);
+    setReplayTime(null);
+  }, []);
+  const toggleReplay = () => {
+    if (replayOn) { exitReplay(); return; }
+    if (status !== "idle" || allCandles.length < 3) { toast.info("Load a chart first, then start the replay."); return; }
+    setReplayTime(null);
+    setReplayPicking(true);
+    setReplayOn(true);
+  };
+  // A different pair, timeframe or history has different candles, so the replay ends.
+  useEffect(() => { exitReplay(); }, [tokenA?.id, tokenB?.id, tf, lpMode, activeRange?.k, exitReplay]);
+  useEffect(() => {
+    if (!replayPlaying) return undefined;
+    const id = window.setInterval(() => stepReplay(1), REPLAY_BASE_MS / replaySpeed);
+    return () => window.clearInterval(id);
+  }, [replayPlaying, replaySpeed, stepReplay]);
+  // Choosing the start: the next click on a candle hides everything after it.
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!ready || !chart || !replayPicking) return undefined;
+    const onClick = (param: { time?: unknown }) => {
+      if (typeof param.time === "number") seekReplay(replayIndex(allCandlesRef.current, param.time));
+    };
+    chart.subscribeClick(onClick);
+    return () => chart.unsubscribeClick(onClick);
+  }, [ready, replayPicking, seekReplay]);
+
+  /** Backtest strategy return for the chart corner; null until a signal indicator is on. */
+  const pnl = backtest && signalKeys.length ? backtest.stats.totalReturn : null;
+  const pnlOffsets = useCallback(() => {
+    const chart = chartRef.current;
+    const main = mainRef.current;
+    const area = main?.parentElement;
+    if (!chart || !main || !area) return { right: 88, bottom: 36, hidden: true };
+    return {
+      // A squeezed candle pane has no room for the readout.
+      hidden: main.offsetHeight < 96,
+      right: (chart.priceScale("right").width() || 80) + 8,
+      bottom: area.clientHeight - (main.offsetTop + main.offsetHeight) + (chart.timeScale().height() || 28) + 8,
+    };
+  }, []);
+  const pnlPane = useCallback(() => mainRef.current, []);
+  const clipInfoRef = useRef({ pnl: null as number | null, pnlShown: false, date: "" });
+  clipInfoRef.current = { pnl, pnlShown: backtestOpen, date: candleDate(candles[candles.length - 1]?.time) };
+
+  /** Saves the replay from the candle on screen to the newest one, sized for X. */
+  const saveClip = async (kind: ClipKind) => {
+    const chart = chartRef.current;
+    const main = mainRef.current;
+    const all = allCandlesRef.current;
+    const start = replayIndex(all, replayTimeRef.current);
+    const first = all[start];
+    if (!chart || !main || !first || clipAbortRef.current) return;
+    if (all.length - 1 - start < 2) { toast.info("Move the replay back to where the clip should start."); return; }
+    setReplayPlaying(false);
+    setReplayPicking(false);
+    const abort = new AbortController();
+    clipAbortRef.current = abort;
+    const headerHeight = 44;
+    const width = main.clientWidth;
+    const mainHeight = main.clientHeight;
+    const subHeight = showSub ? (subRef.current?.clientHeight ?? 0) : 0;
+    const height = headerHeight + mainHeight + subHeight;
+    const background = getComputedStyle(document.documentElement).getPropertyValue("--card").trim() || "#101014";
+    const text = getComputedStyle(document.body).color;
+    const colors = paletteFor(palette);
+    const title = `${tokenA ? tag(tokenA.symbol) : ""} / ${tokenB ? tag(tokenB.symbol) : ""}`;
+    const nextPaint = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    try {
+      const { canSaveMp4, saveMp4, saveGif, paintFrame, downloadClip } = await import("@/lib/replay-export");
+      let format = kind;
+      if (kind === "mp4" && !(await canSaveMp4({ width, height, plan: clipPlan(all.length - start, "mp4") }))) {
+        format = "gif";
+        toast.info("This browser can't make MP4 video, so the replay is being saved as a GIF instead.");
+      }
+      const plan = clipPlan(all.length - start, format);
+      setClipSaving({ kind: format, progress: 0 });
+      const paint: FramePainter = async (frame, ctx, outWidth, outHeight) => {
+        const candle = all[start + (plan.offsets[frame] ?? 0)];
+        if (candle) flushSync(() => setReplayTime(candle.time));
+        // Two frames: one for the chart to take the new candles, one for the drawing layer.
+        await nextPaint();
+        await nextPaint();
+        const info = clipInfoRef.current;
+        const overlay = canvasRef.current;
+        const size = sizeRef.current;
+        const layers: { image: CanvasImageSource; x: number; y: number; width: number; height: number }[] = [
+          { image: chart.takeScreenshot(), x: 0, y: 0, width, height: mainHeight },
+        ];
+        if (overlay && size.w && size.h) layers.push({ image: overlay, x: 0, y: 0, width: size.w, height: size.h });
+        if (subHeight && subChartRef.current) layers.push({ image: subChartRef.current.takeScreenshot(), x: 0, y: mainHeight, width, height: subHeight });
+        const offsets = pnlOffsets();
+        paintFrame(ctx, outWidth, outHeight, {
+          width, height, headerHeight, background, text, title,
+          detail: `${tfLabel} · ${info.date}`,
+          brand: "trenchview.app",
+          layers,
+          pnl: info.pnlShown && info.pnl != null
+            ? { text: pnlText(info.pnl), color: info.pnl >= 0 ? colors.up : colors.down, right: offsets.right, bottom: subHeight + (chart.timeScale().height() || 28) + 8 }
+            : null,
+        });
+      };
+      const blob = await (format === "mp4" ? saveMp4 : saveGif)({
+        width, height, plan, paint, signal: abort.signal,
+        onProgress: (progress) => setClipSaving({ kind: format, progress }),
+      });
+      downloadClip(blob, `trenchview-${tokenA?.symbol ?? "a"}-${tokenB?.symbol ?? "b"}-${tf}-replay.${format}`.toLowerCase());
+      toast.success(`Replay saved as ${format === "mp4" ? "a video" : "a GIF"} (${(blob.size / 1048576).toFixed(1)} MB), ready for X.`);
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(e instanceof Error ? e.message : "Couldn't save this replay.");
+    } finally {
+      clipAbortRef.current = null;
+      setClipSaving(null);
+      setReplayTime(first.time);
+    }
+  };
 
 
   /* ---------- drawing overlay ---------- */
@@ -1551,10 +1715,10 @@ export function ChartWorkspace({
     snapshotRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   useEffect(() => {
-    if (!pendingCall || !ready || status !== "idle" || loadedChart !== JSON.stringify([pendingCall.token_a, pendingCall.token_b, tf]) || tokenA?.id !== pendingCall.token_a || tokenB?.id !== pendingCall.token_b || !candles.length) return undefined;
+    if (!pendingCall || !ready || status !== "idle" || loadedChart !== JSON.stringify([pendingCall.token_a, pendingCall.token_b, tf]) || tokenA?.id !== pendingCall.token_a || tokenB?.id !== pendingCall.token_b || !allCandles.length) return undefined;
     const bucket = TIMEFRAMES.find(t => t.k === tf)?.bucket ?? 86400;
     const time = candleTimeForPost(Date.parse(pendingCall.posted_at) / 1000, bucket);
-    if (candles.some(c => c.time === time)) {
+    if (allCandles.some(c => c.time === time)) {
       const frame = requestAnimationFrame(() => {
         chartRef.current?.timeScale().setVisibleRange({ from: time - bucket * 12, to: time + bucket * 12 });
         setPendingCall(null);
@@ -1564,7 +1728,7 @@ export function ChartWorkspace({
     toast.info("This post is outside the available price history.");
     setPendingCall(null);
     return undefined;
-  }, [pendingCall, ready, status, loadedChart, tokenA?.id, tokenB?.id, candles, tf]);
+  }, [pendingCall, ready, status, loadedChart, tokenA?.id, tokenB?.id, allCandles, tf]);
 
   const indicatorList = (
     <>
@@ -1761,6 +1925,7 @@ export function ChartWorkspace({
             </div>
             <div ref={mainRef} className="relative z-[2] min-h-0 flex-1" />
             <ChartSwapCard key={`${tokenA?.id ?? ""}:${tokenB?.id ?? ""}`} tokenA={lpMode ? null : tokenA} tokenB={lpMode ? null : tokenB} priceScaleWidth={() => chartRef.current?.priceScale("right").width() ?? 80} />
+            {backtestOpen && ready && status === "idle" && candles.length ? <BacktestPnlBadge value={pnl} offsets={pnlOffsets} pane={pnlPane} /> : null}
             {ready && status === "idle" ? <ChartCallPins chart={chartRef.current} series={seriesRef.current} candles={candles} calls={visibleCalls} bucket={TIMEFRAMES.find(t => t.k === tf)?.bucket ?? 86400} expandAll={expandCalls} focused={focusedCall} onFocus={setFocusedCall} /> : null}
             {trackingOn && ready && status === "idle" ? <TyranoOverlays chart={chartRef.current} candles={candles} bucket={tfBucket}
               a={tokenA ? { id: tokenA.id, symbol: tokenA.symbol } : null} b={tokenB ? { id: tokenB.id, symbol: tokenB.symbol } : null}
@@ -1827,6 +1992,15 @@ export function ChartWorkspace({
               onRefresh={community.refresh} onFocus={locateCall} />}
           />
         </div>
+        {replayOn ? (
+          <ChartReplayBar count={allCandles.length} index={replayAt} dateLabel={candleDate(candles[candles.length - 1]?.time)}
+            playing={replayPlaying} speed={replaySpeed} picking={replayPicking} saving={clipSaving}
+            onPick={() => { setReplayPlaying(false); setReplayPicking((on) => !on); }}
+            onStep={(by) => { setReplayPlaying(false); stepReplay(by); }}
+            onSeek={(index) => { setReplayPlaying(false); seekReplay(index); }}
+            onPlay={() => setReplayPlaying((on) => !on)} onSpeed={setReplaySpeed}
+            onSave={(kind) => { void saveClip(kind); }} onCancelSave={() => clipAbortRef.current?.abort()} onExit={exitReplay} />
+        ) : null}
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2.5 px-2 max-sm:relative max-sm:z-40 max-sm:order-last max-sm:block max-sm:px-0">
@@ -1935,6 +2109,22 @@ export function ChartWorkspace({
 
         <div className="relative max-sm:hidden">
           <button
+            onClick={toggleReplay}
+            aria-pressed={replayOn}
+            title="Replay this chart candle by candle"
+            className={`flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+              replayOn
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card hover:border-primary"
+            }`}
+          >
+            <History className="h-4 w-4" />
+            Replay
+          </button>
+        </div>
+
+        <div className="relative max-sm:hidden">
+          <button
             onClick={() => setMenu((m) => (m === "ind" ? null : "ind"))}
             className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary"
           >
@@ -2013,6 +2203,9 @@ export function ChartWorkspace({
               <button onClick={() => { setSheet(null); setBacktestOpen((o) => !o); }} aria-pressed={backtestOpen} className={`${SHEET_ROW} ${backtestOpen ? "border-primary bg-primary/15" : "border-border bg-card"}`}>
                 <FlaskConical className="h-4 w-4 shrink-0" /> Backtest
               </button>
+              <button onClick={() => { setSheet(null); toggleReplay(); }} aria-pressed={replayOn} className={`${SHEET_ROW} ${replayOn ? "border-primary bg-primary/15" : "border-border bg-card"}`}>
+                <History className="h-4 w-4 shrink-0" /> Replay
+              </button>
               {lpMode ? null : (
                 <button onClick={() => { setSheet(null); setAlertOpen(true); }} disabled={!tokenA || !tokenB} className={`${SHEET_ROW} border-border bg-card disabled:opacity-60`}>
                   <BellPlus className="h-4 w-4 shrink-0" /> Add alert
@@ -2071,6 +2264,7 @@ export function ChartWorkspace({
             setActive((a) => [...keys, ...a.filter((k) => !isSignalKey(k))])
           }
           onClose={() => setBacktestOpen(false)}
+          tucked={replayOn}
         />
       ) : null}
       {user ? (

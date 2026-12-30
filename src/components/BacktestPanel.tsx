@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import type { Candle } from "@/lib/indicators";
 import { stopLabel, type StopAtr } from "@/lib/stop-levels";
@@ -20,6 +20,8 @@ type Props = {
   onClose: () => void;
   stopLoss: StopAtr;
   onStopLossChange: (atr: StopAtr) => void;
+  /** Collapses the card when it turns on (candle replay needs the chart's room); the arrow still reopens it. */
+  tucked?: boolean;
 };
 
 const pctText = (v: number) => (v >= 0 ? "+" : "") + v.toFixed(2) + "%";
@@ -63,9 +65,10 @@ function Curve({
   );
 }
 
-export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, onClose, stopLoss, onStopLossChange }: Props) {
+export function BacktestPanel({ candles, active, labels, colors, onApplyCombo, onClose, stopLoss, onStopLossChange, tucked = false }: Props) {
   const [tab, setTab] = useState<"results" | "trades" | "combos">("results");
   const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => { if (tucked) setCollapsed(true); }, [tucked]);
   const keys = useMemo(() => active.filter(isSignalKey), [active]);
   const result = useMemo(() => runBacktest(candles, keys, stopLoss), [candles, keys, stopLoss]);
   const combos = useMemo(

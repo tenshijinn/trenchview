@@ -108,3 +108,4 @@
 # Alerts documentation refresh
 - [x] Explain the Connections tabs and expanding alert/notification cards, with a current privacy-safe screenshot.
 - [x] Verify the updated /docs/alerts text and screenshot on desktop and phone: build clean, image loaded, no overflow at 1280px, 393px or 320px.
+- [x] Candle replay (pick start, step, play/pause, speed, slider), bottom-right backtest PnL that updates per candle, and Save clip as MP4 or GIF inside X's limits; verified signed-in on SOL/BONK at desktop and phone sizes with real saved files (H.264 1280x796, GIF 720px).

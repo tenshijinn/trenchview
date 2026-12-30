@@ -24,6 +24,9 @@ import lpChart from "@/assets/docs/lp-chart.jpg.asset.json";
 import lpPicker from "@/assets/docs/lp-picker.jpg.asset.json";
 import alertsForm from "@/assets/docs/alerts-new-form.png.asset.json";
 import alertsConnectionsPanels from "@/assets/docs/alerts-connections-panels.png.asset.json";
+import replayControls from "@/assets/docs/replay-controls.png.asset.json";
+import replaySave from "@/assets/docs/replay-save.png.asset.json";
+import replayClipFrame from "@/assets/docs/replay-clip-frame.png.asset.json";
 
 export type DocPage = {
   slug: string;
@@ -314,7 +317,7 @@ export const DOCS: DocPage[] = [
   },
   {
     slug: "backtesting", section: "Strategies", title: "Backtesting",
-    description: "Test indicator combos on any ratio chart.",
+    description: "Test indicator combos, replay candles with live strategy PnL, and save branded video or GIF clips.",
     headings: [{ id: "run", text: "Running a backtest" }, { id: "rules", text: "Strategy rules" }, { id: "results", text: "Reading results" }, { id: "rank", text: "Rank Combos" }, { id: "replay", text: "Candle replay & clips" }],
     body: <>
       <H id="run">Running a backtest</H>
@@ -340,8 +343,28 @@ export const DOCS: DocPage[] = [
       <P>Rank Combos tests every combination of your ticked indicators and sorts them by result, so you can find the strongest mix quickly.</P>
       <H id="replay">Candle replay & clips</H>
       <P>While Backtest is on, the strategy return also shows as <B>PnL</B> in the bottom-right corner of the chart. Press <B>Replay</B> (under <B>More</B> on a phone) to watch it build candle by candle: click the candle to start from, or drag the slider, and everything after that candle is hidden. Indicators, buy/sell markers and the PnL then use only the candles on screen.</P>
+      <Steps items={[
+        <>Choose your pair, timeframe and signal indicators. Turn on <B>Backtest</B> if you want the strategy PnL on the chart.</>,
+        <>Press <B>Replay</B>, then click a starting candle on the chart. You can also move the replay-position slider.</>,
+        <>Step forward or backward one candle, or press Play and choose a speed. The date and strategy PnL change as candles are revealed.</>,
+        <>Pause at the candle where you want your saved clip to begin, then choose <B>Save clip</B> → <B>Video (MP4)</B> or <B>GIF</B>.</>,
+      ]} />
+      <figure className="mt-6">
+        <img src={replayControls.url} alt="Candle replay controls with step buttons, playback speeds, position slider and Save clip" width={1244} height={55} loading="lazy" className="w-full rounded-xl border border-border shadow-panel" />
+        <figcaption className="mt-2 text-xs text-muted-foreground">Pick a start, step through candles, play at 1×–10×, or save the remaining replay.</figcaption>
+      </figure>
       <UL items={["Play / pause, or step one candle back or forward.", "Speed: 1×, 2×, 5× or 10×.", "The pointer button lets you pick a new starting candle on the chart.", "The X ends the replay and brings the full chart back."]} />
+      <P>Starting replay tucks the backtest results card away to give the chart more room; its arrow brings it back. The PnL badge shows <B>strategy return</B>, not USD return, and needs a signal indicator selected. It hides if the chart area becomes too short.</P>
       <P><B>Save clip</B> records the replay from the candle on screen to the latest one, as a <B>Video (MP4)</B> or a <B>GIF</B>, with the pair, timeframe, date and PnL in the picture. Clips are made to fit X's upload limits: videos stay well under 2 minutes 20 seconds and 512 MB, and GIFs under 15 MB. X's phone apps accept GIFs only up to 5 MB, so choose the video when posting from a phone.</P>
+      <figure className="mt-6 max-w-sm">
+        <img src={replaySave.url} alt="Save clip menu offering Video (MP4) and GIF" width={256} height={122} loading="lazy" className="w-full rounded-xl border border-border shadow-panel" />
+        <figcaption className="mt-2 text-xs text-muted-foreground">MP4 is the recommended format for X; GIF loops automatically.</figcaption>
+      </figure>
+      <P>Every saved clip has the greyscale <B>TrenchView logo behind the candles</B> and <B>trenchview.app</B> in the header. This stays the same in normal mode and Tyranno Trenches mode: the exported watermark is always TrenchView, never the Tyranno icon.</P>
+      <figure className="mt-6 max-w-md">
+        <img src={replayClipFrame.url} alt="Saved SOL/BONK replay video frame with TrenchView watermark behind candles and strategy PnL at bottom right" width={890} height={1200} loading="lazy" className="w-full rounded-xl border border-border shadow-panel" />
+        <figcaption className="mt-2 text-xs text-muted-foreground">A frame from a real saved replay: EMA signals, candle-by-candle strategy PnL, and the TrenchView watermark. This is an example, not a promised return.</figcaption>
+      </figure>
       <Hint tone="warn">Past results don't guarantee future returns. Backtests are for research, not financial advice.</Hint>
     </>,
   },
